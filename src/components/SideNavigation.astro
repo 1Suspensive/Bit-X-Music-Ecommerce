@@ -45,13 +45,13 @@ const { sections } = Astro.props;
 
   <div class="side-rail" aria-hidden="true">
     <div class="rail-ticks"></div>
-    <span class="rail-value" style="top: 14%;">0</span>
-    <span class="rail-value" style="top: 32%;">-12</span>
-    <span class="rail-value" style="top: 50%;">-24</span>
-    <span class="rail-value" style="top: 68%;">-36</span>
-    <span class="rail-value" style="top: 86%;">-48</span>
+    <span class="rail-value" style="top: 14%;">80</span>
+    <span class="rail-value" style="top: 32%;">100</span>
+    <span class="rail-value" style="top: 50%;">120</span>
+    <span class="rail-value" style="top: 68%;">140</span>
+    <span class="rail-value" style="top: 86%;">160</span>
     <div class="scroll-fader" data-scroll-fader>
-      <span class="fader-label" data-progress-label>000%</span>
+      <span class="fader-label" data-progress-label>080 BPM</span>
       <span class="fader-line"></span>
       <span class="fader-cap"></span>
     </div>
@@ -308,7 +308,7 @@ const { sections } = Astro.props;
       let frame = 0;
       let maxScroll = 0;
       let travel = 0;
-      let previousLabel = "000%";
+      let previousLabel = "080 BPM";
 
       const layoutLinks = () => {
         links.forEach((link, index) => {
@@ -366,7 +366,8 @@ const { sections } = Astro.props;
             ? Math.min(1, Math.max(0, window.scrollY / maxScroll))
             : 0;
         nav.style.setProperty("--progress-y", `${progress * travel}px`);
-        const label = `${String(Math.round(progress * 100)).padStart(3, "0")}%`;
+        const bpm = Math.round(80 + progress * 80);
+        const label = `${String(bpm).padStart(3, "0")} BPM`;
         if (progressLabel && label !== previousLabel) {
           progressLabel.textContent = label;
           previousLabel = label;

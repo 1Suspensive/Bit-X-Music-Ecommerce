@@ -1,10 +1,55 @@
 ---
 import { ArrowRight, AudioLines } from "@lucide/astro";
 
-const bars = Array.from(
-  { length: 42 },
-  (_, index) => 20 + ((index * 19 + index * index * 3) % 70),
-);
+const bpm = 142;
+const stepMs = 60000 / bpm / 4;
+const loopMs = stepMs * 16;
+type DrumHit = "kick" | "hat" | "snare" | "rest";
+
+const pattern: DrumHit[] = [
+  "kick",
+  "hat",
+  "hat",
+  "snare",
+  "hat",
+  "hat",
+  "kick",
+  "hat",
+  "hat",
+  "snare",
+  "hat",
+  "hat",
+  "kick",
+  "hat",
+  "hat",
+  "hat",
+];
+const peaks: Record<DrumHit, number> = {
+  kick: 0.96,
+  snare: 0.82,
+  hat: 0.68,
+  rest: 0.56,
+};
+const rests: Record<DrumHit, number> = {
+  kick: 0.64,
+  snare: 0.6,
+  hat: 0.54,
+  rest: 0.48,
+};
+
+const bars = Array.from({ length: 42 }, (_, index) => {
+  const height = 20 + ((index * 19 + index * index * 3) % 70);
+  const type = pattern[index % pattern.length];
+  const jitter = ((index * 47 + index * index * 23) % 12) / 100;
+  return {
+    height,
+    opacity: 0.4 + (index % 5) * 0.12,
+    delay: Math.round((index % pattern.length) * stepMs + ((index * 13) % 16)),
+    duration: Math.round(loopMs),
+    peak: peaks[type] - jitter * 0.18,
+    rest: rests[type] - jitter * 0.1,
+  };
+});
 ---
 
 <section id="inicio" class="relative isolate overflow-hidden">
@@ -107,14 +152,15 @@ const bars = Array.from(
             </div>
           </div>
           <div
-            class="mt-10 flex h-32 items-center gap-[3px] sm:h-40"
+            class="hero-wave mt-10 flex h-32 items-center gap-[3px] sm:h-40"
+            data-hero-wave
             aria-hidden="true"
           >
             {
-              bars.map((height, index) => (
+              bars.map((bar) => (
                 <span
-                  class="min-w-0 flex-1 rounded-full bg-gradient-to-t from-violet/45 to-magenta/80"
-                  style={`height: ${height}%; opacity: ${0.4 + (index % 5) * 0.12};`}
+                  class="wave-bar min-w-0 flex-1 rounded-full bg-gradient-to-t from-violet/45 to-magenta/80"
+                  style={`height: ${bar.height}%; opacity: ${bar.opacity}; --wave-delay: -${bar.delay}ms; --wave-duration: ${bar.duration}ms; --wave-peak: ${bar.peak}; --wave-rest: ${bar.rest};`}
                 />
               ))
             }
@@ -143,3 +189,15 @@ const bars = Array.from(
     </div>
   </div>
 </section>
+
+<script>
+  const wave = document.querySelector<HTMLElement>("[data-hero-wave]");
+
+  if (wave) {
+    const waveObserver = new IntersectionObserver(
+      ([entry]) => wave.classList.toggle("is-playing", entry.isIntersecting),
+      { rootMargin: "96px", threshold: 0.1 },
+    );
+    waveObserver.observe(wave);
+  }
+</script>

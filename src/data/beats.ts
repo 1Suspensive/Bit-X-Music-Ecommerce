@@ -1,3 +1,9 @@
+import type { ImageMetadata } from "astro";
+import coverDespues from "../assets/covers/despues-de-las-2.webp";
+import coverDistrito from "../assets/covers/distrito-808.webp";
+import coverNeon from "../assets/covers/neon-roto.webp";
+import coverPolvo from "../assets/covers/polvo-de-vinilo.webp";
+
 export interface DemoBeat {
   title: string;
   genre: string;
@@ -6,7 +12,7 @@ export interface DemoBeat {
   mood: string;
   price: number;
   status: "available" | "sold";
-  cover: string;
+  cover: ImageMetadata;
   accent: string;
 }
 
@@ -19,7 +25,7 @@ export const demoBeats: DemoBeat[] = [
     mood: "Oscuro",
     price: 60,
     status: "available",
-    cover: "/covers/neon-roto.webp",
+    cover: coverNeon,
     accent: "#8B5CF6",
   },
   {
@@ -30,7 +36,7 @@ export const demoBeats: DemoBeat[] = [
     mood: "Nocturno",
     price: 60,
     status: "available",
-    cover: "/covers/despues-de-las-2.webp",
+    cover: coverDespues,
     accent: "#EC4899",
   },
   {
@@ -41,7 +47,7 @@ export const demoBeats: DemoBeat[] = [
     mood: "Tenso",
     price: 60,
     status: "available",
-    cover: "/covers/distrito-808.webp",
+    cover: coverDistrito,
     accent: "#22D3EE",
   },
   {
@@ -52,7 +58,7 @@ export const demoBeats: DemoBeat[] = [
     mood: "Crudo",
     price: 60,
     status: "sold",
-    cover: "/covers/polvo-de-vinilo.webp",
+    cover: coverPolvo,
     accent: "#F59E0B",
   },
 ];

@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import { ArrowUpRight, Play } from "@lucide/astro";
 import type { DemoBeat } from "../data/beats";
 
@@ -15,11 +16,15 @@ const available = beat.status === "available";
   style={`--genre-color: ${beat.accent};`}
 >
   <div class="relative overflow-hidden border-b border-line">
-    <img
+    <Image
       src={beat.cover}
       alt={`Portada del beat ${beat.title}`}
-      width="800"
-      height="800"
+      widths={[320, 480, 640]}
+      sizes="(min-width: 1280px) 25vw, (min-width: 640px) 45vw, 90vw"
+      width={800}
+      height={800}
+      format="webp"
+      quality={70}
       loading="lazy"
       decoding="async"
       class="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
