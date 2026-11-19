@@ -1,0 +1,164 @@
+---
+export const prerender = true;
+
+import { Check, TriangleAlert, X } from "@lucide/astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+
+const allowed = [
+  "Grabar y publicar tu canción en plataformas digitales.",
+  "Monetizar tu grabación y conservar tus regalías según la licencia.",
+  "Editar la estructura, mezcla y sonidos del proyecto recibido.",
+  "Usar el beat en videos y contenido asociado a tu canción.",
+];
+const restricted = [
+  "Revender, sublicenciar o regalar el beat como producto musical independiente.",
+  "Registrar el beat instrumental en librerías de producción para su reventa.",
+  "Compartir públicamente el proyecto FLP, stems o paquetes de archivos.",
+  "Reclamar que tú produjiste originalmente el instrumental de BITX MUSIC.",
+];
+---
+
+<BaseLayout
+  title="Licencia comercial"
+  description="Conoce los alcances de la licencia comercial exclusiva de BITX MUSIC: publicación, regalías, edición y restricciones."
+>
+  <PageHero
+    eyebrow="Licencia comercial"
+    title="Tu música es tuya. Las reglas también deben ser claras."
+    description="Esta página resume el enfoque de la licencia exclusiva de BITX MUSIC. El documento definitivo se entrega en PDF con cada compra."
+  >
+    <div
+      class="mt-7 inline-flex items-start gap-2 rounded-md border border-violet/30 bg-violet/10 px-4 py-3 text-xs leading-5 text-ink"
+    >
+      <TriangleAlert
+        size={17}
+        class="mt-0.5 shrink-0 text-violet"
+        stroke-width={1.5}
+        aria-hidden="true"
+      />
+      Texto provisional pendiente de revisión legal. No constituye asesoría jurídica
+      ni la licencia final de compra.
+    </div>
+  </PageHero>
+
+  <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+    <div class="grid gap-5 lg:grid-cols-2">
+      <section
+        class="rounded-xl border border-line bg-surface p-6 sm:p-8"
+        aria-labelledby="allowed-title"
+      >
+        <p
+          class="font-mono text-[10px] uppercase tracking-[0.16em] text-violet"
+        >
+          Uso permitido
+        </p>
+        <h2
+          id="allowed-title"
+          class="mt-3 font-display text-2xl font-semibold text-ink"
+        >
+          Crea y publica tu versión.
+        </h2>
+        <ul class="mt-7 space-y-5">
+          {
+            allowed.map((item) => (
+              <li class="flex gap-3 text-sm leading-7 text-muted">
+                <Check
+                  size={19}
+                  class="mt-1 shrink-0 text-lime"
+                  stroke-width={1.8}
+                  aria-hidden="true"
+                />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+      <section
+        class="rounded-xl border border-line bg-surface p-6 sm:p-8"
+        aria-labelledby="restricted-title"
+      >
+        <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-sold">
+          Restricciones
+        </p>
+        <h2
+          id="restricted-title"
+          class="mt-3 font-display text-2xl font-semibold text-ink"
+        >
+          Exclusivo no significa revendible.
+        </h2>
+        <ul class="mt-7 space-y-5">
+          {
+            restricted.map((item) => (
+              <li class="flex gap-3 text-sm leading-7 text-muted">
+                <X
+                  size={19}
+                  class="mt-1 shrink-0 text-sold"
+                  stroke-width={1.8}
+                  aria-hidden="true"
+                />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    <section
+      class="mx-auto mt-16 max-w-3xl"
+      aria-labelledby="license-details-title"
+    >
+      <h2
+        id="license-details-title"
+        class="font-display text-3xl font-semibold tracking-[-0.03em] text-ink"
+      >
+        Qué definirá el documento final
+      </h2>
+      <div class="mt-8 space-y-8 text-sm leading-8 text-muted sm:text-base">
+        <div>
+          <h3 class="mb-2 font-display text-xl font-semibold text-ink">
+            Alcance de los derechos
+          </h3>
+          <p>
+            La licencia deberá precisar si existe transferencia de propiedad o
+            una licencia exclusiva, los usos comerciales autorizados,
+            plataformas, territorio, vigencia y condiciones de registro.
+          </p>
+        </div>
+        <div>
+          <h3 class="mb-2 font-display text-xl font-semibold text-ink">
+            Content ID y sociedades de gestión
+          </h3>
+          <p>
+            Antes de publicar, revisa las instrucciones específicas sobre
+            Content ID, identificación del instrumental y registro de tu canción
+            en sociedades de gestión colectiva.
+          </p>
+        </div>
+        <div>
+          <h3 class="mb-2 font-display text-xl font-semibold text-ink">
+            Samples y material de terceros
+          </h3>
+          <p>
+            Cada paquete deberá superar una verificación de samples, presets y
+            sonidos para confirmar que su licencia permite la distribución
+            incluida en la venta exclusiva.
+          </p>
+        </div>
+      </div>
+      <p class="mt-10 text-sm leading-7 text-muted">
+        Consulta también los <a
+          href="/legal/terminos"
+          class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet"
+          >términos del servicio</a
+        > y la <a
+          href="/legal/reembolsos"
+          class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet"
+          >política de reembolsos</a
+        >.
+      </p>
+    </section>
+  </div>
+</BaseLayout>

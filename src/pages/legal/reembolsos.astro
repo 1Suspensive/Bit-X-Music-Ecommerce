@@ -1,0 +1,62 @@
+---
+export const prerender = true;
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+
+const sections = [
+  {
+    title: "1. Naturaleza del producto",
+    text: "Los beats y sus archivos asociados son productos digitales exclusivos. Una vez confirmada la compra, el beat deja de estar disponible para otros compradores.",
+  },
+  {
+    title: "2. Descarga y desistimiento",
+    text: "La política definitiva deberá explicar claramente las condiciones de desistimiento y las excepciones legales aplicables antes y después de habilitar o realizar la descarga.",
+  },
+  {
+    title: "3. Pagos duplicados o no reconocidos",
+    text: "Si identificas un cobro duplicado o un problema con el pago, contacta a soporte con el correo de compra y código del pedido para revisar el caso antes de iniciar otras gestiones.",
+  },
+  {
+    title: "4. Archivos defectuosos o incompletos",
+    text: "Si el paquete descargado está dañado o no coincide con lo ofrecido, BITX MUSIC revisará el incidente para restablecer el acceso, corregir la entrega o aplicar la solución prevista en la política final.",
+  },
+  {
+    title: "5. Solicitudes",
+    text: "Los tiempos, requisitos y canales para solicitar una devolución serán establecidos en la versión revisada de esta política y se mostrarán antes del pago.",
+  },
+];
+---
+
+<BaseLayout
+  title="Política de reembolsos"
+  description="Política provisional de reembolsos para beats digitales exclusivos comprados en BITX MUSIC."
+>
+  <PageHero
+    eyebrow="Legal"
+    title="Política de reembolsos."
+    description="Condiciones provisionales para incidencias, productos digitales y solicitudes de devolución."
+  />
+  <div class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
+    <div
+      class="mb-10 rounded-lg border border-violet/30 bg-violet/10 p-4 text-sm leading-7 text-muted"
+    >
+      Documento provisional pendiente de revisión legal. Debe ser aprobado antes
+      de habilitar ventas reales. Última actualización: 19 de noviembre de 2026.
+    </div>
+    <div class="space-y-10">
+      {
+        sections.map((section) => (
+          <section>
+            <h2 class="font-display text-xl font-semibold text-ink">
+              {section.title}
+            </h2>
+            <p class="mt-3 text-sm leading-8 text-muted sm:text-base">
+              {section.text}
+            </p>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

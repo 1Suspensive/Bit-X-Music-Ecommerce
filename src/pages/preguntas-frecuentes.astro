@@ -1,0 +1,47 @@
+---
+export const prerender = true;
+
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import FaqList from "../components/FaqList.astro";
+import CallToAction from "../components/CallToAction.astro";
+import { faqs } from "../data/faqs";
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.answer,
+    },
+  })),
+};
+---
+
+<BaseLayout
+  title="Preguntas frecuentes"
+  description="Resuelve tus dudas sobre beats exclusivos, licencia comercial, regalías, FL Studio, pagos y descargas en BITX MUSIC."
+  jsonLd={faqSchema}
+>
+  <PageHero
+    eyebrow="Preguntas frecuentes"
+    title="Lo que necesitas saber antes de comprar."
+    description="Archivos, exclusividad, publicación y soporte. Si tu duda no está aquí, escríbenos desde contacto."
+  />
+  <section>
+    <div class="mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-20">
+      <FaqList items={faqs} />
+      <p class="mt-10 text-sm leading-7 text-muted">
+        ¿Necesitas ayuda con un pedido? <a
+          href="/contacto"
+          class="font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet"
+          >Habla con soporte</a
+        >.
+      </p>
+    </div>
+  </section>
+  <CallToAction />
+</BaseLayout>

@@ -1,0 +1,31 @@
+---
+import { ChevronDown } from "@lucide/astro";
+import type { FaqItem } from "../data/faqs";
+
+interface Props {
+  items: FaqItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="border-t border-line">
+  {
+    items.map((item) => (
+      <details class="group border-b border-line">
+        <summary class="flex min-h-16 list-none items-center justify-between gap-5 py-5 text-left font-display text-base font-semibold leading-6 text-ink transition-colors hover:text-violet sm:text-lg">
+          <span>{item.question}</span>
+          <ChevronDown
+            class="faq-chevron shrink-0 text-muted transition-transform duration-200"
+            size={20}
+            stroke-width={1.5}
+            aria-hidden="true"
+          />
+        </summary>
+        <p class="max-w-3xl pb-6 pr-8 text-sm leading-7 text-muted sm:text-base">
+          {item.answer}
+        </p>
+      </details>
+    ))
+  }
+</div>

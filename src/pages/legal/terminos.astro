@@ -1,0 +1,62 @@
+---
+export const prerender = true;
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+
+const sections = [
+  {
+    title: "1. Servicio y productos",
+    text: "BITX MUSIC ofrece beats digitales exclusivos y los archivos asociados descritos en cada ficha. La disponibilidad y el contenido exacto deberán confirmarse antes de completar el pago.",
+  },
+  {
+    title: "2. Proceso de compra",
+    text: "El comprador deberá proporcionar datos válidos y completar el pago mediante la pasarela habilitada. Una orden pendiente no equivale a una compra confirmada.",
+  },
+  {
+    title: "3. Exclusividad",
+    text: "Después de la confirmación del pago, el beat se marcará como vendido y dejará de ofrecerse. Los alcances jurídicos de esta exclusividad se regirán por la licencia definitiva entregada al comprador.",
+  },
+  {
+    title: "4. Conducta permitida",
+    text: "No está permitido interferir con el funcionamiento del sitio, intentar acceder a archivos privados sin autorización, evadir controles de pago o usar el servicio para actividades ilícitas.",
+  },
+  {
+    title: "5. Soporte y responsabilidad",
+    text: "Los alcances de soporte, disponibilidad del servicio, responsabilidad y solución de incidencias deberán ser definidos en la versión legal final de este documento.",
+  },
+];
+---
+
+<BaseLayout
+  title="Términos del servicio"
+  description="Términos provisionales para la compra de beats digitales exclusivos en BITX MUSIC."
+>
+  <PageHero
+    eyebrow="Legal"
+    title="Términos del servicio."
+    description="Condiciones generales para navegar, comprar y descargar productos digitales en BITX MUSIC."
+  />
+  <div class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
+    <div
+      class="mb-10 rounded-lg border border-violet/30 bg-violet/10 p-4 text-sm leading-7 text-muted"
+    >
+      Documento provisional pendiente de revisión legal. Debe ser aprobado antes
+      de habilitar ventas reales. Última actualización: 19 de noviembre de 2026.
+    </div>
+    <div class="space-y-10">
+      {
+        sections.map((section) => (
+          <section>
+            <h2 class="font-display text-xl font-semibold text-ink">
+              {section.title}
+            </h2>
+            <p class="mt-3 text-sm leading-8 text-muted sm:text-base">
+              {section.text}
+            </p>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

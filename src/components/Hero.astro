@@ -1,0 +1,145 @@
+---
+import { ArrowRight, AudioLines } from "@lucide/astro";
+
+const bars = Array.from(
+  { length: 42 },
+  (_, index) => 20 + ((index * 19 + index * index * 3) % 70),
+);
+---
+
+<section id="inicio" class="relative isolate overflow-hidden">
+  <div
+    class="pointer-events-none absolute inset-0 -z-20"
+    style="background: radial-gradient(circle at 78% 38%, rgb(139 92 246 / 0.14), transparent 34%), radial-gradient(circle at 92% 68%, rgb(236 72 153 / 0.08), transparent 25%);"
+    aria-hidden="true"
+  >
+  </div>
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 opacity-[0.14] [background-image:linear-gradient(var(--color-line)_1px,transparent_1px),linear-gradient(90deg,var(--color-line)_1px,transparent_1px)] [background-size:72px_72px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]"
+    aria-hidden="true"
+  >
+  </div>
+  <div
+    class="mx-auto grid min-h-[calc(100svh-5rem)] max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:py-24"
+  >
+    <div>
+      <div
+        class="mb-7 inline-flex items-center gap-3 rounded-full border border-line bg-surface/60 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+      >
+        <span class="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true"
+        ></span>
+        Beats únicos · Venta exclusiva
+      </div>
+      <h1
+        class="hero-title font-display text-[clamp(3.1rem,6.2vw,5.8rem)] font-bold leading-[0.89] tracking-[-0.065em] text-ink"
+      >
+        <span class="block whitespace-nowrap">TU BEAT,</span>
+        <span class="block whitespace-nowrap">TU PROYECTO,</span>
+        <span class="block whitespace-nowrap text-muted">TU CONTROL.</span>
+      </h1>
+      <p class="mt-8 max-w-xl text-base leading-8 text-muted sm:text-lg">
+        Compra un beat que nadie más podrá tener. Recibe el WAV, el proyecto de
+        FL Studio, los sonidos y tu licencia comercial.
+      </p>
+      <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <a
+          href="#beats"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg transition-[background-color,box-shadow] duration-200 hover:bg-[#d4ff70] hover:shadow-[0_0_28px_rgb(198_255_61/0.16)]"
+        >
+          Explorar beats <ArrowRight
+            size={18}
+            stroke-width={1.8}
+            aria-hidden="true"
+          />
+        </a>
+        <a
+          href="/como-funciona"
+          class="inline-flex min-h-12 items-center justify-center rounded-md border border-line px-6 py-3 text-sm font-medium text-ink transition-colors duration-200 hover:border-violet hover:bg-elevated"
+        >
+          Cómo funciona
+        </a>
+      </div>
+      <p
+        class="mt-7 font-mono text-[10px] uppercase leading-6 tracking-[0.12em] text-muted"
+      >
+        WAV + FLP + STEMS <span class="mx-2 text-line">/</span> Licencia comercial
+        <span class="mx-2 text-line">/</span> $60 USD
+      </p>
+    </div>
+
+    <div
+      class="hero-visual relative mx-auto w-full max-w-lg lg:mx-0 lg:ml-auto"
+      aria-label="Visualización decorativa de un beat"
+    >
+      <div
+        class="absolute -inset-5 -z-10 rounded-3xl bg-violet/10 blur-3xl"
+        aria-hidden="true"
+      >
+      </div>
+      <div
+        class="overflow-hidden rounded-2xl border border-line bg-surface/90 backdrop-blur-sm"
+      >
+        <div
+          class="flex items-center justify-between border-b border-line px-5 py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+        >
+          <span>BITX / AUDIO 001</span>
+          <span class="text-lime">Exclusivo</span>
+        </div>
+        <div class="p-5 sm:p-7">
+          <div class="flex items-end justify-between gap-4">
+            <div>
+              <p
+                class="font-mono text-[10px] uppercase tracking-[0.18em] text-violet"
+              >
+                Trap · Nocturno
+              </p>
+              <p
+                class="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-ink"
+              >
+                NEÓN ROTO
+              </p>
+            </div>
+            <div
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-violet/50 bg-violet/10 text-violet"
+              aria-hidden="true"
+            >
+              <AudioLines size={22} stroke-width={1.5} />
+            </div>
+          </div>
+          <div
+            class="mt-10 flex h-32 items-center gap-[3px] sm:h-40"
+            aria-hidden="true"
+          >
+            {
+              bars.map((height, index) => (
+                <span
+                  class="min-w-0 flex-1 rounded-full bg-gradient-to-t from-violet/45 to-magenta/80"
+                  style={`height: ${height}%; opacity: ${0.4 + (index % 5) * 0.12};`}
+                />
+              ))
+            }
+          </div>
+          <div
+            class="mt-4 flex items-center justify-between font-mono text-[10px] text-muted"
+          >
+            <span>00:00</span>
+            <span class="h-px flex-1 bg-line mx-4" aria-hidden="true"></span>
+            <span>00:30</span>
+          </div>
+          <div
+            class="mt-7 grid grid-cols-3 gap-3 border-t border-line pt-5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted"
+          >
+            <span>142 BPM</span>
+            <span class="text-center">F# MIN</span>
+            <span class="text-right">24 BIT WAV</span>
+          </div>
+        </div>
+      </div>
+      <p
+        class="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+      >
+        Un solo dueño. Todas las posibilidades.
+      </p>
+    </div>
+  </div>
+</section>

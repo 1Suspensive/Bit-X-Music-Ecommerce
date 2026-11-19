@@ -1,0 +1,169 @@
+---
+export const prerender = true;
+
+import { Clock3, Mail, MessageSquareText, Send } from "@lucide/astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+
+const contactEmail =
+  import.meta.env.PUBLIC_CONTACT_EMAIL ?? "hola@bitxmusic.com";
+---
+
+<BaseLayout
+  title="Contacto y soporte"
+  description="Contacta a BITX MUSIC para soporte de pedidos, descargas, beats personalizados, mezcla y masterización."
+>
+  <PageHero
+    eyebrow="Contacto / Soporte"
+    title="Hablemos de tu próximo proyecto."
+    description="Soporte de compras, dudas sobre archivos o ideas personalizadas. Cuéntanos qué necesitas y te responderemos por correo."
+  />
+
+  <div
+    class="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20"
+  >
+    <div>
+      <h2 class="font-display text-2xl font-semibold text-ink">
+        Estamos para ayudarte.
+      </h2>
+      <div class="mt-8 space-y-7">
+        <div class="flex gap-4">
+          <Mail
+            size={22}
+            class="mt-1 shrink-0 text-violet"
+            stroke-width={1.4}
+            aria-hidden="true"
+          />
+          <div>
+            <h3 class="text-sm font-medium text-ink">Correo directo</h3>
+            <a
+              href={`mailto:${contactEmail}`}
+              class="mt-2 inline-block break-all text-sm text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-violet"
+              >{contactEmail}</a
+            >
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <Clock3
+            size={22}
+            class="mt-1 shrink-0 text-violet"
+            stroke-width={1.4}
+            aria-hidden="true"
+          />
+          <div>
+            <h3 class="text-sm font-medium text-ink">Soporte de pedidos</h3>
+            <p class="mt-2 text-sm leading-6 text-muted">
+              Incluye tu correo de compra y código de pedido. Nunca envíes datos
+              completos de tu tarjeta.
+            </p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <MessageSquareText
+            size={22}
+            class="mt-1 shrink-0 text-violet"
+            stroke-width={1.4}
+            aria-hidden="true"
+          />
+          <div>
+            <h3 class="text-sm font-medium text-ink">Trabajo personalizado</h3>
+            <p class="mt-2 text-sm leading-6 text-muted">
+              Comparte referencias, género, BPM y el alcance de tu idea para
+              evaluarla.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form
+      action={`mailto:${contactEmail}`}
+      method="post"
+      enctype="text/plain"
+      class="rounded-xl border border-line bg-surface p-6 sm:p-8"
+    >
+      <h2 class="font-display text-2xl font-semibold text-ink">
+        Envía tu mensaje
+      </h2>
+      <p class="mt-2 text-sm leading-6 text-muted">
+        Al enviar, se abrirá tu aplicación de correo con los datos del
+        formulario.
+      </p>
+      <div class="hidden" aria-hidden="true">
+        <label for="website">No completar</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+      <div class="mt-7 grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="name" class="mb-2 block text-sm font-medium text-ink"
+            >Nombre</label
+          >
+          <input
+            id="name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors placeholder:text-muted/60 hover:border-muted focus:border-violet focus:outline-none"
+            placeholder="Tu nombre"
+          />
+        </div>
+        <div>
+          <label for="email" class="mb-2 block text-sm font-medium text-ink"
+            >Correo</label
+          >
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors placeholder:text-muted/60 hover:border-muted focus:border-violet focus:outline-none"
+            placeholder="tu@correo.com"
+          />
+        </div>
+      </div>
+      <div class="mt-5">
+        <label for="subject" class="mb-2 block text-sm font-medium text-ink"
+          >Asunto</label
+        >
+        <select
+          id="subject"
+          name="subject"
+          class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
+        >
+          <option>Soporte de un pedido</option>
+          <option>Problema con una descarga</option>
+          <option>Beat personalizado</option>
+          <option>Mezcla o masterización</option>
+          <option>Otra consulta</option>
+        </select>
+      </div>
+      <div class="mt-5">
+        <label for="message" class="mb-2 block text-sm font-medium text-ink"
+          >Mensaje</label
+        >
+        <textarea
+          id="message"
+          name="message"
+          required
+          minlength="10"
+          rows={6}
+          class="w-full resize-y rounded-md border border-line bg-bg px-4 py-3 text-base leading-7 text-ink transition-colors placeholder:text-muted/60 hover:border-muted focus:border-violet focus:outline-none"
+          placeholder="Cuéntanos los detalles..."></textarea>
+      </div>
+      <button
+        type="submit"
+        class="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-violet bg-violet px-6 py-3 text-sm font-medium text-bg transition-colors duration-200 hover:bg-[#a582f8] sm:w-auto"
+      >
+        Preparar correo <Send size={17} stroke-width={1.6} aria-hidden="true" />
+      </button>
+    </form>
+  </div>
+</BaseLayout>

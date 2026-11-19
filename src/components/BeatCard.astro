@@ -1,0 +1,99 @@
+---
+import { ArrowUpRight, Play } from "@lucide/astro";
+import type { DemoBeat } from "../data/beats";
+
+interface Props {
+  beat: DemoBeat;
+}
+
+const { beat } = Astro.props;
+const available = beat.status === "available";
+---
+
+<article
+  class="beat-card group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:bg-elevated/60"
+  style={`--genre-color: ${beat.accent};`}
+>
+  <div class="relative overflow-hidden border-b border-line">
+    <img
+      src={beat.cover}
+      alt={`Portada del beat ${beat.title}`}
+      width="800"
+      height="800"
+      loading="lazy"
+      decoding="async"
+      class="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+    />
+    <div
+      class="absolute inset-0 bg-gradient-to-t from-bg/60 via-transparent to-transparent"
+      aria-hidden="true"
+    >
+    </div>
+    <span
+      class:list={[
+        "absolute right-4 top-4 rounded-full border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur-md",
+        available
+          ? "border-lime/30 bg-bg/75 text-lime"
+          : "border-sold/40 bg-bg/75 text-sold",
+      ]}
+    >
+      {available ? "Disponible" : "Vendido"}
+    </span>
+    <button
+      type="button"
+      disabled
+      title="El reproductor se habilitará con el catálogo"
+      aria-label={`Escuchar preview de ${beat.title}; disponible próximamente`}
+      class="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/85 text-ink backdrop-blur-md disabled:opacity-70"
+    >
+      <Play
+        size={18}
+        fill="currentColor"
+        stroke-width={1.5}
+        aria-hidden="true"
+      />
+    </button>
+  </div>
+  <div class="flex flex-1 flex-col p-5">
+    <p
+      class="font-mono text-[10px] uppercase tracking-[0.16em]"
+      style="color: var(--genre-color);"
+    >
+      {beat.genre}
+    </p>
+    <h3
+      class="mt-2 font-display text-xl font-semibold tracking-[-0.025em] text-ink"
+    >
+      {beat.title}
+    </h3>
+    <div
+      class="mt-4 flex flex-wrap gap-2 font-mono text-[10px] uppercase text-muted"
+    >
+      <span class="rounded border border-line px-2 py-1">{beat.bpm} BPM</span>
+      <span class="rounded border border-line px-2 py-1">{beat.musicalKey}</span
+      >
+      <span class="rounded border border-line px-2 py-1">{beat.mood}</span>
+    </div>
+    <div
+      class="mt-6 flex items-center justify-between border-t border-line pt-4"
+    >
+      <p class="font-mono text-base font-medium text-lime">
+        $60 <span class="text-[10px] text-muted">USD</span>
+      </p>
+      <button
+        type="button"
+        disabled
+        title="La ficha del beat se habilitará con el catálogo"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm text-muted disabled:opacity-50"
+      >
+        Abrir <ArrowUpRight size={16} stroke-width={1.5} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+</article>
+
+<style>
+  .beat-card:hover {
+    border-color: color-mix(in srgb, var(--genre-color) 65%, var(--color-line));
+  }
+</style>

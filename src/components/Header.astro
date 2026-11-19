@@ -1,0 +1,129 @@
+---
+import { Menu, X } from "@lucide/astro";
+import Logo from "./Logo.astro";
+
+const pathname = Astro.url.pathname;
+const links = [
+  { href: "/", label: "Inicio" },
+  { href: "/#beats", label: "Beats" },
+  { href: "/como-funciona", label: "Cómo funciona" },
+  { href: "/licencia", label: "Licencia" },
+  { href: "/preguntas-frecuentes", label: "FAQ" },
+  { href: "/contacto", label: "Contacto" },
+];
+---
+
+<header
+  id="site-header"
+  class="site-header sticky top-0 z-50 border-b border-transparent"
+>
+  <div
+    class="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8"
+  >
+    <Logo />
+    <nav
+      class="hidden items-center gap-1 lg:flex"
+      aria-label="Navegación principal"
+    >
+      {
+        links.map((link) => {
+          const current = !link.href.includes("#") && pathname === link.href;
+          return (
+            <a
+              href={link.href}
+              aria-current={current ? "page" : undefined}
+              class:list={[
+                "rounded-md px-3 py-2.5 text-sm transition-colors duration-200 hover:text-ink",
+                current ? "text-ink" : "text-muted",
+              ]}
+            >
+              {link.label}
+            </a>
+          );
+        })
+      }
+    </nav>
+    <button
+      id="menu-toggle"
+      type="button"
+      class="flex h-11 w-11 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-elevated lg:hidden"
+      aria-label="Abrir menú"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+    >
+      <span data-icon-open
+        ><Menu size={22} stroke-width={1.5} aria-hidden="true" /></span
+      >
+      <span data-icon-close class="hidden"
+        ><X size={22} stroke-width={1.5} aria-hidden="true" /></span
+      >
+    </button>
+  </div>
+  <nav
+    id="mobile-menu"
+    class="absolute left-0 right-0 top-full hidden border-b border-line bg-bg/95 px-5 py-4 backdrop-blur-xl lg:hidden"
+    aria-label="Navegación móvil"
+  >
+    <div class="mx-auto flex max-w-7xl flex-col">
+      {
+        links.map((link) => {
+          const current = !link.href.includes("#") && pathname === link.href;
+          return (
+            <a
+              href={link.href}
+              aria-current={current ? "page" : undefined}
+              class:list={[
+                "flex min-h-12 items-center border-b border-line/60 px-2 text-base last:border-0",
+                current ? "text-ink" : "text-muted",
+              ]}
+            >
+              {link.label}
+            </a>
+          );
+        })
+      }
+    </div>
+  </nav>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>("#site-header");
+  const toggle = document.querySelector<HTMLButtonElement>("#menu-toggle");
+  const menu = document.querySelector<HTMLElement>("#mobile-menu");
+  const openIcon = document.querySelector<HTMLElement>("[data-icon-open]");
+  const closeIcon = document.querySelector<HTMLElement>("[data-icon-close]");
+
+  const updateHeader = () =>
+    header?.classList.toggle("is-scrolled", window.scrollY > 16);
+  const setMenu = (open: boolean) => {
+    if (!toggle || !menu) return;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    menu.classList.toggle("hidden", !open);
+    openIcon?.classList.toggle("hidden", open);
+    closeIcon?.classList.toggle("hidden", !open);
+  };
+
+  updateHeader();
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  toggle?.addEventListener("click", () =>
+    setMenu(toggle.getAttribute("aria-expanded") !== "true"),
+  );
+  menu
+    ?.querySelectorAll("a")
+    .forEach((link) => link.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      toggle?.getAttribute("aria-expanded") === "true"
+    ) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  window
+    .matchMedia("(min-width: 1024px)")
+    .addEventListener("change", (event) => {
+      if (event.matches) setMenu(false);
+    });
+</script>

@@ -1,0 +1,425 @@
+---
+interface TrackSection {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  sections: TrackSection[];
+}
+
+const { sections } = Astro.props;
+---
+
+<nav
+  class="side-navigation"
+  data-side-nav
+  aria-label="Navegación por secciones del home"
+>
+  <p class="side-caption" aria-hidden="true">BITX / TRACKLIST</p>
+
+  <div class="side-links">
+    {
+      sections.map((section, index) => (
+        <a
+          href={`#${section.id}`}
+          class:list={["side-link", { "is-active is-past": index === 0 }]}
+          style={`--link-y: ${index === 0 ? "6rem" : `calc(100vh - 2rem - ${(sections.length - index) * 2.75}rem)`};`}
+          data-track-link
+          aria-current={index === 0 ? "location" : undefined}
+        >
+          <span class="side-eq" aria-hidden="true">
+            <>
+              <i />
+              <i />
+              <i />
+              <i />
+            </>
+          </span>
+          <span class="side-number">{String(index).padStart(2, "0")}</span>
+          <span>{section.label}</span>
+        </a>
+      ))
+    }
+  </div>
+
+  <div class="side-rail" aria-hidden="true">
+    <div class="rail-ticks"></div>
+    <span class="rail-value" style="top: 14%;">0</span>
+    <span class="rail-value" style="top: 32%;">-12</span>
+    <span class="rail-value" style="top: 50%;">-24</span>
+    <span class="rail-value" style="top: 68%;">-36</span>
+    <span class="rail-value" style="top: 86%;">-48</span>
+    <div class="scroll-fader" data-scroll-fader>
+      <span class="fader-label" data-progress-label>000%</span>
+      <span class="fader-line"></span>
+      <span class="fader-cap"></span>
+    </div>
+  </div>
+</nav>
+
+<style>
+  .side-navigation {
+    display: none;
+  }
+
+  @media (min-width: 1280px) {
+    .side-navigation {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: block;
+      pointer-events: none;
+    }
+
+    .side-caption {
+      position: absolute;
+      top: 3.5rem;
+      right: 4.5rem;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      color: var(--color-muted);
+      opacity: 0.65;
+    }
+
+    .side-links {
+      position: absolute;
+      inset: 0;
+    }
+
+    .side-link {
+      position: absolute;
+      top: 0;
+      right: 4.5rem;
+      display: flex;
+      width: 10rem;
+      min-height: 2.75rem;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      padding: 0.25rem;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--color-muted);
+      opacity: 0.58;
+      pointer-events: auto;
+      transform: translate3d(0, var(--link-y), 0);
+      transition:
+        transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 180ms ease,
+        opacity 180ms ease;
+    }
+
+    .side-link:hover,
+    .side-link:focus-visible {
+      color: var(--color-ink);
+      opacity: 1;
+    }
+
+    .side-link.is-past {
+      opacity: 0.82;
+    }
+
+    .side-link.is-active {
+      color: var(--color-ink);
+      font-weight: 500;
+      opacity: 1;
+    }
+
+    .side-number {
+      color: var(--color-muted);
+      font-size: 8px;
+      opacity: 0.7;
+    }
+
+    .side-link.is-active .side-number {
+      color: var(--color-violet);
+      opacity: 1;
+    }
+
+    .side-eq {
+      display: flex;
+      width: 15px;
+      height: 16px;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--color-violet);
+      opacity: 0;
+      transform: scaleY(0.6);
+      transition: opacity 180ms ease;
+    }
+
+    .side-eq i {
+      display: block;
+      width: 2px;
+      height: 100%;
+      background: currentColor;
+      transform: scaleY(0.55);
+      transform-origin: center;
+    }
+
+    .side-eq i:nth-child(2) {
+      height: 65%;
+    }
+
+    .side-eq i:nth-child(3) {
+      height: 85%;
+    }
+
+    .side-eq i:nth-child(4) {
+      height: 45%;
+    }
+
+    .side-link.is-active .side-eq {
+      opacity: 1;
+    }
+
+    .side-link.is-active .side-eq i {
+      animation: nav-eq-pulse 320ms ease-out 1 both;
+    }
+
+    .side-link.is-active .side-eq i:nth-child(2) {
+      animation-delay: 35ms;
+    }
+
+    .side-link.is-active .side-eq i:nth-child(3) {
+      animation-delay: 70ms;
+    }
+
+    .side-link.is-active .side-eq i:nth-child(4) {
+      animation-delay: 105ms;
+    }
+
+    .side-rail {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 3.5rem;
+      overflow: hidden;
+      border-left: 1px solid rgb(42 42 58 / 0.45);
+      background: linear-gradient(to left, rgb(10 10 15 / 0.72), transparent);
+    }
+
+    .rail-ticks {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 0.75rem;
+      opacity: 0.75;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 15px,
+        var(--color-line) 15px,
+        var(--color-line) 16px
+      );
+    }
+
+    .rail-value {
+      position: absolute;
+      right: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      line-height: 1;
+      color: var(--color-muted);
+      opacity: 0.48;
+    }
+
+    .scroll-fader {
+      position: absolute;
+      top: 4.5rem;
+      right: 0;
+      width: 3.5rem;
+      height: 2rem;
+      transform: translate3d(0, var(--progress-y, 0px), 0);
+      will-change: transform;
+    }
+
+    .fader-label {
+      position: absolute;
+      top: 0;
+      right: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      line-height: 1;
+      letter-spacing: 0.08em;
+      color: var(--color-violet);
+      white-space: nowrap;
+    }
+
+    .fader-line {
+      position: absolute;
+      right: 0;
+      bottom: 0.5rem;
+      width: 3.5rem;
+      height: 1px;
+      background: var(--color-violet);
+    }
+
+    .fader-cap {
+      position: absolute;
+      right: 0.25rem;
+      bottom: 0.15rem;
+      width: 0.65rem;
+      height: 0.75rem;
+      border: 1px solid var(--color-violet);
+      background: var(--color-bg);
+    }
+  }
+
+  @keyframes nav-eq-pulse {
+    from {
+      transform: scaleY(0.35);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>("[data-side-nav]");
+
+  if (nav) {
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    let teardown: (() => void) | undefined;
+
+    const setup = () => {
+      const links = Array.from(
+        nav.querySelectorAll<HTMLAnchorElement>("[data-track-link]"),
+      );
+      const progressLabel = nav.querySelector<HTMLElement>(
+        "[data-progress-label]",
+      );
+      const sections = links
+        .map((link) => {
+          const id = link.getAttribute("href")?.slice(1);
+          return id ? document.getElementById(id) : null;
+        })
+        .filter((section): section is HTMLElement => Boolean(section));
+      if (sections.length !== links.length) return () => {};
+
+      let activeIndex = 0;
+      let frame = 0;
+      let maxScroll = 0;
+      let travel = 0;
+      let previousLabel = "000%";
+
+      const layoutLinks = () => {
+        links.forEach((link, index) => {
+          const y =
+            index <= activeIndex
+              ? 96 + index * 44
+              : window.innerHeight - 32 - (links.length - index) * 44;
+          link.style.setProperty("--link-y", `${y}px`);
+        });
+      };
+
+      const setActive = (index: number) => {
+        if (index === activeIndex) return;
+        activeIndex = index;
+        links.forEach((link, linkIndex) => {
+          const active = linkIndex === activeIndex;
+          link.classList.toggle("is-active", active);
+          link.classList.toggle("is-past", linkIndex <= activeIndex);
+          if (active) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        });
+        layoutLinks();
+      };
+
+      const visible = new Set<string>();
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) visible.add(entry.target.id);
+            else visible.delete(entry.target.id);
+          });
+
+          let closestIndex = activeIndex;
+          let closestDistance = Number.POSITIVE_INFINITY;
+          sections.forEach((section, index) => {
+            if (!visible.has(section.id)) return;
+            const rect = section.getBoundingClientRect();
+            const distance = Math.abs(
+              rect.top + rect.height / 2 - window.innerHeight / 2,
+            );
+            if (distance < closestDistance) {
+              closestDistance = distance;
+              closestIndex = index;
+            }
+          });
+          setActive(closestIndex);
+        },
+        { rootMargin: "-42% 0px -42% 0px", threshold: 0 },
+      );
+      sections.forEach((section) => observer.observe(section));
+
+      const updateProgress = () => {
+        const progress =
+          maxScroll > 0
+            ? Math.min(1, Math.max(0, window.scrollY / maxScroll))
+            : 0;
+        nav.style.setProperty("--progress-y", `${progress * travel}px`);
+        const label = `${String(Math.round(progress * 100)).padStart(3, "0")}%`;
+        if (progressLabel && label !== previousLabel) {
+          progressLabel.textContent = label;
+          previousLabel = label;
+        }
+        frame = 0;
+      };
+
+      const requestProgress = () => {
+        if (!frame) frame = window.requestAnimationFrame(updateProgress);
+      };
+
+      const updateBounds = () => {
+        maxScroll = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight,
+        );
+        travel = Math.max(0, window.innerHeight - 160);
+        layoutLinks();
+        requestProgress();
+      };
+
+      const clickHandlers = links.map((link, index) => {
+        const handler = () => setActive(index);
+        link.addEventListener("click", handler);
+        return { link, handler };
+      });
+
+      const resizeObserver = new ResizeObserver(updateBounds);
+      resizeObserver.observe(document.body);
+      window.addEventListener("scroll", requestProgress, { passive: true });
+      window.addEventListener("resize", updateBounds, { passive: true });
+
+      updateBounds();
+      updateProgress();
+
+      return () => {
+        observer.disconnect();
+        resizeObserver.disconnect();
+        window.removeEventListener("scroll", requestProgress);
+        window.removeEventListener("resize", updateBounds);
+        clickHandlers.forEach(({ link, handler }) =>
+          link.removeEventListener("click", handler),
+        );
+        if (frame) window.cancelAnimationFrame(frame);
+      };
+    };
+
+    const updateSetup = () => {
+      teardown?.();
+      teardown = desktop.matches ? setup() : undefined;
+    };
+
+    desktop.addEventListener("change", updateSetup);
+    updateSetup();
+  }
+</script>

@@ -1,0 +1,86 @@
+---
+import Logo from "./Logo.astro";
+
+const year = new Date().getFullYear();
+const exploreLinks = [
+  { href: "/#beats", label: "Beats" },
+  { href: "/como-funciona", label: "Cómo funciona" },
+  { href: "/licencia", label: "Licencia" },
+  { href: "/preguntas-frecuentes", label: "Preguntas frecuentes" },
+  { href: "/contacto", label: "Contacto" },
+];
+const legalLinks = [
+  { href: "/legal/terminos", label: "Términos" },
+  { href: "/legal/privacidad", label: "Privacidad" },
+  { href: "/legal/reembolsos", label: "Reembolsos" },
+];
+---
+
+<footer class="border-t border-line bg-surface/40">
+  <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+    <div class="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr]">
+      <div>
+        <Logo />
+        <p class="mt-5 max-w-sm text-sm leading-7 text-muted">
+          Beats exclusivos para artistas que quieren controlar su sonido, su
+          proyecto y su carrera.
+        </p>
+        <p
+          class="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+        >
+          Instagram · TikTok · YouTube <span class="text-line">/</span> Próximamente
+        </p>
+      </div>
+      <div>
+        <h2
+          class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink"
+        >
+          Explora
+        </h2>
+        <ul class="mt-5 space-y-3">
+          {
+            exploreLinks.map((link) => (
+              <li>
+                <a
+                  class="inline-flex min-h-8 items-center text-sm text-muted transition-colors hover:text-ink"
+                  href={link.href}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2
+          class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink"
+        >
+          Legal
+        </h2>
+        <ul class="mt-5 space-y-3">
+          {
+            legalLinks.map((link) => (
+              <li>
+                <a
+                  class="inline-flex min-h-8 items-center text-sm text-muted transition-colors hover:text-ink"
+                  href={link.href}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+    <div
+      class="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>© {year} BITX MUSIC. Todos los derechos reservados.</p>
+      <p class="font-mono uppercase tracking-[0.14em]">
+        Hecho para sonar diferente.
+      </p>
+    </div>
+  </div>
+</footer>

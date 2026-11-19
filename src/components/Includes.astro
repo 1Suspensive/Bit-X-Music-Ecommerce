@@ -1,0 +1,82 @@
+---
+import {
+  AudioLines,
+  CircleDollarSign,
+  FileCheck,
+  FileHeadphone,
+  FolderOpen,
+  SlidersHorizontal,
+} from "@lucide/astro";
+import SectionHeading from "./SectionHeading.astro";
+
+const items = [
+  {
+    icon: FileHeadphone,
+    title: "WAV de alta calidad",
+    text: "Máster listo para grabar, mezclar y publicar tu canción.",
+  },
+  {
+    icon: FolderOpen,
+    title: "Proyecto .FLP",
+    text: "El archivo original de FL Studio, organizado y completamente editable.",
+  },
+  {
+    icon: AudioLines,
+    title: "Stems y sonidos",
+    text: "Pistas separadas, samples y presets usados en la producción.",
+  },
+  {
+    icon: FileCheck,
+    title: "Licencia comercial",
+    text: "Un PDF asociado a tu compra con los permisos y condiciones claras.",
+  },
+  {
+    icon: CircleDollarSign,
+    title: "100 % de regalías",
+    text: "Conserva las regalías de tu grabación según los términos de la licencia.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Libertad de edición",
+    text: "Cambia estructura, sonidos y mezcla para construir tu propia versión.",
+  },
+];
+---
+
+<section
+  id="que-incluye"
+  class="reveal border-y border-line bg-surface/30"
+  aria-labelledby="includes-title"
+>
+  <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+    <SectionHeading
+      eyebrow="Todo tu proyecto"
+      title="No compras solo un audio."
+      description="Abre, edita y haz tuyo cada elemento de la producción. Esto es lo que recibes con cada beat exclusivo."
+      id="includes-title"
+    />
+    <div
+      class="mt-12 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {
+        items.map(({ icon: Icon, title, text }, index) => (
+          <article
+            class="motion-tile bg-bg p-6 transition-colors duration-200 hover:bg-elevated/60 sm:p-7"
+            style={`--motion-start: ${3 + index}%; --motion-end: ${24 + index * 2}%;`}
+          >
+            <Icon
+              size={24}
+              stroke-width={1.4}
+              class="text-violet"
+              aria-hidden="true"
+            />
+            <h3 class="mt-6 font-display text-lg font-semibold text-ink">
+              {title}
+            </h3>
+            <p class="mt-3 text-sm leading-6 text-muted">{text}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

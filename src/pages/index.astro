@@ -1,0 +1,169 @@
+---
+export const prerender = true;
+
+import { ArrowRight } from "@lucide/astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../components/Hero.astro";
+import BeatCard from "../components/BeatCard.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import Includes from "../components/Includes.astro";
+import PurchaseSteps from "../components/PurchaseSteps.astro";
+import FaqList from "../components/FaqList.astro";
+import CallToAction from "../components/CallToAction.astro";
+import SideNavigation from "../components/SideNavigation.astro";
+import { demoBeats } from "../data/beats";
+import { faqs } from "../data/faqs";
+
+const siteUrl = Astro.site ?? Astro.url.origin;
+const homeSchema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "BITX MUSIC",
+    url: new URL("/", siteUrl).href,
+    logo: new URL("/favicon.svg", siteUrl).href,
+    description:
+      "Beats exclusivos con proyecto FL Studio, archivos de audio y licencia comercial.",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "BITX MUSIC",
+    url: new URL("/", siteUrl).href,
+    inLanguage: "es",
+  },
+];
+const genres = ["Trap", "Reggaetón", "Drill", "Boom bap", "Afrobeat", "R&B"];
+const homeSections = [
+  { id: "inicio", label: "Intro" },
+  { id: "beats", label: "Beats" },
+  { id: "que-incluye", label: "Contenido" },
+  { id: "proceso", label: "Proceso" },
+  { id: "faq", label: "FAQ" },
+  { id: "outro", label: "Outro" },
+];
+---
+
+<BaseLayout
+  title="BITX MUSIC — Beats exclusivos con proyecto FL Studio"
+  description="Compra beats únicos por $60 USD: WAV, proyecto FL Studio, stems, sonidos y licencia comercial. Cada beat se vende una sola vez."
+  jsonLd={homeSchema}
+>
+  <SideNavigation sections={homeSections} />
+
+  <div class="home-shell">
+    <Hero />
+
+    <div
+      class="border-y border-line bg-surface/30"
+      aria-label="Géneros del catálogo"
+    >
+      <div
+        class="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 sm:px-8 sm:justify-between"
+      >
+        {
+          genres.map((genre) => (
+            <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              {genre}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+
+    <section
+      id="beats"
+      class="reveal scroll-mt-24"
+      aria-labelledby="beats-title"
+    >
+      <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+        <div
+          class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+        >
+          <SectionHeading
+            eyebrow="Selección BITX"
+            title="Encuentra tu próximo sonido."
+            description="Una primera muestra del catálogo. Cada beat incluye el proyecto completo y desaparece al venderse."
+            id="beats-title"
+          />
+          <span
+            class="shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
+            >Datos de demostración</span
+          >
+        </div>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {
+            demoBeats.map((beat, index) => (
+              <div
+                class="motion-card h-full"
+                style={`--motion-start: ${3 + index * 2}%; --motion-end: ${24 + index * 3}%;`}
+              >
+                <BeatCard beat={beat} />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <Includes />
+
+    <section
+      id="proceso"
+      class="reveal scroll-mt-24"
+      aria-labelledby="steps-title"
+    >
+      <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+        <SectionHeading
+          eyebrow="Del play al proyecto"
+          title="Cinco pasos. Cero fricción."
+          description="Desde el primer preview hasta la descarga privada, el proceso está diseñado para que te concentres en crear."
+          id="steps-title"
+        />
+        <PurchaseSteps />
+        <a
+          href="/como-funciona"
+          class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-violet"
+        >
+          Ver el proceso completo <ArrowRight
+            size={17}
+            stroke-width={1.5}
+            aria-hidden="true"
+          />
+        </a>
+      </div>
+    </section>
+
+    <section
+      id="faq"
+      class="reveal scroll-mt-24 border-t border-line bg-surface/20"
+      aria-labelledby="home-faq-title"
+    >
+      <div
+        class="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20"
+      >
+        <div>
+          <SectionHeading
+            eyebrow="Sin letra pequeña"
+            title="Antes de hacerlo tuyo."
+            description="Respuestas directas sobre exclusividad, archivos, regalías y descargas."
+            id="home-faq-title"
+          />
+          <a
+            href="/preguntas-frecuentes"
+            class="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-violet"
+          >
+            Ver todas las preguntas <ArrowRight
+              size={17}
+              stroke-width={1.5}
+              aria-hidden="true"
+            />
+          </a>
+        </div>
+        <FaqList items={faqs.slice(0, 4)} />
+      </div>
+    </section>
+
+    <CallToAction id="outro" />
+  </div>
+</BaseLayout>
