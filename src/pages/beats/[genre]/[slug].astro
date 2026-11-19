@@ -1,0 +1,278 @@
+---
+export const prerender = true;
+
+import {
+  ArrowLeft,
+  AudioLines,
+  Check,
+  CreditCard,
+  Download,
+  FileCheck,
+} from "@lucide/astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import AudioPlayer from "../../../components/AudioPlayer.astro";
+import { beats, type Beat } from "../../../data/beats";
+
+export function getStaticPaths() {
+  return beats.map((beat) => ({
+    params: { genre: beat.genre.toLowerCase(), slug: beat.slug },
+    props: { beat },
+  }));
+}
+
+interface Props {
+  beat: Beat;
+}
+
+const { beat } = Astro.props;
+const accent = beat.genre === "Trap" ? "#8B5CF6" : "#EC4899";
+const related = beats
+  .filter((item) => item.slug !== beat.slug && item.genre === beat.genre)
+  .slice(0, 3);
+---
+
+<BaseLayout
+  title={`${beat.title} — Beat ${beat.genre}`}
+  description={`Escucha y compra ${beat.title}: ${beat.bpm} BPM, ${beat.musicalKey}, ${beat.genre}. Incluye WAV, proyecto FL Studio, stems y licencia comercial.`}
+>
+  <section class="relative isolate overflow-hidden border-b border-line/70">
+    <div
+      class="pointer-events-none absolute inset-0 -z-10"
+      style={`background: radial-gradient(circle at 82% 18%, ${accent}26, transparent 34%);`}
+      aria-hidden="true"
+    >
+    </div>
+    <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+      <a
+        href="/beats"
+        class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink"
+      >
+        <ArrowLeft size={17} stroke-width={1.5} aria-hidden="true" /> Volver al catálogo
+      </a>
+
+      <div class="mt-10 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+        <div class="motion-card">
+          <img
+            src={beat.cover}
+            alt={`Portada del beat ${beat.title}`}
+            width="800"
+            height="800"
+            loading="eager"
+            decoding="async"
+            class="aspect-square w-full rounded-xl border border-line object-cover"
+          />
+        </div>
+
+        <div>
+          <p
+            class="font-mono text-[10px] uppercase tracking-[0.18em]"
+            style={`color: ${accent};`}
+          >
+            {beat.genre}
+          </p>
+          <h1
+            class="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.045em] text-ink sm:text-5xl"
+          >
+            {beat.title}
+          </h1>
+          <p class="mt-6 text-base leading-8 text-muted">{beat.description}</p>
+
+          <div
+            class="mt-8 grid grid-cols-2 gap-4 font-mono text-[10px] uppercase text-muted sm:grid-cols-3"
+          >
+            <span class="rounded-md border border-line px-4 py-3"
+              >{beat.bpm} BPM</span
+            >
+            <span class="rounded-md border border-line px-4 py-3"
+              >{beat.musicalKey}</span
+            >
+            <span class="rounded-md border border-line px-4 py-3"
+              >{beat.mood}</span
+            >
+          </div>
+
+          <div class="mt-10 rounded-xl border border-line bg-surface p-6">
+            <div class="flex items-center justify-between gap-4">
+              <span
+                class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+                >Preview del beat</span
+              >
+              <span
+                class="rounded-full border border-lime/30 bg-bg/75 px-3 py-1.5 font-mono text-[10px] uppercase text-lime"
+              >
+                Disponible
+              </span>
+            </div>
+            <div class="mt-5 flex items-center gap-4">
+              <button
+                type="button"
+                data-beat-preview
+                data-src={beat.preview}
+                data-title={beat.title}
+                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-bg transition-colors hover:bg-[#d4ff70]"
+                aria-label={`Reproducir preview de ${beat.title}`}
+              >
+                <AudioLines size={20} stroke-width={1.5} aria-hidden="true" />
+              </button>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-display text-lg font-semibold text-ink">
+                  {beat.title}
+                </p>
+                <p
+                  class="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"
+                >
+                  {beat.genre} · {beat.bpm} BPM · {beat.musicalKey}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 rounded-xl border border-line bg-surface p-6">
+            <p
+              class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+            >
+              Licencia completa
+            </p>
+            <p class="mt-3 font-display text-3xl font-semibold text-ink">
+              $60 <span class="text-sm text-muted">USD</span>
+            </p>
+            <a
+              href="#"
+              class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70] sm:w-auto"
+            >
+              <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Comprar
+              y descargar
+            </a>
+            <ul class="mt-6 space-y-3 text-sm leading-6 text-muted">
+              <li class="flex gap-3">
+                <Check
+                  size={18}
+                  class="mt-0.5 shrink-0 text-lime"
+                  stroke-width={1.6}
+                  aria-hidden="true"
+                /> Beat en WAV de alta calidad
+              </li>
+              <li class="flex gap-3">
+                <Check
+                  size={18}
+                  class="mt-0.5 shrink-0 text-lime"
+                  stroke-width={1.6}
+                  aria-hidden="true"
+                /> Proyecto original de FL Studio (.FLP)
+              </li>
+              <li class="flex gap-3">
+                <Check
+                  size={18}
+                  class="mt-0.5 shrink-0 text-lime"
+                  stroke-width={1.6}
+                  aria-hidden="true"
+                /> Stems, samples y presets
+              </li>
+              <li class="flex gap-3">
+                <Check
+                  size={18}
+                  class="mt-0.5 shrink-0 text-lime"
+                  stroke-width={1.6}
+                  aria-hidden="true"
+                /> Licencia comercial en PDF
+              </li>
+              <li class="flex gap-3">
+                <Check
+                  size={18}
+                  class="mt-0.5 shrink-0 text-lime"
+                  stroke-width={1.6}
+                  aria-hidden="true"
+                /> 100 % de las regalías para ti
+              </li>
+            </ul>
+          </div>
+
+          <div class="mt-6 grid gap-4 sm:grid-cols-2">
+            <div
+              class="flex gap-3 rounded-lg border border-line bg-surface/40 p-4"
+            >
+              <Download
+                size={20}
+                class="mt-0.5 shrink-0 text-violet"
+                stroke-width={1.4}
+                aria-hidden="true"
+              />
+              <p class="text-sm leading-6 text-muted">
+                Descarga privada tras confirmar el pago.
+              </p>
+            </div>
+            <div
+              class="flex gap-3 rounded-lg border border-line bg-surface/40 p-4"
+            >
+              <FileCheck
+                size={20}
+                class="mt-0.5 shrink-0 text-violet"
+                stroke-width={1.4}
+                aria-hidden="true"
+              />
+              <p class="text-sm leading-6 text-muted">
+                Licencia exclusiva, el beat sale del catálogo.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {
+    related.length > 0 && (
+      <section class="reveal" aria-labelledby="related-title">
+        <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-violet">
+            Más de {beat.genre}
+          </p>
+          <h2
+            id="related-title"
+            class="mt-3 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl"
+          >
+            Beats relacionados
+          </h2>
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {related.map((item) => (
+              <a
+                href={`/beats/${item.genre.toLowerCase()}/${item.slug}`}
+                class="group rounded-xl border border-line bg-surface p-5 transition-colors hover:bg-elevated/60"
+              >
+                <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                  {item.genre}
+                </p>
+                <p class="mt-3 font-display text-lg font-semibold text-ink">
+                  {item.title}
+                </p>
+                <p class="mt-4 font-mono text-[10px] uppercase text-muted">
+                  {item.bpm} BPM · {item.musicalKey}
+                </p>
+                <p class="mt-5 font-mono text-sm font-medium text-lime">
+                  $60 USD
+                </p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <AudioPlayer />
+</BaseLayout>
+
+<script>
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-beat-preview]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const src = button.dataset.src;
+        const title = button.dataset.title;
+        if (!src || !title) return;
+        window.dispatchEvent(
+          new CustomEvent("bitx:play", { detail: { src, title } }),
+        );
+      });
+    });
+</script>

@@ -1,0 +1,202 @@
+---
+export const prerender = true;
+
+import { ArrowRight } from "@lucide/astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+import BeatCard from "../../components/BeatCard.astro";
+import AudioPlayer from "../../components/AudioPlayer.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
+import { beats, genres, moods } from "../../data/beats";
+---
+
+<BaseLayout
+  title="Catálogo de beats"
+  description="Explora beats exclusivos de reggaetón y trap. Escucha el preview y compra con WAV, proyecto FL Studio, stems y licencia comercial."
+>
+  <PageHero
+    eyebrow="Catálogo"
+    title="Encuentra tu próximo sonido."
+    description="Filtra por género, BPM, tono y mood. Cada beat es único y desaparece al venderse."
+  />
+
+  <section aria-labelledby="catalog-title">
+    <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+      <SectionHeading
+        eyebrow="Beats disponibles"
+        title="Filtra y encuentra tu match."
+        description="Usa los filtros para reducir la búsqueda. El reproductor sigue contigo mientras navegas."
+        id="catalog-title"
+      />
+
+      <form
+        id="catalog-filters"
+        class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+        data-catalog-filters
+      >
+        <div>
+          <label
+            for="filter-genre"
+            class="mb-2 block text-sm font-medium text-ink">Género</label
+          >
+          <select
+            id="filter-genre"
+            name="genre"
+            data-filter="genre"
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
+          >
+            <option value="">Todos</option>
+            {genres.map((genre) => <option value={genre}>{genre}</option>)}
+          </select>
+        </div>
+        <div>
+          <label
+            for="filter-bpm"
+            class="mb-2 block text-sm font-medium text-ink">BPM</label
+          >
+          <select
+            id="filter-bpm"
+            name="bpm"
+            data-filter="bpm"
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
+          >
+            <option value="">Todos</option>
+            <option value="slow">Lento (≤ 100)</option>
+            <option value="mid">Medio (101–140)</option>
+            <option value="fast">Rápido (&gt; 140)</option>
+          </select>
+        </div>
+        <div>
+          <label
+            for="filter-key"
+            class="mb-2 block text-sm font-medium text-ink">Tono</label
+          >
+          <select
+            id="filter-key"
+            name="key"
+            data-filter="key"
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
+          >
+            <option value="">Todos</option>
+            {
+              [...new Set(beats.map((beat) => beat.musicalKey))]
+                .sort()
+                .map((key) => <option value={key}>{key}</option>)
+            }
+          </select>
+        </div>
+        <div>
+          <label
+            for="filter-mood"
+            class="mb-2 block text-sm font-medium text-ink">Mood</label
+          >
+          <select
+            id="filter-mood"
+            name="mood"
+            data-filter="mood"
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
+          >
+            <option value="">Todos</option>
+            {moods.map((mood) => <option value={mood}>{mood}</option>)}
+          </select>
+        </div>
+      </form>
+
+      <div
+        class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
+        data-catalog-grid
+      >
+        {
+          beats.map((beat) => (
+            <div
+              class="catalog-item motion-card h-full"
+              data-genre={beat.genre}
+              data-bpm={beat.bpm}
+              data-key={beat.musicalKey}
+              data-mood={beat.mood}
+            >
+              <BeatCard beat={beat} />
+            </div>
+          ))
+        }
+      </div>
+
+      <p
+        id="catalog-empty"
+        class="mt-12 hidden rounded-xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted"
+      >
+        No hay beats que coincidan con esos filtros. Prueba con otra
+        combinación.
+      </p>
+
+      <a
+        href="/como-funciona"
+        class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-violet"
+      >
+        Ver cómo funciona <ArrowRight
+          size={17}
+          stroke-width={1.5}
+          aria-hidden="true"
+        />
+      </a>
+    </div>
+  </section>
+
+  <AudioPlayer />
+</BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>(
+    "[data-catalog-filters]",
+  );
+  const grid = document.querySelector<HTMLElement>("[data-catalog-grid]");
+  const emptyState = document.querySelector<HTMLElement>("#catalog-empty");
+
+  if (form && grid && emptyState) {
+    const items = Array.from(
+      grid.querySelectorAll<HTMLElement>(".catalog-item"),
+    );
+    const selects = Array.from(
+      form.querySelectorAll<HTMLSelectElement>("select[data-filter]"),
+    );
+
+    const applyFilters = () => {
+      const genre =
+        selects.find((select) => select.dataset.filter === "genre")?.value ??
+        "";
+      const bpmRange =
+        selects.find((select) => select.dataset.filter === "bpm")?.value ?? "";
+      const key =
+        selects.find((select) => select.dataset.filter === "key")?.value ?? "";
+      const mood =
+        selects.find((select) => select.dataset.filter === "mood")?.value ?? "";
+
+      let visibleCount = 0;
+      items.forEach((item) => {
+        const itemGenre = item.dataset.genre ?? "";
+        const itemBpm = Number(item.dataset.bpm ?? 0);
+        const itemKey = item.dataset.key ?? "";
+        const itemMood = item.dataset.mood ?? "";
+
+        const genreMatch = !genre || itemGenre === genre;
+        const bpmMatch =
+          !bpmRange ||
+          (bpmRange === "slow" && itemBpm <= 100) ||
+          (bpmRange === "mid" && itemBpm > 100 && itemBpm <= 140) ||
+          (bpmRange === "fast" && itemBpm > 140);
+        const keyMatch = !key || itemKey === key;
+        const moodMatch = !mood || itemMood === mood;
+        const shouldShow = genreMatch && bpmMatch && keyMatch && moodMatch;
+
+        item.classList.toggle("hidden", !shouldShow);
+        if (shouldShow) visibleCount += 1;
+      });
+
+      emptyState.classList.toggle("hidden", visibleCount > 0);
+    };
+
+    selects.forEach((select) =>
+      select.addEventListener("change", applyFilters),
+    );
+  }
+</script>

@@ -1,0 +1,193 @@
+---
+import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
+---
+
+<div
+  id="global-player"
+  class="fixed inset-x-0 bottom-0 z-[90] hidden border-t border-line bg-bg/95 backdrop-blur-xl"
+  role="region"
+  aria-label="Reproductor de audio"
+>
+  <div class="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3 sm:px-8">
+    <button
+      type="button"
+      id="player-toggle"
+      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-bg transition-colors hover:bg-[#d4ff70]"
+      aria-label="Reproducir"
+      data-player-toggle
+    >
+      <span data-icon-play
+        ><Play
+          size={20}
+          fill="currentColor"
+          stroke-width={1.5}
+          aria-hidden="true"
+        /></span
+      >
+      <span data-icon-pause class="hidden"
+        ><Pause
+          size={20}
+          fill="currentColor"
+          stroke-width={1.5}
+          aria-hidden="true"
+        /></span
+      >
+    </button>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-3">
+        <span
+          id="player-title"
+          class="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-ink"
+          >Selecciona un beat</span
+        >
+        <span id="player-time" class="shrink-0 font-mono text-[10px] text-muted"
+          >0:00 / 0:00</span
+        >
+      </div>
+      <div class="flex items-center gap-3">
+        <input
+          id="player-seek"
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          step="0.1"
+          class="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-violet"
+          aria-label="Progreso del audio"
+        />
+        <button
+          type="button"
+          id="player-mute"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:text-ink"
+          aria-label="Silenciar"
+        >
+          <span data-icon-volume
+            ><Volume2 size={18} stroke-width={1.5} aria-hidden="true" /></span
+          >
+          <span data-icon-muted class="hidden"
+            ><VolumeX size={18} stroke-width={1.5} aria-hidden="true" /></span
+          >
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      id="player-close"
+      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-violet hover:text-ink"
+      aria-label="Cerrar reproductor"
+    >
+      <X size={16} stroke-width={1.5} aria-hidden="true" />
+    </button>
+  </div>
+  <audio id="player-audio" preload="none" class="hidden"></audio>
+</div>
+
+<script>
+  const playerRoot = document.querySelector<HTMLElement>("#global-player");
+  const audio = document.querySelector<HTMLAudioElement>("#player-audio");
+  const toggleButton =
+    document.querySelector<HTMLButtonElement>("#player-toggle");
+  const closeButton =
+    document.querySelector<HTMLButtonElement>("#player-close");
+  const muteButton = document.querySelector<HTMLButtonElement>("#player-mute");
+  const seekInput = document.querySelector<HTMLInputElement>("#player-seek");
+  const titleElement = document.querySelector<HTMLElement>("#player-title");
+  const timeElement = document.querySelector<HTMLElement>("#player-time");
+  const playIcon = document.querySelector<HTMLElement>("[data-icon-play]");
+  const pauseIcon = document.querySelector<HTMLElement>("[data-icon-pause]");
+  const volumeIcon = document.querySelector<HTMLElement>("[data-icon-volume]");
+  const mutedIcon = document.querySelector<HTMLElement>("[data-icon-muted]");
+
+  if (
+    playerRoot &&
+    audio &&
+    toggleButton &&
+    closeButton &&
+    muteButton &&
+    seekInput &&
+    titleElement &&
+    timeElement
+  ) {
+    const showPlayer = () => playerRoot.classList.remove("hidden");
+    const setPlaying = (playing: boolean) => {
+      playIcon?.classList.toggle("hidden", playing);
+      pauseIcon?.classList.toggle("hidden", !playing);
+      toggleButton.setAttribute(
+        "aria-label",
+        playing ? "Pausar" : "Reproducir",
+      );
+    };
+    const setMuted = (muted: boolean) => {
+      volumeIcon?.classList.toggle("hidden", muted);
+      mutedIcon?.classList.toggle("hidden", !muted);
+      muteButton.setAttribute(
+        "aria-label",
+        muted ? "Activar sonido" : "Silenciar",
+      );
+    };
+
+    const formatTime = (seconds: number) => {
+      if (!Number.isFinite(seconds)) return "0:00";
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    };
+
+    const updateTime = () => {
+      const current = audio.currentTime;
+      const duration = audio.duration || 0;
+      timeElement.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+      if (duration > 0) seekInput.value = String((current / duration) * 100);
+    };
+
+    const play = (src: string, title: string) => {
+      if (audio.src !== new URL(src, window.location.origin).href) {
+        audio.src = src;
+        audio.currentTime = 0;
+      }
+      titleElement.textContent = title;
+      showPlayer();
+      void audio.play();
+    };
+
+    window.addEventListener("bitx:play", (event) => {
+      const detail = (event as CustomEvent<{ src: string; title: string }>)
+        .detail;
+      if (!detail) return;
+      play(detail.src, detail.title);
+    });
+
+    toggleButton.addEventListener("click", () => {
+      if (!audio.src) return;
+      if (audio.paused) void audio.play();
+      else audio.pause();
+    });
+
+    closeButton.addEventListener("click", () => {
+      audio.pause();
+      audio.currentTime = 0;
+      playerRoot.classList.add("hidden");
+    });
+
+    muteButton.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      setMuted(audio.muted);
+    });
+
+    seekInput.addEventListener("input", () => {
+      if (!audio.duration) return;
+      audio.currentTime = (Number(seekInput.value) / 100) * audio.duration;
+    });
+
+    audio.addEventListener("play", () => setPlaying(true));
+    audio.addEventListener("pause", () => setPlaying(false));
+    audio.addEventListener("timeupdate", updateTime);
+    audio.addEventListener("loadedmetadata", updateTime);
+    audio.addEventListener("ended", () => setPlaying(false));
+
+    setMuted(false);
+    setPlaying(false);
+  }
+</script>

@@ -1,23 +1,24 @@
 ---
-import { Image } from "astro:assets";
 import { ArrowUpRight, Play } from "@lucide/astro";
-import type { DemoBeat } from "../data/beats";
+import { Image } from "astro:assets";
+import type { Beat } from "../data/beats";
 
 interface Props {
-  beat: DemoBeat;
+  beat: Beat;
 }
 
 const { beat } = Astro.props;
 const available = beat.status === "available";
+const coverSrc = beat.cover;
 ---
 
 <article
   class="beat-card group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:bg-elevated/60"
-  style={`--genre-color: ${beat.accent};`}
+  style={`--genre-color: ${beat.genre === "Trap" ? "#8B5CF6" : "#EC4899"};`}
 >
   <div class="relative overflow-hidden border-b border-line">
     <Image
-      src={beat.cover}
+      src={coverSrc}
       alt={`Portada del beat ${beat.title}`}
       widths={[320, 480, 640]}
       sizes="(min-width: 1280px) 25vw, (min-width: 640px) 45vw, 90vw"
@@ -46,10 +47,12 @@ const available = beat.status === "available";
     </span>
     <button
       type="button"
-      disabled
-      title="El reproductor se habilitará con el catálogo"
-      aria-label={`Escuchar preview de ${beat.title}; disponible próximamente`}
-      class="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/85 text-ink backdrop-blur-md disabled:opacity-70"
+      data-beat-preview
+      data-src={beat.preview}
+      data-title={beat.title}
+      disabled={!available}
+      class="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/85 text-ink backdrop-blur-md transition-colors hover:border-lime hover:text-lime disabled:opacity-50"
+      aria-label={`Reproducir preview de ${beat.title}`}
     >
       <Play
         size={18}
@@ -85,14 +88,12 @@ const available = beat.status === "available";
       <p class="font-mono text-base font-medium text-lime">
         $60 <span class="text-[10px] text-muted">USD</span>
       </p>
-      <button
-        type="button"
-        disabled
-        title="La ficha del beat se habilitará con el catálogo"
-        class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm text-muted disabled:opacity-50"
+      <a
+        href={`/beats/${beat.genre.toLowerCase()}/${beat.slug}`}
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm text-muted transition-colors hover:text-ink"
       >
         Abrir <ArrowUpRight size={16} stroke-width={1.5} aria-hidden="true" />
-      </button>
+      </a>
     </div>
   </div>
 </article>
@@ -102,3 +103,18 @@ const available = beat.status === "available";
     border-color: color-mix(in srgb, var(--genre-color) 65%, var(--color-line));
   }
 </style>
+
+<script>
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-beat-preview]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const src = button.dataset.src;
+        const title = button.dataset.title;
+        if (!src || !title) return;
+        window.dispatchEvent(
+          new CustomEvent("bitx:play", { detail: { src, title } }),
+        );
+      });
+    });
+</script>

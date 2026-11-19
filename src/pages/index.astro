@@ -11,7 +11,8 @@ import PurchaseSteps from "../components/PurchaseSteps.astro";
 import FaqList from "../components/FaqList.astro";
 import CallToAction from "../components/CallToAction.astro";
 import SideNavigation from "../components/SideNavigation.astro";
-import { demoBeats } from "../data/beats";
+import AudioPlayer from "../components/AudioPlayer.astro";
+import { beats } from "../data/beats";
 import { faqs } from "../data/faqs";
 
 const siteUrl = Astro.site ?? Astro.url.origin;
@@ -93,7 +94,7 @@ const homeSections = [
         </div>
         <div class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {
-            demoBeats.map((beat, index) => (
+            beats.slice(0, 4).map((beat, index) => (
               <div
                 class="motion-card h-full"
                 style={`--motion-start: ${3 + index * 2}%; --motion-end: ${24 + index * 3}%;`}
@@ -166,4 +167,5 @@ const homeSections = [
 
     <CallToAction id="outro" />
   </div>
+  <AudioPlayer />
 </BaseLayout>
