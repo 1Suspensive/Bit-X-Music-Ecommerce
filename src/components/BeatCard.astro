@@ -2,6 +2,7 @@
 import { ArrowUpRight, Play } from "@lucide/astro";
 import { Image } from "astro:assets";
 import type { Beat } from "../data/beats";
+import { getGenreSlug } from "../data/beats";
 
 interface Props {
   beat: Beat;
@@ -10,12 +11,36 @@ interface Props {
 const { beat } = Astro.props;
 const available = beat.status === "available";
 const coverSrc = beat.cover;
+const genreSlug = getGenreSlug(beat.genre);
+const detailHref = `/beats/${genreSlug}/${beat.slug}`;
+const accent = beat.genre === "Trap" ? "#8B5CF6" : "#EC4899";
 ---
 
 <article
-  class="beat-card group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:bg-elevated/60"
-  style={`--genre-color: ${beat.genre === "Trap" ? "#8B5CF6" : "#EC4899"};`}
+  class="beat-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:bg-elevated/60"
+  data-beat-card
+  data-title={beat.title}
+  data-genre={beat.genre}
+  data-bpm={beat.bpm}
+  data-key={beat.musicalKey}
+  data-mood={beat.mood}
+  data-description={beat.description}
+  data-cover={beat.cover}
+  data-price={beat.price}
+  data-status={beat.status}
+  data-preview={beat.preview}
+  data-detail={detailHref}
+  style={`--genre-color: ${accent};`}
 >
+  <a
+    href={detailHref}
+    data-quickview-open
+    class="absolute inset-0 z-10"
+    aria-label={`Ver detalles de ${beat.title}`}
+  >
+    <span class="sr-only">Ver detalles de {beat.title}</span>
+  </a>
+
   <div class="relative overflow-hidden border-b border-line">
     <Image
       src={coverSrc}
@@ -31,13 +56,13 @@ const coverSrc = beat.cover;
       class="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
     />
     <div
-      class="absolute inset-0 bg-gradient-to-t from-bg/60 via-transparent to-transparent"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg/60 via-transparent to-transparent"
       aria-hidden="true"
     >
     </div>
     <span
       class:list={[
-        "absolute right-4 top-4 rounded-full border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur-md",
+        "absolute right-4 top-4 z-[15] rounded-full border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur-md",
         available
           ? "border-lime/30 bg-bg/75 text-lime"
           : "border-sold/40 bg-bg/75 text-sold",
@@ -51,7 +76,7 @@ const coverSrc = beat.cover;
       data-src={beat.preview}
       data-title={beat.title}
       disabled={!available}
-      class="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/85 text-ink backdrop-blur-md transition-colors hover:border-lime hover:text-lime disabled:opacity-50"
+      class="absolute bottom-4 left-4 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/85 text-ink backdrop-blur-md transition-colors hover:border-lime hover:text-lime disabled:opacity-50"
       aria-label={`Reproducir preview de ${beat.title}`}
     >
       <Play
@@ -62,10 +87,11 @@ const coverSrc = beat.cover;
       />
     </button>
   </div>
+
   <div class="flex flex-1 flex-col p-5">
     <p
       class="font-mono text-[10px] uppercase tracking-[0.16em]"
-      style="color: var(--genre-color);"
+      style={`color: var(--genre-color);`}
     >
       {beat.genre}
     </p>
@@ -83,17 +109,22 @@ const coverSrc = beat.cover;
       <span class="rounded border border-line px-2 py-1">{beat.mood}</span>
     </div>
     <div
-      class="mt-6 flex items-center justify-between border-t border-line pt-4"
+      class="mt-auto flex items-center justify-between border-t border-line pt-4 mt-6"
     >
       <p class="font-mono text-base font-medium text-lime">
         $60 <span class="text-[10px] text-muted">USD</span>
       </p>
-      <a
-        href={`/beats/${beat.genre.toLowerCase()}/${beat.slug}`}
-        class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm text-muted transition-colors hover:text-ink"
+      <span
+        class="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted transition-colors duration-200 group-hover:text-ink"
       >
-        Abrir <ArrowUpRight size={16} stroke-width={1.5} aria-hidden="true" />
-      </a>
+        Ver detalles
+        <ArrowUpRight
+          size={14}
+          stroke-width={1.5}
+          class="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
+      </span>
     </div>
   </div>
 </article>
@@ -108,7 +139,8 @@ const coverSrc = beat.cover;
   document
     .querySelectorAll<HTMLButtonElement>("[data-beat-preview]")
     .forEach((button) => {
-      button.addEventListener("click", () => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
         const src = button.dataset.src;
         const title = button.dataset.title;
         if (!src || !title) return;

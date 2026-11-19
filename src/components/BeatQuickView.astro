@@ -1,0 +1,344 @@
+---
+import { X, Play, ArrowUpRight } from "@lucide/astro";
+---
+
+<dialog
+  id="beat-quickview"
+  class="quickview-dialog"
+  aria-label="Vista previa del beat"
+>
+  <div class="quickview-panel">
+    <button
+      type="button"
+      data-quickview-close
+      class="quickview-close"
+      aria-label="Cerrar vista previa"
+    >
+      <X size={16} stroke-width={1.5} aria-hidden="true" />
+    </button>
+
+    <div class="quickview-grid">
+      <div class="quickview-cover">
+        <img id="qv-cover" src="" alt="" loading="lazy" decoding="async" />
+      </div>
+      <div class="quickview-info">
+        <p id="qv-genre" class="quickview-genre"></p>
+        <h3 id="qv-title" class="quickview-title"></h3>
+        <div id="qv-chips" class="quickview-chips"></div>
+        <p id="qv-description" class="quickview-description"></p>
+        <div class="quickview-footer">
+          <p id="qv-price" class="quickview-price"></p>
+          <div class="quickview-actions">
+            <button type="button" id="qv-play" class="quickview-play">
+              <Play
+                size={15}
+                fill="currentColor"
+                stroke-width={1.5}
+                aria-hidden="true"
+              />
+              Preview
+            </button>
+            <a id="qv-detail" href="" class="quickview-detail">
+              Ver página
+              <ArrowUpRight size={14} stroke-width={1.5} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .quickview-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    border: none;
+    padding: 0;
+    background: transparent;
+    max-width: min(52rem, calc(100vw - 2rem));
+    width: 100%;
+    max-height: calc(100vh - 4rem);
+    height: fit-content;
+  }
+
+  .quickview-dialog::backdrop {
+    background: rgb(10 10 15 / 0.82);
+    backdrop-filter: blur(6px);
+  }
+
+  .quickview-panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+
+  .quickview-close {
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+    z-index: 20;
+    display: flex;
+    height: 2.25rem;
+    width: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid var(--color-line);
+    background: rgb(10 10 15 / 0.75);
+    color: var(--color-muted);
+    backdrop-filter: blur(6px);
+    transition:
+      color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .quickview-close:hover {
+    color: var(--color-ink);
+    border-color: var(--color-violet);
+  }
+
+  .quickview-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 768px) {
+    .quickview-grid {
+      grid-template-columns: 0.85fr 1.15fr;
+    }
+  }
+
+  .quickview-cover {
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 768px) {
+    .quickview-cover {
+      border-bottom: none;
+      border-right: 1px solid var(--color-line);
+    }
+  }
+
+  .quickview-cover img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  .quickview-info {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .quickview-info {
+      padding: 2rem;
+    }
+  }
+
+  .quickview-genre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-violet);
+  }
+
+  .quickview-title {
+    margin: 0.75rem 0 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+
+  .quickview-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .quickview-chips span {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--color-line);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .quickview-description {
+    margin: 1rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    color: var(--color-muted);
+  }
+
+  .quickview-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line);
+    margin-top: 1.5rem;
+  }
+
+  .quickview-price {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--color-lime);
+  }
+
+  .quickview-price small {
+    font-size: 0.625rem;
+    color: var(--color-muted);
+  }
+
+  .quickview-actions {
+    display: flex;
+    gap: 0.625rem;
+  }
+
+  .quickview-play {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.375rem;
+    border: none;
+    border-radius: 0.375rem;
+    background: var(--color-lime);
+    padding: 0 1rem;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-bg);
+    cursor: pointer;
+    transition: background-color 200ms ease;
+  }
+
+  .quickview-play:hover {
+    background: #d4ff70;
+  }
+
+  .quickview-detail {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.375rem;
+    padding: 0 1rem;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-ink);
+    text-decoration: none;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease;
+  }
+
+  .quickview-detail:hover {
+    border-color: var(--color-violet);
+    background: var(--color-elevated);
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#beat-quickview");
+  const closeBtn = document.querySelector<HTMLButtonElement>(
+    "[data-quickview-close]",
+  );
+  const playBtn = document.querySelector<HTMLButtonElement>("#qv-play");
+
+  if (dialog) {
+    const cover = dialog.querySelector<HTMLImageElement>("#qv-cover");
+    const genre = dialog.querySelector<HTMLElement>("#qv-genre");
+    const title = dialog.querySelector<HTMLElement>("#qv-title");
+    const chips = dialog.querySelector<HTMLElement>("#qv-chips");
+    const description = dialog.querySelector<HTMLElement>("#qv-description");
+    const price = dialog.querySelector<HTMLElement>("#qv-price");
+    const detail = dialog.querySelector<HTMLAnchorElement>("#qv-detail");
+
+    let currentPreview = "";
+    let currentTitle = "";
+
+    const open = (card: HTMLElement) => {
+      const d = card.dataset;
+      currentPreview = d.preview ?? "";
+      currentTitle = d.title ?? "";
+
+      if (cover) {
+        cover.src = d.cover ?? "";
+        cover.alt = `Portada del beat ${currentTitle}`;
+      }
+      if (genre) {
+        genre.textContent = d.genre ?? "";
+        genre.style.color =
+          d.genre === "Trap" ? "var(--color-violet)" : "var(--color-magenta)";
+      }
+      if (title) title.textContent = currentTitle;
+      if (chips) {
+        chips.innerHTML = "";
+        [`${d.bpm ?? ""} BPM`, d.key ?? "", d.mood ?? ""]
+          .filter(Boolean)
+          .forEach((text) => {
+            const span = document.createElement("span");
+            span.textContent = String(text);
+            chips.appendChild(span);
+          });
+      }
+      if (description) description.textContent = d.description ?? "";
+      if (price) {
+        price.innerHTML = `$${d.price ?? 60} <small>USD</small>`;
+      }
+      if (detail) detail.href = d.detail ?? "#";
+
+      dialog.showModal();
+    };
+
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-quickview-open]")
+      .forEach((trigger) => {
+        trigger.addEventListener("click", (event) => {
+          event.preventDefault();
+          const card = trigger.closest<HTMLElement>("[data-beat-card]");
+          if (card) open(card);
+        });
+      });
+
+    closeBtn?.addEventListener("click", () => dialog.close());
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    playBtn?.addEventListener("click", () => {
+      if (!currentPreview || !currentTitle) return;
+      window.dispatchEvent(
+        new CustomEvent("bitx:play", {
+          detail: { src: currentPreview, title: currentTitle },
+        }),
+      );
+    });
+  }
+</script>

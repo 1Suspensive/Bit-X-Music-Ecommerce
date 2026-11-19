@@ -3,7 +3,7 @@ import Logo from "./Logo.astro";
 
 const year = new Date().getFullYear();
 const exploreLinks = [
-  { href: "/beats", label: "Beats" },
+  { href: "/beats", label: "Catálogo" },
   { href: "/como-funciona", label: "Cómo funciona" },
   { href: "/licencia", label: "Licencia" },
   { href: "/preguntas-frecuentes", label: "Preguntas frecuentes" },
@@ -13,6 +13,24 @@ const legalLinks = [
   { href: "/legal/terminos", label: "Términos" },
   { href: "/legal/privacidad", label: "Privacidad" },
   { href: "/legal/reembolsos", label: "Reembolsos" },
+];
+const socials = [
+  {
+    href: "https://www.instagram.com/xt_records/",
+    label: "Instagram",
+    icon: "instagram",
+  },
+  {
+    href: "https://www.tiktok.com/@xt.records",
+    label: "TikTok",
+    icon: "tiktok",
+  },
+  {
+    href: "https://xtrecords.gumroad.com/",
+    label: "Tienda Gumroad",
+    icon: "gumroad",
+  },
+  { href: "mailto:xtrecordscontact@gmail.com", label: "Email", icon: "email" },
 ];
 ---
 
@@ -25,11 +43,89 @@ const legalLinks = [
           Beats exclusivos para artistas que quieren controlar su sonido, su
           proyecto y su carrera.
         </p>
-        <p
-          class="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
-        >
-          Instagram · TikTok · YouTube <span class="text-line">/</span> Próximamente
-        </p>
+        <div class="mt-6 flex items-center gap-2.5">
+          {
+            socials.map((social) => (
+              <a
+                href={social.href}
+                target={social.href.startsWith("mailto") ? undefined : "_blank"}
+                rel={
+                  social.href.startsWith("mailto")
+                    ? undefined
+                    : "noopener noreferrer"
+                }
+                aria-label={social.label}
+                class="social-link"
+              >
+                {social.icon === "instagram" && (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                )}
+                {social.icon === "tiktok" && (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+                  </svg>
+                )}
+                {social.icon === "gumroad" && (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                    <line x1="3" x2="21" y1="6" y2="6" />
+                    <path d="M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                )}
+                {social.icon === "email" && (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                )}
+              </a>
+            ))
+          }
+        </div>
       </div>
       <div>
         <h2
@@ -84,3 +180,26 @@ const legalLinks = [
     </div>
   </div>
 </footer>
+
+<style>
+  .social-link {
+    display: flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-line);
+    color: var(--color-muted);
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .social-link:hover {
+    color: var(--color-ink);
+    border-color: var(--color-violet);
+    background: var(--color-elevated);
+  }
+</style>

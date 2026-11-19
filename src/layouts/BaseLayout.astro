@@ -5,6 +5,7 @@ import spaceGrotesk700 from "@fontsource/space-grotesk/files/space-grotesk-latin
 import SEO from "../components/SEO.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import BeatQuickView from "../components/BeatQuickView.astro";
 
 interface Props {
   title?: string;
@@ -68,6 +69,7 @@ const {
       <slot />
     </main>
     <Footer />
+    <BeatQuickView />
     <script>
       const revealTargets = document.querySelectorAll(
         ".reveal, .motion-card, .motion-tile, .motion-step",

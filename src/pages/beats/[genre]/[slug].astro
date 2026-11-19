@@ -1,6 +1,4 @@
 ---
-export const prerender = true;
-
 import {
   ArrowLeft,
   AudioLines,
@@ -11,23 +9,18 @@ import {
 } from "@lucide/astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import AudioPlayer from "../../../components/AudioPlayer.astro";
-import { beats, type Beat } from "../../../data/beats";
+import { getCatalogBeatBySlug, getCatalogBeats } from "../../../lib/db/queries";
+import { getGenreSlug } from "../../../data/beats";
+import type { Beat } from "../../../data/beats";
 
-export function getStaticPaths() {
-  return beats.map((beat) => ({
-    params: { genre: beat.genre.toLowerCase(), slug: beat.slug },
-    props: { beat },
-  }));
-}
+const { slug } = Astro.params;
+const beat = await getCatalogBeatBySlug(slug ?? "");
 
-interface Props {
-  beat: Beat;
-}
+if (!beat) return Astro.redirect("/beats");
 
-const { beat } = Astro.props;
 const accent = beat.genre === "Trap" ? "#8B5CF6" : "#EC4899";
-const related = beats
-  .filter((item) => item.slug !== beat.slug && item.genre === beat.genre)
+const related = (await getCatalogBeats())
+  .filter((item: Beat) => item.slug !== beat.slug && item.genre === beat.genre)
   .slice(0, 3);
 ---
 
@@ -236,7 +229,7 @@ const related = beats
           <div class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {related.map((item) => (
               <a
-                href={`/beats/${item.genre.toLowerCase()}/${item.slug}`}
+                href={`/beats/${getGenreSlug(item.genre)}/${item.slug}`}
                 class="group rounded-xl border border-line bg-surface p-5 transition-colors hover:bg-elevated/60"
               >
                 <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">

@@ -1,6 +1,4 @@
 ---
-export const prerender = true;
-
 import { ArrowRight } from "@lucide/astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
@@ -12,8 +10,10 @@ import FaqList from "../components/FaqList.astro";
 import CallToAction from "../components/CallToAction.astro";
 import SideNavigation from "../components/SideNavigation.astro";
 import AudioPlayer from "../components/AudioPlayer.astro";
-import { beats } from "../data/beats";
+import { getCatalogBeats } from "../lib/db/queries";
 import { faqs } from "../data/faqs";
+
+const beats = await getCatalogBeats();
 
 const siteUrl = Astro.site ?? Astro.url.origin;
 const homeSchema = [
@@ -84,13 +84,9 @@ const homeSections = [
           <SectionHeading
             eyebrow="Selección BITX"
             title="Encuentra tu próximo sonido."
-            description="Una primera muestra del catálogo. Cada beat incluye el proyecto completo y desaparece al venderse."
+            description="Cada beat incluye el proyecto completo y desaparece al venderse. Haz click en cualquier card para ver los detalles."
             id="beats-title"
           />
-          <span
-            class="shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
-            >Datos de demostración</span
-          >
         </div>
         <div class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {
@@ -103,6 +99,18 @@ const homeSections = [
               </div>
             ))
           }
+        </div>
+        <div class="mt-10 flex justify-center">
+          <a
+            href="/beats"
+            class="inline-flex min-h-12 items-center gap-2 rounded-md border border-line px-6 py-3 text-sm font-medium text-ink transition-colors duration-200 hover:border-violet hover:bg-elevated"
+          >
+            Ver catálogo completo <ArrowRight
+              size={17}
+              stroke-width={1.5}
+              aria-hidden="true"
+            />
+          </a>
         </div>
       </div>
     </section>

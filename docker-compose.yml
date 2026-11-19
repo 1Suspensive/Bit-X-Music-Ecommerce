@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: bitx-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: bitx-root
+      MYSQL_DATABASE: bitx
+      MYSQL_USER: bitx
+      MYSQL_PASSWORD: bitx
+    ports:
+      - "3306:3306"
+    volumes:
+      - bitx_mysql_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: bitx-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: "3306"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  bitx_mysql_data:

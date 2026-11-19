@@ -1,13 +1,19 @@
 ---
-export const prerender = true;
-
-import { ArrowRight } from "@lucide/astro";
+import { ArrowRight, ChevronDown } from "@lucide/astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
 import BeatCard from "../../components/BeatCard.astro";
 import AudioPlayer from "../../components/AudioPlayer.astro";
+import BeatQuickView from "../../components/BeatQuickView.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
-import { beats, genres, moods } from "../../data/beats";
+import { getCatalogBeats } from "../../lib/db/queries";
+
+const beats = await getCatalogBeats();
+const genres = [...new Set(beats.map((beat) => beat.genre))];
+const keys = [...new Set(beats.map((beat) => beat.musicalKey))].sort();
+const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
+  (a, b) => a.localeCompare(b),
+);
 ---
 
 <BaseLayout
@@ -17,93 +23,99 @@ import { beats, genres, moods } from "../../data/beats";
   <PageHero
     eyebrow="Catálogo"
     title="Encuentra tu próximo sonido."
-    description="Filtra por género, BPM, tono y mood. Cada beat es único y desaparece al venderse."
+    description="Filtra por género, tempo, tono y mood. Cada beat es único y desaparece al venderse."
   />
 
   <section aria-labelledby="catalog-title">
-    <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+    <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
       <SectionHeading
         eyebrow="Beats disponibles"
         title="Filtra y encuentra tu match."
-        description="Usa los filtros para reducir la búsqueda. El reproductor sigue contigo mientras navegas."
+        description="Haz click en cualquier card para ver los detalles. El reproductor sigue contigo mientras navegas."
         id="catalog-title"
       />
 
-      <form
-        id="catalog-filters"
-        class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
-        data-catalog-filters
-      >
-        <div>
-          <label
-            for="filter-genre"
-            class="mb-2 block text-sm font-medium text-ink">Género</label
-          >
-          <select
-            id="filter-genre"
-            name="genre"
-            data-filter="genre"
-            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
-          >
-            <option value="">Todos</option>
-            {genres.map((genre) => <option value={genre}>{genre}</option>)}
-          </select>
-        </div>
-        <div>
-          <label
-            for="filter-bpm"
-            class="mb-2 block text-sm font-medium text-ink">BPM</label
-          >
-          <select
-            id="filter-bpm"
-            name="bpm"
-            data-filter="bpm"
-            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
-          >
-            <option value="">Todos</option>
-            <option value="slow">Lento (≤ 100)</option>
-            <option value="mid">Medio (101–140)</option>
-            <option value="fast">Rápido (&gt; 140)</option>
-          </select>
-        </div>
-        <div>
-          <label
-            for="filter-key"
-            class="mb-2 block text-sm font-medium text-ink">Tono</label
-          >
-          <select
-            id="filter-key"
-            name="key"
-            data-filter="key"
-            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
-          >
-            <option value="">Todos</option>
+      <div class="filter-console mt-10" data-catalog-filters>
+        <div class="filter-row">
+          <span class="filter-label">Género</span>
+          <div class="genre-pills" role="group" aria-label="Filtrar por género">
+            <button
+              type="button"
+              data-genre-pill
+              data-value=""
+              class="genre-pill is-active">Todos</button
+            >
             {
-              [...new Set(beats.map((beat) => beat.musicalKey))]
-                .sort()
-                .map((key) => <option value={key}>{key}</option>)
+              genres.map((genre) => (
+                <button
+                  type="button"
+                  data-genre-pill
+                  data-value={genre}
+                  class="genre-pill"
+                >
+                  {genre}
+                </button>
+              ))
             }
-          </select>
-        </div>
-        <div>
-          <label
-            for="filter-mood"
-            class="mb-2 block text-sm font-medium text-ink">Mood</label
+          </div>
+          <span data-filter-count class="filter-count"
+            >{beats.length} beats</span
           >
-          <select
-            id="filter-mood"
-            name="mood"
-            data-filter="mood"
-            class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
-          >
-            <option value="">Todos</option>
-            {moods.map((mood) => <option value={mood}>{mood}</option>)}
-          </select>
         </div>
-      </form>
+
+        <div class="filter-row filter-row-selects">
+          <span class="filter-label">Filtros</span>
+          <div class="filter-selects">
+            <div class="filter-field">
+              <label for="filter-bpm" class="sr-only">Tempo</label>
+              <select id="filter-bpm" data-filter="bpm" class="filter-select">
+                <option value="">Tempo · Todos</option>
+                <option value="slow">Lento · ≤ 100 BPM</option>
+                <option value="mid">Medio · 101–140</option>
+                <option value="fast">Rápido · &gt; 140</option>
+              </select>
+              <ChevronDown
+                size={13}
+                stroke-width={1.5}
+                class="filter-chevron"
+                aria-hidden="true"
+              />
+            </div>
+            <div class="filter-field">
+              <label for="filter-key" class="sr-only">Tono</label>
+              <select id="filter-key" data-filter="key" class="filter-select">
+                <option value="">Tono · Todos</option>
+                {keys.map((key) => <option value={key}>{key}</option>)}
+              </select>
+              <ChevronDown
+                size={13}
+                stroke-width={1.5}
+                class="filter-chevron"
+                aria-hidden="true"
+              />
+            </div>
+            <div class="filter-field">
+              <label for="filter-mood" class="sr-only">Mood</label>
+              <select id="filter-mood" data-filter="mood" class="filter-select">
+                <option value="">Mood · Todos</option>
+                {moods.map((mood) => <option value={mood}>{mood}</option>)}
+              </select>
+              <ChevronDown
+                size={13}
+                stroke-width={1.5}
+                class="filter-chevron"
+                aria-hidden="true"
+              />
+            </div>
+            <button type="button" data-filter-clear class="filter-clear"
+              >Limpiar</button
+            >
+          </div>
+        </div>
+      </div>
 
       <div
-        class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
+        class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
         data-catalog-grid
       >
         {
@@ -143,14 +155,155 @@ import { beats, genres, moods } from "../../data/beats";
   </section>
 
   <AudioPlayer />
+  <BeatQuickView />
 </BaseLayout>
 
+<style>
+  .filter-console {
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-line);
+    background: rgb(18 18 26 / 0.6);
+    padding: 1.25rem 1.5rem;
+  }
+
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .filter-row-selects {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .filter-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    min-width: 3.5rem;
+    shrink: 0;
+  }
+
+  .genre-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .genre-pill {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid var(--color-line);
+    padding: 0 0.875rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    background: transparent;
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .genre-pill:hover {
+    color: var(--color-ink);
+    border-color: var(--color-muted);
+  }
+
+  .genre-pill.is-active {
+    color: var(--color-ink);
+    border-color: var(--color-violet);
+    background: rgb(139 92 246 / 0.12);
+  }
+
+  .filter-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  .filter-selects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .filter-field {
+    position: relative;
+  }
+
+  .filter-select {
+    appearance: none;
+    min-height: 2.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.375rem;
+    background: var(--color-bg);
+    padding: 0 2rem 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: border-color 150ms ease;
+  }
+
+  .filter-select:hover {
+    border-color: var(--color-muted);
+  }
+
+  .filter-select:focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: 2px;
+  }
+
+  .filter-chevron {
+    position: absolute;
+    right: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-muted);
+    pointer-events: none;
+  }
+
+  .filter-clear {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    cursor: pointer;
+    padding: 0;
+    transition: color 150ms ease;
+  }
+
+  .filter-clear:hover {
+    color: var(--color-ink);
+  }
+</style>
+
 <script>
-  const form = document.querySelector<HTMLFormElement>(
-    "[data-catalog-filters]",
-  );
+  const form = document.querySelector<HTMLElement>("[data-catalog-filters]");
   const grid = document.querySelector<HTMLElement>("[data-catalog-grid]");
   const emptyState = document.querySelector<HTMLElement>("#catalog-empty");
+  const countEl = document.querySelector<HTMLElement>("[data-filter-count]");
 
   if (form && grid && emptyState) {
     const items = Array.from(
@@ -159,44 +312,62 @@ import { beats, genres, moods } from "../../data/beats";
     const selects = Array.from(
       form.querySelectorAll<HTMLSelectElement>("select[data-filter]"),
     );
+    const pills = Array.from(
+      form.querySelectorAll<HTMLButtonElement>("[data-genre-pill]"),
+    );
+
+    let activeGenre = "";
 
     const applyFilters = () => {
-      const genre =
-        selects.find((select) => select.dataset.filter === "genre")?.value ??
-        "";
       const bpmRange =
-        selects.find((select) => select.dataset.filter === "bpm")?.value ?? "";
-      const key =
-        selects.find((select) => select.dataset.filter === "key")?.value ?? "";
+        selects.find((s) => s.dataset.filter === "bpm")?.value ?? "";
+      const key = selects.find((s) => s.dataset.filter === "key")?.value ?? "";
       const mood =
-        selects.find((select) => select.dataset.filter === "mood")?.value ?? "";
+        selects.find((s) => s.dataset.filter === "mood")?.value ?? "";
 
       let visibleCount = 0;
       items.forEach((item) => {
-        const itemGenre = item.dataset.genre ?? "";
-        const itemBpm = Number(item.dataset.bpm ?? 0);
-        const itemKey = item.dataset.key ?? "";
-        const itemMood = item.dataset.mood ?? "";
-
-        const genreMatch = !genre || itemGenre === genre;
+        const genreMatch = !activeGenre || item.dataset.genre === activeGenre;
+        const bpm = Number(item.dataset.bpm ?? 0);
         const bpmMatch =
           !bpmRange ||
-          (bpmRange === "slow" && itemBpm <= 100) ||
-          (bpmRange === "mid" && itemBpm > 100 && itemBpm <= 140) ||
-          (bpmRange === "fast" && itemBpm > 140);
-        const keyMatch = !key || itemKey === key;
-        const moodMatch = !mood || itemMood === mood;
-        const shouldShow = genreMatch && bpmMatch && keyMatch && moodMatch;
+          (bpmRange === "slow" && bpm <= 100) ||
+          (bpmRange === "mid" && bpm > 100 && bpm <= 140) ||
+          (bpmRange === "fast" && bpm > 140);
+        const keyMatch = !key || item.dataset.key === key;
+        const moodMatch = !mood || item.dataset.mood === mood;
+        const show = genreMatch && bpmMatch && keyMatch && moodMatch;
 
-        item.classList.toggle("hidden", !shouldShow);
-        if (shouldShow) visibleCount += 1;
+        item.classList.toggle("hidden", !show);
+        if (show) visibleCount += 1;
       });
 
       emptyState.classList.toggle("hidden", visibleCount > 0);
+      if (countEl) {
+        countEl.textContent = `${visibleCount} beat${visibleCount !== 1 ? "s" : ""}`;
+      }
     };
+
+    pills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        pills.forEach((p) => p.classList.remove("is-active"));
+        pill.classList.add("is-active");
+        activeGenre = pill.dataset.value ?? "";
+        applyFilters();
+      });
+    });
 
     selects.forEach((select) =>
       select.addEventListener("change", applyFilters),
     );
+
+    form.querySelector("[data-filter-clear]")?.addEventListener("click", () => {
+      activeGenre = "";
+      selects.forEach((s) => (s.value = ""));
+      pills.forEach((p) =>
+        p.classList.toggle("is-active", (p.dataset.value ?? "") === ""),
+      );
+      applyFilters();
+    });
   }
 </script>
