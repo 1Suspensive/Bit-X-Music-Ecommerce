@@ -1,25 +1,25 @@
 ---
 import {
+  Play,
   ArrowLeft,
-  AudioLines,
   Check,
   CreditCard,
   Download,
   FileCheck,
 } from "@lucide/astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import AudioPlayer from "../../../components/AudioPlayer.astro";
-import { getCatalogBeatBySlug, getCatalogBeats } from "../../../lib/db/queries";
+import { getCatalogBeats } from "../../../lib/db/queries";
 import { getGenreSlug } from "../../../data/beats";
 import type { Beat } from "../../../data/beats";
 
 const { slug } = Astro.params;
-const beat = await getCatalogBeatBySlug(slug ?? "");
+const catalog = await getCatalogBeats();
+const beat = catalog.find((item) => item.slug === slug);
 
 if (!beat) return Astro.redirect("/beats");
 
 const accent = beat.genre === "Trap" ? "#8B5CF6" : "#EC4899";
-const related = (await getCatalogBeats())
+const related = catalog
   .filter((item: Beat) => item.slug !== beat.slug && item.genre === beat.genre)
   .slice(0, 3);
 ---
@@ -51,6 +51,7 @@ const related = (await getCatalogBeats())
             width="800"
             height="800"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
             class="aspect-square w-full rounded-xl border border-line object-cover"
           />
@@ -102,10 +103,15 @@ const related = (await getCatalogBeats())
                 data-beat-preview
                 data-src={beat.preview}
                 data-title={beat.title}
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-bg transition-colors hover:bg-[#d4ff70]"
+                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-lime px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
                 aria-label={`Reproducir preview de ${beat.title}`}
               >
-                <AudioLines size={20} stroke-width={1.5} aria-hidden="true" />
+                <Play
+                  size={16}
+                  fill="currentColor"
+                  stroke-width={1.5}
+                  aria-hidden="true"
+                /> Preview
               </button>
               <div class="min-w-0 flex-1">
                 <p class="truncate font-display text-lg font-semibold text-ink">
@@ -251,8 +257,6 @@ const related = (await getCatalogBeats())
       </section>
     )
   }
-
-  <AudioPlayer />
 </BaseLayout>
 
 <script>

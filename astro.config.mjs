@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import node from "@astrojs/node";
 import tailwindcss from "@tailwindcss/vite";
 import { loadEnv } from "vite";
+import { securityHeaders } from "./src/lib/security-headers.mjs";
 
 const { SITE_URL } = loadEnv(
   process.env.NODE_ENV ?? "development",
@@ -16,7 +17,12 @@ export default defineConfig({
   adapter: node({
     mode: "standalone",
   }),
+  server: ({ command }) => ({ headers: securityHeaders(command === "dev") }),
+  // The dev toolbar injects an inline script with page-specific metadata.
+  devToolbar: { enabled: false },
+  build: { inlineStylesheets: "never" },
   vite: {
+    build: { assetsInlineLimit: 0 },
     plugins: [tailwindcss()],
   },
 });

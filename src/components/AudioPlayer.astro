@@ -4,11 +4,14 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
 
 <div
   id="global-player"
+  transition:persist="audio-player"
   class="fixed inset-x-0 bottom-0 z-[90] hidden border-t border-line bg-bg/95 backdrop-blur-xl"
   role="region"
   aria-label="Reproductor de audio"
 >
-  <div class="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3 sm:px-8">
+  <div
+    class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-8"
+  >
     <button
       type="button"
       id="player-toggle"
@@ -36,16 +39,32 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
 
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <div class="flex items-center justify-between gap-3">
-        <span
-          id="player-title"
-          class="truncate font-mono text-[11px] uppercase tracking-[0.14em] text-ink"
-          >Selecciona un beat</span
+        <a
+          id="player-link"
+          href="#"
+          class="group/player-link flex min-w-0 items-center gap-1.5 truncate font-mono text-[11px] uppercase tracking-[0.14em] text-ink transition-colors hover:text-violet"
         >
+          <span id="player-title" class="truncate">Selecciona un beat</span>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="shrink-0 opacity-0 transition-opacity group-hover/player-link:opacity-100"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7"></path><path d="M7 7h10v10"></path>
+          </svg>
+        </a>
         <span id="player-time" class="shrink-0 font-mono text-[10px] text-muted"
           >0:00 / 0:00</span
         >
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
         <input
           id="player-seek"
           type="range"
@@ -53,29 +72,41 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
           max="100"
           value="0"
           step="0.1"
-          class="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-violet"
+          class="h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-line accent-violet"
           aria-label="Progreso del audio"
         />
-        <button
-          type="button"
-          id="player-mute"
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:text-ink"
-          aria-label="Silenciar"
-        >
-          <span data-icon-volume
-            ><Volume2 size={18} stroke-width={1.5} aria-hidden="true" /></span
+        <div class="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            id="player-mute"
+            class="flex h-8 w-8 items-center justify-center rounded text-muted transition-colors hover:text-ink"
+            aria-label="Silenciar"
           >
-          <span data-icon-muted class="hidden"
-            ><VolumeX size={18} stroke-width={1.5} aria-hidden="true" /></span
-          >
-        </button>
+            <span data-icon-volume
+              ><Volume2 size={16} stroke-width={1.5} aria-hidden="true" /></span
+            >
+            <span data-icon-muted class="hidden"
+              ><VolumeX size={16} stroke-width={1.5} aria-hidden="true" /></span
+            >
+          </button>
+          <input
+            id="player-volume"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="1"
+            class="hidden h-1 w-14 cursor-pointer appearance-none rounded-full bg-line accent-violet sm:block"
+            aria-label="Volumen"
+          />
+        </div>
       </div>
     </div>
 
     <button
       type="button"
       id="player-close"
-      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-violet hover:text-ink"
+      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:text-ink"
       aria-label="Cerrar reproductor"
     >
       <X size={16} stroke-width={1.5} aria-hidden="true" />
@@ -85,31 +116,42 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
 </div>
 
 <script>
-  const playerRoot = document.querySelector<HTMLElement>("#global-player");
-  const audio = document.querySelector<HTMLAudioElement>("#player-audio");
-  const toggleButton =
-    document.querySelector<HTMLButtonElement>("#player-toggle");
-  const closeButton =
-    document.querySelector<HTMLButtonElement>("#player-close");
-  const muteButton = document.querySelector<HTMLButtonElement>("#player-mute");
-  const seekInput = document.querySelector<HTMLInputElement>("#player-seek");
-  const titleElement = document.querySelector<HTMLElement>("#player-title");
-  const timeElement = document.querySelector<HTMLElement>("#player-time");
-  const playIcon = document.querySelector<HTMLElement>("[data-icon-play]");
-  const pauseIcon = document.querySelector<HTMLElement>("[data-icon-pause]");
-  const volumeIcon = document.querySelector<HTMLElement>("[data-icon-volume]");
-  const mutedIcon = document.querySelector<HTMLElement>("[data-icon-muted]");
+  document.addEventListener("astro:page-load", () => {
+    const playerRoot = document.querySelector<HTMLElement>("#global-player");
+    if (!playerRoot || playerRoot.dataset.initialized) return;
+    playerRoot.dataset.initialized = "true";
 
-  if (
-    playerRoot &&
-    audio &&
-    toggleButton &&
-    closeButton &&
-    muteButton &&
-    seekInput &&
-    titleElement &&
-    timeElement
-  ) {
+    const audio = document.querySelector<HTMLAudioElement>("#player-audio");
+    const toggleButton =
+      document.querySelector<HTMLButtonElement>("#player-toggle");
+    const closeButton =
+      document.querySelector<HTMLButtonElement>("#player-close");
+    const muteButton =
+      document.querySelector<HTMLButtonElement>("#player-mute");
+    const seekInput = document.querySelector<HTMLInputElement>("#player-seek");
+    const volumeInput =
+      document.querySelector<HTMLInputElement>("#player-volume");
+    const titleLink = document.querySelector<HTMLAnchorElement>("#player-link");
+    const titleElement = document.querySelector<HTMLElement>("#player-title");
+    const timeElement = document.querySelector<HTMLElement>("#player-time");
+    const playIcon = document.querySelector<HTMLElement>("[data-icon-play]");
+    const pauseIcon = document.querySelector<HTMLElement>("[data-icon-pause]");
+    const volumeIcon =
+      document.querySelector<HTMLElement>("[data-icon-volume]");
+    const mutedIcon = document.querySelector<HTMLElement>("[data-icon-muted]");
+
+    if (
+      !audio ||
+      !toggleButton ||
+      !closeButton ||
+      !muteButton ||
+      !seekInput ||
+      !titleLink ||
+      !titleElement ||
+      !timeElement
+    )
+      return;
+
     const showPlayer = () => playerRoot.classList.remove("hidden");
     const setPlaying = (playing: boolean) => {
       playIcon?.classList.toggle("hidden", playing);
@@ -142,21 +184,26 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
       if (duration > 0) seekInput.value = String((current / duration) * 100);
     };
 
-    const play = (src: string, title: string) => {
-      if (audio.src !== new URL(src, window.location.origin).href) {
+    const play = (src: string, title: string, href?: string) => {
+      const fullSrc = new URL(src, window.location.origin).href;
+      if (audio.src !== fullSrc) {
         audio.src = src;
         audio.currentTime = 0;
       }
       titleElement.textContent = title;
+      titleLink.href = href ?? "#";
+      if (href === "#") titleLink.classList.add("pointer-events-none");
+      else titleLink.classList.remove("pointer-events-none");
       showPlayer();
       void audio.play();
     };
 
     window.addEventListener("bitx:play", (event) => {
-      const detail = (event as CustomEvent<{ src: string; title: string }>)
-        .detail;
+      const detail = (
+        event as CustomEvent<{ src: string; title: string; href?: string }>
+      ).detail;
       if (!detail) return;
-      play(detail.src, detail.title);
+      play(detail.src, detail.title, detail.href);
     });
 
     toggleButton.addEventListener("click", () => {
@@ -181,6 +228,12 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
       audio.currentTime = (Number(seekInput.value) / 100) * audio.duration;
     });
 
+    volumeInput?.addEventListener("input", () => {
+      audio.volume = Number(volumeInput.value);
+      audio.muted = audio.volume === 0;
+      setMuted(audio.muted);
+    });
+
     audio.addEventListener("play", () => setPlaying(true));
     audio.addEventListener("pause", () => setPlaying(false));
     audio.addEventListener("timeupdate", updateTime);
@@ -189,5 +242,5 @@ import { Play, Pause, X, Volume2, VolumeX } from "@lucide/astro";
 
     setMuted(false);
     setPlaying(false);
-  }
+  });
 </script>

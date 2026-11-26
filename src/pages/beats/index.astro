@@ -3,8 +3,6 @@ import { ArrowRight, ChevronDown } from "@lucide/astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
 import BeatCard from "../../components/BeatCard.astro";
-import AudioPlayer from "../../components/AudioPlayer.astro";
-import BeatQuickView from "../../components/BeatQuickView.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
 import { getCatalogBeats } from "../../lib/db/queries";
 
@@ -153,9 +151,6 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
       </a>
     </div>
   </section>
-
-  <AudioPlayer />
-  <BeatQuickView />
 </BaseLayout>
 
 <style>
@@ -300,74 +295,79 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
 </style>
 
 <script>
-  const form = document.querySelector<HTMLElement>("[data-catalog-filters]");
-  const grid = document.querySelector<HTMLElement>("[data-catalog-grid]");
-  const emptyState = document.querySelector<HTMLElement>("#catalog-empty");
-  const countEl = document.querySelector<HTMLElement>("[data-filter-count]");
+  document.addEventListener("astro:page-load", () => {
+    const form = document.querySelector<HTMLElement>("[data-catalog-filters]");
+    const grid = document.querySelector<HTMLElement>("[data-catalog-grid]");
+    const emptyState = document.querySelector<HTMLElement>("#catalog-empty");
+    const countEl = document.querySelector<HTMLElement>("[data-filter-count]");
 
-  if (form && grid && emptyState) {
-    const items = Array.from(
-      grid.querySelectorAll<HTMLElement>(".catalog-item"),
-    );
-    const selects = Array.from(
-      form.querySelectorAll<HTMLSelectElement>("select[data-filter]"),
-    );
-    const pills = Array.from(
-      form.querySelectorAll<HTMLButtonElement>("[data-genre-pill]"),
-    );
-
-    let activeGenre = "";
-
-    const applyFilters = () => {
-      const bpmRange =
-        selects.find((s) => s.dataset.filter === "bpm")?.value ?? "";
-      const key = selects.find((s) => s.dataset.filter === "key")?.value ?? "";
-      const mood =
-        selects.find((s) => s.dataset.filter === "mood")?.value ?? "";
-
-      let visibleCount = 0;
-      items.forEach((item) => {
-        const genreMatch = !activeGenre || item.dataset.genre === activeGenre;
-        const bpm = Number(item.dataset.bpm ?? 0);
-        const bpmMatch =
-          !bpmRange ||
-          (bpmRange === "slow" && bpm <= 100) ||
-          (bpmRange === "mid" && bpm > 100 && bpm <= 140) ||
-          (bpmRange === "fast" && bpm > 140);
-        const keyMatch = !key || item.dataset.key === key;
-        const moodMatch = !mood || item.dataset.mood === mood;
-        const show = genreMatch && bpmMatch && keyMatch && moodMatch;
-
-        item.classList.toggle("hidden", !show);
-        if (show) visibleCount += 1;
-      });
-
-      emptyState.classList.toggle("hidden", visibleCount > 0);
-      if (countEl) {
-        countEl.textContent = `${visibleCount} beat${visibleCount !== 1 ? "s" : ""}`;
-      }
-    };
-
-    pills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        pills.forEach((p) => p.classList.remove("is-active"));
-        pill.classList.add("is-active");
-        activeGenre = pill.dataset.value ?? "";
-        applyFilters();
-      });
-    });
-
-    selects.forEach((select) =>
-      select.addEventListener("change", applyFilters),
-    );
-
-    form.querySelector("[data-filter-clear]")?.addEventListener("click", () => {
-      activeGenre = "";
-      selects.forEach((s) => (s.value = ""));
-      pills.forEach((p) =>
-        p.classList.toggle("is-active", (p.dataset.value ?? "") === ""),
+    if (form && grid && emptyState) {
+      const items = Array.from(
+        grid.querySelectorAll<HTMLElement>(".catalog-item"),
       );
-      applyFilters();
-    });
-  }
+      const selects = Array.from(
+        form.querySelectorAll<HTMLSelectElement>("select[data-filter]"),
+      );
+      const pills = Array.from(
+        form.querySelectorAll<HTMLButtonElement>("[data-genre-pill]"),
+      );
+
+      let activeGenre = "";
+
+      const applyFilters = () => {
+        const bpmRange =
+          selects.find((s) => s.dataset.filter === "bpm")?.value ?? "";
+        const key =
+          selects.find((s) => s.dataset.filter === "key")?.value ?? "";
+        const mood =
+          selects.find((s) => s.dataset.filter === "mood")?.value ?? "";
+
+        let visibleCount = 0;
+        items.forEach((item) => {
+          const genreMatch = !activeGenre || item.dataset.genre === activeGenre;
+          const bpm = Number(item.dataset.bpm ?? 0);
+          const bpmMatch =
+            !bpmRange ||
+            (bpmRange === "slow" && bpm <= 100) ||
+            (bpmRange === "mid" && bpm > 100 && bpm <= 140) ||
+            (bpmRange === "fast" && bpm > 140);
+          const keyMatch = !key || item.dataset.key === key;
+          const moodMatch = !mood || item.dataset.mood === mood;
+          const show = genreMatch && bpmMatch && keyMatch && moodMatch;
+
+          item.classList.toggle("hidden", !show);
+          if (show) visibleCount += 1;
+        });
+
+        emptyState.classList.toggle("hidden", visibleCount > 0);
+        if (countEl) {
+          countEl.textContent = `${visibleCount} beat${visibleCount !== 1 ? "s" : ""}`;
+        }
+      };
+
+      pills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          pills.forEach((p) => p.classList.remove("is-active"));
+          pill.classList.add("is-active");
+          activeGenre = pill.dataset.value ?? "";
+          applyFilters();
+        });
+      });
+
+      selects.forEach((select) =>
+        select.addEventListener("change", applyFilters),
+      );
+
+      form
+        .querySelector("[data-filter-clear]")
+        ?.addEventListener("click", () => {
+          activeGenre = "";
+          selects.forEach((s) => (s.value = ""));
+          pills.forEach((p) =>
+            p.classList.toggle("is-active", (p.dataset.value ?? "") === ""),
+          );
+          applyFilters();
+        });
+    }
+  });
 </script>

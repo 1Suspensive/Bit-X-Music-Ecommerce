@@ -47,10 +47,3 @@ export async function getCatalogBeats(): Promise<Beat[]> {
     return fallbackBeats;
   }
 }
-
-export async function getCatalogBeatBySlug(
-  slug: string,
-): Promise<Beat | undefined> {
-  const catalogBeats = await getCatalogBeats();
-  return catalogBeats.find((beat) => beat.slug === slug);
-}

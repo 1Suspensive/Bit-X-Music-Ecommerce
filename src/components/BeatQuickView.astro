@@ -18,16 +18,17 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     </button>
 
     <div class="quickview-grid">
-      <div class="quickview-cover">
-        <img id="qv-cover" src="" alt="" loading="lazy" decoding="async" />
-      </div>
+      <div id="qv-cover" class="quickview-cover"></div>
       <div class="quickview-info">
         <p id="qv-genre" class="quickview-genre"></p>
         <h3 id="qv-title" class="quickview-title"></h3>
         <div id="qv-chips" class="quickview-chips"></div>
         <p id="qv-description" class="quickview-description"></p>
         <div class="quickview-footer">
-          <p id="qv-price" class="quickview-price"></p>
+          <p class="quickview-price">
+            <span id="qv-price"></span>
+            <small>USD</small>
+          </p>
           <div class="quickview-actions">
             <button type="button" id="qv-play" class="quickview-play">
               <Play
@@ -125,7 +126,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     }
   }
 
-  .quickview-cover img {
+  .quickview-cover > :global(img) {
     height: 100%;
     width: 100%;
     object-fit: cover;
@@ -264,14 +265,15 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
 </style>
 
 <script>
-  const dialog = document.querySelector<HTMLDialogElement>("#beat-quickview");
-  const closeBtn = document.querySelector<HTMLButtonElement>(
-    "[data-quickview-close]",
-  );
-  const playBtn = document.querySelector<HTMLButtonElement>("#qv-play");
+  document.addEventListener("astro:page-load", () => {
+    const dialog = document.querySelector<HTMLDialogElement>("#beat-quickview");
+    const closeBtn = document.querySelector<HTMLButtonElement>(
+      "[data-quickview-close]",
+    );
+    const playBtn = document.querySelector<HTMLButtonElement>("#qv-play");
 
-  if (dialog) {
-    const cover = dialog.querySelector<HTMLImageElement>("#qv-cover");
+    if (!dialog) return;
+    const cover = dialog.querySelector<HTMLElement>("#qv-cover");
     const genre = dialog.querySelector<HTMLElement>("#qv-genre");
     const title = dialog.querySelector<HTMLElement>("#qv-title");
     const chips = dialog.querySelector<HTMLElement>("#qv-chips");
@@ -281,15 +283,23 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
 
     let currentPreview = "";
     let currentTitle = "";
+    let currentDetail = "";
 
     const open = (card: HTMLElement) => {
       const d = card.dataset;
       currentPreview = d.preview ?? "";
       currentTitle = d.title ?? "";
+      currentDetail = d.detail ?? "";
 
       if (cover) {
-        cover.src = d.cover ?? "";
-        cover.alt = `Portada del beat ${currentTitle}`;
+        cover.replaceChildren();
+        if (d.cover) {
+          const image = new Image(800, 800);
+          image.alt = `Portada del beat ${currentTitle}`;
+          image.decoding = "async";
+          image.src = d.cover;
+          cover.append(image);
+        }
       }
       if (genre) {
         genre.textContent = d.genre ?? "";
@@ -298,7 +308,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       }
       if (title) title.textContent = currentTitle;
       if (chips) {
-        chips.innerHTML = "";
+        chips.replaceChildren();
         [`${d.bpm ?? ""} BPM`, d.key ?? "", d.mood ?? ""]
           .filter(Boolean)
           .forEach((text) => {
@@ -309,9 +319,9 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       }
       if (description) description.textContent = d.description ?? "";
       if (price) {
-        price.innerHTML = `$${d.price ?? 60} <small>USD</small>`;
+        price.textContent = `$${d.price ?? 60}`;
       }
-      if (detail) detail.href = d.detail ?? "#";
+      if (detail) detail.href = currentDetail;
 
       dialog.showModal();
     };
@@ -319,6 +329,8 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     document
       .querySelectorAll<HTMLAnchorElement>("[data-quickview-open]")
       .forEach((trigger) => {
+        if (trigger.dataset.qvBound) return;
+        trigger.dataset.qvBound = "true";
         trigger.addEventListener("click", (event) => {
           event.preventDefault();
           const card = trigger.closest<HTMLElement>("[data-beat-card]");
@@ -332,13 +344,21 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       if (event.target === dialog) dialog.close();
     });
 
+    detail?.addEventListener("click", () => {
+      dialog.close();
+    });
+
     playBtn?.addEventListener("click", () => {
       if (!currentPreview || !currentTitle) return;
       window.dispatchEvent(
         new CustomEvent("bitx:play", {
-          detail: { src: currentPreview, title: currentTitle },
+          detail: {
+            src: currentPreview,
+            title: currentTitle,
+            href: currentDetail,
+          },
         }),
       );
     });
-  }
+  });
 </script>

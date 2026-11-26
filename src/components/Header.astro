@@ -87,43 +87,45 @@ const links = [
 </header>
 
 <script>
-  const header = document.querySelector<HTMLElement>("#site-header");
-  const toggle = document.querySelector<HTMLButtonElement>("#menu-toggle");
-  const menu = document.querySelector<HTMLElement>("#mobile-menu");
-  const openIcon = document.querySelector<HTMLElement>("[data-icon-open]");
-  const closeIcon = document.querySelector<HTMLElement>("[data-icon-close]");
+  document.addEventListener("astro:page-load", () => {
+    const header = document.querySelector<HTMLElement>("#site-header");
+    const toggle = document.querySelector<HTMLButtonElement>("#menu-toggle");
+    const menu = document.querySelector<HTMLElement>("#mobile-menu");
+    const openIcon = document.querySelector<HTMLElement>("[data-icon-open]");
+    const closeIcon = document.querySelector<HTMLElement>("[data-icon-close]");
 
-  const updateHeader = () =>
-    header?.classList.toggle("is-scrolled", window.scrollY > 16);
-  const setMenu = (open: boolean) => {
-    if (!toggle || !menu) return;
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-    menu.classList.toggle("hidden", !open);
-    openIcon?.classList.toggle("hidden", open);
-    closeIcon?.classList.toggle("hidden", !open);
-  };
+    const updateHeader = () =>
+      header?.classList.toggle("is-scrolled", window.scrollY > 16);
+    const setMenu = (open: boolean) => {
+      if (!toggle || !menu) return;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+      menu.classList.toggle("hidden", !open);
+      openIcon?.classList.toggle("hidden", open);
+      closeIcon?.classList.toggle("hidden", !open);
+    };
 
-  updateHeader();
-  window.addEventListener("scroll", updateHeader, { passive: true });
-  toggle?.addEventListener("click", () =>
-    setMenu(toggle.getAttribute("aria-expanded") !== "true"),
-  );
-  menu
-    ?.querySelectorAll("a")
-    .forEach((link) => link.addEventListener("click", () => setMenu(false)));
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      toggle?.getAttribute("aria-expanded") === "true"
-    ) {
-      setMenu(false);
-      toggle.focus();
-    }
-  });
-  window
-    .matchMedia("(min-width: 1024px)")
-    .addEventListener("change", (event) => {
-      if (event.matches) setMenu(false);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    toggle?.addEventListener("click", () =>
+      setMenu(toggle.getAttribute("aria-expanded") !== "true"),
+    );
+    menu
+      ?.querySelectorAll("a")
+      .forEach((link) => link.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Escape" &&
+        toggle?.getAttribute("aria-expanded") === "true"
+      ) {
+        setMenu(false);
+        toggle.focus();
+      }
     });
+    window
+      .matchMedia("(min-width: 1024px)")
+      .addEventListener("change", (event) => {
+        if (event.matches) setMenu(false);
+      });
+  });
 </script>

@@ -191,13 +191,20 @@ const bars = Array.from({ length: 42 }, (_, index) => {
 </section>
 
 <script>
-  const wave = document.querySelector<HTMLElement>("[data-hero-wave]");
+  document.addEventListener("astro:page-load", () => {
+    const wave = document.querySelector<HTMLElement>("[data-hero-wave]");
+    if (!wave) return;
 
-  if (wave) {
     const waveObserver = new IntersectionObserver(
       ([entry]) => wave.classList.toggle("is-playing", entry.isIntersecting),
       { rootMargin: "96px", threshold: 0.1 },
     );
     waveObserver.observe(wave);
-  }
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => waveObserver.disconnect(),
+      { once: true },
+    );
+  });
 </script>

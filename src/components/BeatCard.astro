@@ -136,17 +136,27 @@ const accent = beat.genre === "Trap" ? "#8B5CF6" : "#EC4899";
 </style>
 
 <script>
-  document
-    .querySelectorAll<HTMLButtonElement>("[data-beat-preview]")
-    .forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.stopPropagation();
-        const src = button.dataset.src;
-        const title = button.dataset.title;
-        if (!src || !title) return;
-        window.dispatchEvent(
-          new CustomEvent("bitx:play", { detail: { src, title } }),
-        );
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-beat-preview]")
+      .forEach((button) => {
+        if (button.dataset.bound) return;
+        button.dataset.bound = "true";
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const src = button.dataset.src;
+          const title = button.dataset.title;
+          const href =
+            button
+              .closest<HTMLElement>("[data-beat-card]")
+              ?.getAttribute("data-detail") ?? "";
+          if (!src || !title) return;
+          window.dispatchEvent(
+            new CustomEvent("bitx:play", {
+              detail: { src, title, href },
+            }),
+          );
+        });
       });
-    });
+  });
 </script>
