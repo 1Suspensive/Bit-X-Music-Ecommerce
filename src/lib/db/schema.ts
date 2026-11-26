@@ -49,6 +49,7 @@ export const beats = mysqlTable(
     coverPath: varchar("cover_path", { length: 255 }),
     previewPath: varchar("preview_path", { length: 255 }),
     waveformPath: varchar("waveform_path", { length: 255 }),
+    privateWavPath: varchar("private_wav_path", { length: 255 }),
     privatePackagePath: varchar("private_package_path", { length: 255 }),
     samplesCleared: boolean("samples_cleared").notNull().default(false),
     createdAt: datetime("created_at", { mode: "date" }).notNull(),

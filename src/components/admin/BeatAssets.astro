@@ -1,0 +1,224 @@
+---
+import {
+  Image as ImageIcon,
+  Music,
+  Waves,
+  FileAudio,
+  FileArchive,
+  Download,
+  ExternalLink,
+  CircleAlert,
+} from "@lucide/astro";
+import type { Beat } from "../../data/beats";
+
+interface Props {
+  beat: Beat;
+}
+
+const { beat } = Astro.props;
+const fileName = (value: string) => value.split("/").pop() ?? value;
+
+const publicAssets = [
+  {
+    key: "cover",
+    label: "Portada",
+    path: beat.cover,
+    icon: "ImageIcon" as const,
+    kind: "image" as const,
+  },
+  {
+    key: "preview",
+    label: "Preview (MP3)",
+    path: beat.preview,
+    icon: "Music" as const,
+    kind: "audio" as const,
+  },
+  {
+    key: "waveform",
+    label: "Waveform (JSON)",
+    path: beat.waveform,
+    icon: "Waves" as const,
+    kind: "json" as const,
+  },
+].filter((asset) => Boolean(asset.path));
+
+const privateAssets = [
+  {
+    key: "wav",
+    label: "Master WAV",
+    path: beat.privateWav,
+    icon: "FileAudio" as const,
+    hint: "Archivo maestro privado",
+  },
+  {
+    key: "package",
+    label: "Paquete ZIP",
+    path: beat.privatePackage,
+    icon: "FileArchive" as const,
+    hint: "WAV + FLP + stems",
+  },
+].filter((asset) => Boolean(asset.path));
+
+const privateUrl = (assetPath: string) =>
+  `/api/admin/beats/${beat.id}/assets/${encodeURIComponent(fileName(assetPath))}`;
+---
+
+<section class="admin-card" aria-labelledby="assets-title">
+  <h2 id="assets-title" class="admin-card-title">Recursos del beat</h2>
+  <p class="admin-hint mt-1">
+    Previsualiza los archivos públicos y descarga los privados. Solo visible para el
+    administrador.
+  </p>
+
+  <div class="mt-5 space-y-4">
+    {
+      publicAssets.map((asset) => (
+        <article class="asset-card">
+          <header class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              {asset.icon === "ImageIcon" && <ImageIcon size={15} stroke-width={1.6} class="text-violet" aria-hidden="true" />}
+              {asset.icon === "Music" && <Music size={15} stroke-width={1.6} class="text-violet" aria-hidden="true" />}
+              {asset.icon === "Waves" && <Waves size={15} stroke-width={1.6} class="text-violet" aria-hidden="true" />}
+              <div>
+                <h3 class="text-sm font-medium text-ink">{asset.label}</h3>
+                <p class="font-mono text-[10px] text-muted">{fileName(asset.path)}</p>
+              </div>
+            </div>
+            <a
+              href={asset.path}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="asset-link"
+            >
+              <ExternalLink size={13} stroke-width={1.6} aria-hidden="true" /> Abrir
+            </a>
+          </header>
+
+          {asset.kind === "image" && (
+            <a href={asset.path} target="_blank" rel="noopener noreferrer" class="mt-4 block">
+              <img
+                src={asset.path}
+                alt={`Portada de ${beat.title}`}
+                width="160"
+                height="160"
+                loading="lazy"
+                class="h-40 w-40 rounded-lg border border-line object-cover"
+              />
+            </a>
+          )}
+
+          {asset.kind === "audio" && (
+            <audio controls preload="none" class="mt-4 w-full" src={asset.path}>
+              Tu navegador no soporta el elemento de audio.
+            </audio>
+          )}
+
+          {asset.kind === "json" && (
+            <a
+              href={asset.path}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-violet hover:text-ink"
+            >
+              <ExternalLink size={13} stroke-width={1.6} aria-hidden="true" /> Ver puntos de la waveform
+            </a>
+          )}
+        </article>
+      ))
+    }
+  </div>
+
+  {
+    privateAssets.length > 0 ? (
+      <div class="mt-6 border-t border-line pt-5">
+        <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Archivos privados</h3>
+        <div class="mt-3 space-y-3">
+          {privateAssets.map((asset) => (
+            <article class="asset-card">
+              <header class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  {asset.icon === "FileAudio" && <FileAudio size={15} stroke-width={1.6} class="text-lime" aria-hidden="true" />}
+                  {asset.icon === "FileArchive" && <FileArchive size={15} stroke-width={1.6} class="text-lime" aria-hidden="true" />}
+                  <div>
+                    <h4 class="text-sm font-medium text-ink">{asset.label}</h4>
+                    <p class="font-mono text-[10px] text-muted">{asset.hint} · {fileName(asset.path)}</p>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  {asset.key === "wav" && (
+                    <a href={privateUrl(asset.path)} target="_blank" rel="noopener noreferrer" class="asset-link">
+                      <ExternalLink size={13} stroke-width={1.6} aria-hidden="true" /> Abrir
+                    </a>
+                  )}
+                  <a href={privateUrl(asset.path)} download={fileName(asset.path)} class="asset-download">
+                    <Download size={13} stroke-width={1.6} aria-hidden="true" /> Descargar
+                  </a>
+                </div>
+              </header>
+              {asset.key === "wav" && (
+                <audio controls preload="none" class="mt-4 w-full" src={privateUrl(asset.path)}>
+                  Tu navegador no soporta el elemento de audio.
+                </audio>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <p class="mt-6 flex items-start gap-2.5 rounded-lg border border-dashed border-line px-4 py-3 text-xs leading-5 text-muted">
+        <CircleAlert size={14} stroke-width={1.6} class="mt-0.5 shrink-0" aria-hidden="true" />
+        No hay archivos privados subidos. Añade un master WAV o un paquete ZIP desde el formulario.
+      </p>
+    )
+  }
+</section>
+
+<style>
+  .asset-card {
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-bg);
+    padding: 1rem;
+  }
+
+  .asset-link {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--color-line);
+    padding: 0 0.6rem;
+    font-size: 0.6875rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .asset-link:hover {
+    color: var(--color-ink);
+    border-color: var(--color-violet);
+  }
+
+  .asset-download {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 0.375rem;
+    border: 1px solid color-mix(in srgb, var(--color-lime) 35%, var(--color-line));
+    background: color-mix(in srgb, var(--color-lime) 10%, transparent);
+    padding: 0 0.6rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--color-lime);
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+  }
+
+  .asset-download:hover {
+    background: color-mix(in srgb, var(--color-lime) 18%, transparent);
+  }
+</style>

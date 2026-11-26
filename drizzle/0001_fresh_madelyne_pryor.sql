@@ -1,0 +1,1 @@
+ALTER TABLE `beats` ADD `private_wav_path` varchar(255);

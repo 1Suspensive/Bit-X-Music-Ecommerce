@@ -1,0 +1,37 @@
+---
+import { CircleCheck, CircleAlert } from "@lucide/astro";
+
+interface Props {
+  ok?: string | null;
+  error?: string | null;
+}
+
+const { ok, error } = Astro.props;
+const okLabels: Record<string, string> = {
+  creado: "Beat creado como borrador.",
+  guardado: "Cambios guardados.",
+  estado: "Estado actualizado.",
+  eliminado: "Beat eliminado.",
+};
+const okText = ok ? (okLabels[ok] ?? "Operación completada.") : null;
+---
+
+{
+  error ? (
+    <p
+      role="alert"
+      class="flex items-start gap-2.5 rounded-lg border border-sold/40 bg-sold/10 px-4 py-3 text-sm leading-6 text-sold"
+    >
+      <CircleAlert size={17} stroke-width={1.6} class="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{error}</span>
+    </p>
+  ) : okText ? (
+    <p
+      role="status"
+      class="flex items-start gap-2.5 rounded-lg border border-lime/40 bg-lime/10 px-4 py-3 text-sm leading-6 text-lime"
+    >
+      <CircleCheck size={17} stroke-width={1.6} class="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{okText}</span>
+    </p>
+  ) : null
+}

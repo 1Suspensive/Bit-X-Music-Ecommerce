@@ -1,0 +1,45 @@
+---
+import { ArrowLeft } from "@lucide/astro";
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import Flash from "../../../components/admin/Flash.astro";
+import BeatForm from "../../../components/admin/BeatForm.astro";
+import { readSession } from "../../../lib/auth/session";
+import { getGenres } from "../../../lib/db/queries";
+
+export const prerender = false;
+
+const email = readSession(Astro.cookies);
+if (!email) return Astro.redirect("/admin/login", 303);
+
+const genres = await getGenres();
+const error = Astro.url.searchParams.get("error");
+---
+
+<AdminLayout title="Nuevo beat" email={email}>
+  <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <a
+      href="/admin"
+      class="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink"
+    >
+      <ArrowLeft size={16} stroke-width={1.6} aria-hidden="true" /> Volver al panel
+    </a>
+
+    <h1 class="mt-5 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Nuevo beat</h1>
+    <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+      Completa los datos y sube los archivos. Se guardará como borrador para que lo
+      revises antes de publicarlo.
+    </p>
+
+    {
+      error && (
+        <div class="mt-6">
+          <Flash error={error} />
+        </div>
+      )
+    }
+
+    <div class="mt-8">
+      <BeatForm genres={genres} action="/api/admin/beats" submitLabel="Crear borrador" />
+    </div>
+  </div>
+</AdminLayout>

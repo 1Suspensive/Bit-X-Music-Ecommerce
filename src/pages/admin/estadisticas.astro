@@ -1,0 +1,285 @@
+---
+import { ArrowLeft, RefreshCw } from "@lucide/astro";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { readSession } from "../../lib/auth/session";
+import { getCatalogStats, getSalesStats } from "../../lib/db/stats";
+import { beatStatusLabels } from "../../lib/admin/validation";
+
+export const prerender = false;
+
+const email = readSession(Astro.cookies);
+if (!email) return Astro.redirect("/admin/login", 303);
+
+const catalog = await getCatalogStats();
+const sales = await getSalesStats();
+
+const money = (cents: number) =>
+  `$${(cents / 100).toLocaleString("es-CO", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+
+const percent = (value: number, total: number) =>
+  total > 0 ? Math.max(2, Math.round((value / total) * 100)) : 0;
+
+const statusTone: Record<string, string> = {
+  available: "bg-lime",
+  sold: "bg-sold",
+  draft: "bg-muted/60",
+  archived: "bg-line",
+  reserved: "bg-violet",
+};
+
+const totalBeats = catalog.beatsTotal;
+const kpis = [
+  {
+    label: "Beats en total",
+    value: String(totalBeats),
+    hint: `${catalog.statusBreakdown.find((s) => s.status === "available")?.total ?? 0} disponibles`,
+    tone: "text-ink",
+  },
+  {
+    label: "Valor del catálogo",
+    value: money(catalog.availableValueCents),
+    hint: "Beats disponibles",
+    tone: "text-lime",
+  },
+  {
+    label: "Valor vendido",
+    value: money(catalog.soldValueCents),
+    hint: `${catalog.statusBreakdown.find((s) => s.status === "sold")?.total ?? 0} beats vendidos`,
+    tone: "text-sold",
+  },
+  {
+    label: "Precio promedio",
+    value: money(catalog.avgPriceCents),
+    hint: "Sobre todo el catálogo",
+    tone: "text-ink",
+  },
+];
+
+const salesKpis = [
+  { label: "Pedidos pagados", value: String(sales.paidOrders), tone: "text-ink" },
+  { label: "Ingresos brutos", value: money(sales.grossCents), tone: "text-lime" },
+  { label: "Ticket promedio", value: money(sales.avgTicketCents), tone: "text-ink" },
+  {
+    label: "Últimos 30 días",
+    value: money(sales.last30Cents),
+    hint: `${sales.last30Orders} pedidos`,
+    tone: "text-violet",
+  },
+];
+
+const maxMonthly = Math.max(1, ...sales.monthly.map((row) => row.cents));
+const maxGenre = Math.max(1, ...catalog.genreBreakdown.map((row) => row.total));
+
+const health = [
+  { label: "Con paquete privado", value: catalog.withPackage },
+  { label: "Con preview", value: catalog.withPreview },
+  { label: "Sin portada", value: catalog.missingCover },
+];
+---
+
+<AdminLayout title="Estadísticas" email={email}>
+  <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <a
+      href="/admin"
+      class="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink"
+    >
+      <ArrowLeft size={16} stroke-width={1.6} aria-hidden="true" /> Volver al panel
+    </a>
+
+    <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-violet">Resumen</p>
+        <h1 class="mt-3 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Estadísticas</h1>
+        <p class="mt-3 max-w-xl text-sm leading-6 text-muted">
+          Agregados calculados en MySQL. Se recalculan al abrir la página y no añaden
+          JavaScript al sitio público.
+        </p>
+      </div>
+      <a
+        href="/admin/estadisticas"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:border-violet hover:text-ink"
+      >
+        <RefreshCw size={15} stroke-width={1.6} aria-hidden="true" /> Actualizar
+      </a>
+    </div>
+
+    <h2 class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Catálogo</h2>
+    <dl class="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {
+        kpis.map((kpi) => (
+          <div class="rounded-xl border border-line bg-surface px-5 py-4">
+            <dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{kpi.label}</dt>
+            <dd class:list={["mt-1 font-display text-2xl font-semibold", kpi.tone]}>{kpi.value}</dd>
+            {kpi.hint && <p class="mt-1 font-mono text-[10px] text-muted">{kpi.hint}</p>}
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <section class="admin-card" aria-labelledby="estado-title">
+        <h3 id="estado-title" class="admin-card-title">Distribución por estado</h3>
+        <ul class="mt-5 space-y-3">
+          {
+            catalog.statusBreakdown.map((row) => (
+              <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-ink">{beatStatusLabels[row.status] ?? row.status}</span>
+                  <span class="font-mono text-[11px] text-muted">{row.total}</span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                  <div
+                    class:list={["h-full rounded-full", statusTone[row.status] ?? "bg-violet"]}
+                    style={`width: ${percent(row.total, totalBeats)}%;`}
+                  />
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="admin-card" aria-labelledby="calidad-title">
+        <h3 id="calidad-title" class="admin-card-title">Estado de los archivos</h3>
+        <ul class="mt-5 space-y-4">
+          {
+            health.map((item) => (
+              <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-ink">{item.label}</span>
+                  <span class="font-mono text-[11px] text-muted">
+                    {item.value} / {totalBeats}
+                  </span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                  <div
+                    class:list={[
+                      "h-full rounded-full",
+                      item.label === "Sin portada" ? "bg-sold" : "bg-lime",
+                    ]}
+                    style={`width: ${percent(item.value, totalBeats)}%;`}
+                  />
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="admin-hint mt-5">
+          Un beat necesita portada y preview para poder publicarse.
+        </p>
+      </section>
+    </div>
+
+    <section class="admin-card mt-6" aria-labelledby="genero-title">
+      <h3 id="genero-title" class="admin-card-title">Beats por género</h3>
+      <ul class="mt-5 space-y-3">
+        {
+          catalog.genreBreakdown.map((row) => (
+            <li>
+              <div class="flex items-center justify-between gap-3 text-sm">
+                <span class="flex items-center gap-2 text-ink">
+                  <span class="h-2 w-2 rounded-full" style={`background:${row.accentColor};`} aria-hidden="true" />
+                  {row.name}
+                </span>
+                <span class="font-mono text-[11px] text-muted">
+                  {row.available} disp · {row.sold} vend · {row.total} total
+                </span>
+              </div>
+              <div class="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-elevated">
+                <div class="h-full bg-lime" style={`width: ${percent(row.available, maxGenre)}%;`} />
+                <div class="h-full bg-sold" style={`width: ${percent(row.sold, maxGenre)}%;`} />
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <section class="admin-card" aria-labelledby="precio-title">
+        <h3 id="precio-title" class="admin-card-title">Rango de precios</h3>
+        <ul class="mt-5 space-y-3">
+          {
+            catalog.priceBands.map((row) => (
+              <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-ink">{row.label}</span>
+                  <span class="font-mono text-[11px] text-muted">{row.total}</span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                  <div class="h-full rounded-full bg-violet" style={`width: ${percent(row.total, totalBeats)}%;`} />
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="admin-card" aria-labelledby="bpm-title">
+        <h3 id="bpm-title" class="admin-card-title">Tempo</h3>
+        <ul class="mt-5 space-y-3">
+          {
+            catalog.bpmBands.map((row) => (
+              <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-ink">{row.label}</span>
+                  <span class="font-mono text-[11px] text-muted">{row.total}</span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                  <div class="h-full rounded-full bg-violet" style={`width: ${percent(row.total, totalBeats)}%;`} />
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    <h2 class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Ventas</h2>
+    <dl class="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {
+        salesKpis.map((kpi) => (
+          <div class="rounded-xl border border-line bg-surface px-5 py-4">
+            <dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{kpi.label}</dt>
+            <dd class:list={["mt-1 font-display text-2xl font-semibold", kpi.tone]}>{kpi.value}</dd>
+            {kpi.hint && <p class="mt-1 font-mono text-[10px] text-muted">{kpi.hint}</p>}
+          </div>
+        ))
+      }
+    </dl>
+
+    <section class="admin-card mt-6" aria-labelledby="mensual-title">
+      <h3 id="mensual-title" class="admin-card-title">Ingresos por mes</h3>
+      {
+        sales.monthly.length === 0 ? (
+          <p class="mt-5 rounded-lg border border-dashed border-line px-4 py-6 text-sm text-muted">
+            Todavía no hay pedidos pagados. La integración de pagos llega en la fase 4,
+            así que estas métricas empezarán a llenarse con la primera venta.
+          </p>
+        ) : (
+          <ul class="mt-5 space-y-3">
+            {sales.monthly.map((row) => (
+              <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="font-mono text-ink">{row.month}</span>
+                  <span class="font-mono text-[11px] text-muted">
+                    {money(row.cents)} · {row.orders} pedidos
+                  </span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                  <div class="h-full rounded-full bg-lime" style={`width: ${percent(row.cents, maxMonthly)}%;`} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <p class="admin-hint mt-5">
+        {sales.refundedOrders} pedidos reembolsados · {sales.expiresGrants} descargas con permiso vigente.
+      </p>
+    </section>
+  </div>
+</AdminLayout>

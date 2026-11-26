@@ -1,0 +1,188 @@
+---
+import { Upload, Image as ImageIcon, Music, FileArchive, Waves } from "@lucide/astro";
+import type { Beat, Genre } from "../../data/beats";
+
+interface Props {
+  beat?: Beat;
+  genres: Genre[];
+  action: string;
+  submitLabel: string;
+}
+
+const { beat, genres, action, submitLabel } = Astro.props;
+const tagsValue = beat?.tags?.join(", ") ?? "";
+---
+
+<form method="POST" action={action} enctype="multipart/form-data" class="grid gap-8 lg:grid-cols-[1.35fr_0.65fr]">
+  <div class="space-y-8">
+    <section class="admin-card" aria-labelledby="datos-title">
+      <h2 id="datos-title" class="admin-card-title">Datos del beat</h2>
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label for="title" class="admin-label">Título</label>
+          <input id="title" name="title" required maxlength="160" value={beat?.title ?? ""} class="admin-field" placeholder="BEAT TRAP-011" />
+        </div>
+
+        <div>
+          <label for="slug" class="admin-label">Slug (URL)</label>
+          <input
+            id="slug"
+            name="slug"
+            required
+            maxlength="128"
+            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+            value={beat?.slug ?? ""}
+            class="admin-field font-mono"
+            placeholder="beat-trap-011"
+          />
+          <p class="admin-hint">Minúsculas y guiones. Forma la URL /beats/{"{genero}"}/{"{slug}"}.</p>
+        </div>
+
+        <div>
+          <label for="genreId" class="admin-label">Género</label>
+          <select id="genreId" name="genreId" required class="admin-field">
+            <option value="">Selecciona…</option>
+            {
+              genres.map((genre) => (
+                <option value={genre.id} selected={beat?.genre === genre.name}>
+                  {genre.name}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="bpm" class="admin-label">BPM</label>
+          <input id="bpm" name="bpm" type="number" min="20" max="300" required value={beat?.bpm ?? ""} class="admin-field font-mono" placeholder="140" />
+        </div>
+
+        <div>
+          <label for="musicalKey" class="admin-label">Tono</label>
+          <input id="musicalKey" name="musicalKey" required maxlength="24" value={beat?.musicalKey ?? ""} class="admin-field font-mono uppercase" placeholder="C MINOR" />
+        </div>
+
+        <div>
+          <label for="mood" class="admin-label">Mood</label>
+          <input id="mood" name="mood" maxlength="48" value={beat?.mood ?? ""} class="admin-field" placeholder="Oscuro" />
+        </div>
+
+        <div>
+          <label for="price" class="admin-label">Precio (USD)</label>
+          <input
+            id="price"
+            name="price"
+            type="number"
+            min="1"
+            max="1000"
+            step="0.01"
+            required
+            value={beat ? beat.price : 60}
+            class="admin-field font-mono"
+          />
+          <p class="admin-hint">En dólares, con decimales si aplica (ej: 60 o 59.99).</p>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="tags" class="admin-label">Etiquetas</label>
+          <input id="tags" name="tags" maxlength="400" value={tagsValue} class="admin-field" placeholder="trap, oscuro, 808" />
+          <p class="admin-hint">Separadas por comas.</p>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="description" class="admin-label">Descripción</label>
+          <textarea id="description" name="description" rows="5" maxlength="4000" class="admin-field" placeholder="Describe el beat, su tempo y para qué tipo de letras funciona.">{beat?.description ?? ""}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card" aria-labelledby="archivos-title">
+      <h2 id="archivos-title" class="admin-card-title">Archivos</h2>
+      <p class="admin-hint mt-1">Los archivos existentes se conservan si dejas el campo vacío.</p>
+
+      <div class="mt-5 space-y-5">
+        <div>
+          <label for="coverFile" class="admin-label flex items-center gap-1.5">
+            <ImageIcon size={13} stroke-width={1.6} aria-hidden="true" /> Portada
+          </label>
+          <input id="coverFile" name="coverFile" type="file" accept="image/webp,image/jpeg,image/png,image/avif" class="admin-file" />
+          {beat?.cover && <p class="admin-hint font-mono">Actual: {beat.cover}</p>}
+        </div>
+
+        <div>
+          <label for="previewFile" class="admin-label flex items-center gap-1.5">
+            <Music size={13} stroke-width={1.6} aria-hidden="true" /> Preview (MP3)
+          </label>
+          <input id="previewFile" name="previewFile" type="file" accept="audio/mpeg,audio/wav,audio/ogg" class="admin-file" />
+          {beat?.preview && <p class="admin-hint font-mono">Actual: {beat.preview}</p>}
+        </div>
+
+        <div>
+          <label for="waveformFile" class="admin-label flex items-center gap-1.5">
+            <Waves size={13} stroke-width={1.6} aria-hidden="true" /> Waveform (JSON de picos)
+          </label>
+          <input id="waveformFile" name="waveformFile" type="file" accept="application/json" class="admin-file" />
+          {beat?.waveform && <p class="admin-hint font-mono">Actual: {beat.waveform}</p>}
+        </div>
+
+        <div>
+          <label for="wavFile" class="admin-label flex items-center gap-1.5">
+            <Upload size={13} stroke-width={1.6} aria-hidden="true" /> Master WAV (privado)
+          </label>
+          <input id="wavFile" name="wavFile" type="file" accept="audio/wav" class="admin-file" />
+        </div>
+
+        <div>
+          <label for="packageFile" class="admin-label flex items-center gap-1.5">
+            <FileArchive size={13} stroke-width={1.6} aria-hidden="true" /> Paquete ZIP (WAV + FLP + stems, privado)
+          </label>
+          <input id="packageFile" name="packageFile" type="file" accept="application/zip" class="admin-file" />
+        </div>
+      </div>
+      <p class="admin-hint mt-4">
+        Cada archivo se valida por extensión y por contenido real (firma del archivo):
+        se rechazan ejecutables o archivos que no coincidan con su tipo.
+      </p>
+    </section>
+  </div>
+
+  <aside class="space-y-5">
+    <div class="admin-card">
+      <h2 class="admin-card-title">Publicar</h2>
+      <p class="mt-3 text-sm leading-6 text-muted">
+        El beat se guarda como borrador. Publícalo desde la página de detalle cuando
+        tengas portada y preview listos.
+      </p>
+      <button
+        type="submit"
+        class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+      >
+        {submitLabel}
+      </button>
+      <a
+        href="/admin"
+        class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-md border border-line px-6 py-2.5 text-sm font-medium text-muted transition-colors hover:text-ink"
+      >
+        Cancelar
+      </a>
+    </div>
+
+    {
+      beat && (
+        <div class="admin-card">
+          <h2 class="admin-card-title">Estado actual</h2>
+          <p class="mt-3 font-mono text-lg uppercase tracking-[0.08em] text-ink">{beat.status}</p>
+          <p class="mt-1 font-mono text-sm text-lime">${beat.price} USD</p>
+          <a
+            href={`/beats/${beat.genreSlug}/${beat.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm text-violet transition-colors hover:text-ink"
+          >
+            Ver en el sitio
+          </a>
+        </div>
+      )
+    }
+  </aside>
+</form>

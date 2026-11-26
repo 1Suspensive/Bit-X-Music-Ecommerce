@@ -1,0 +1,188 @@
+---
+import { Plus, ArrowUpRight, Pencil, ChartBar } from "@lucide/astro";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Flash from "../../components/admin/Flash.astro";
+import { readSession } from "../../lib/auth/session";
+import { getAllBeats } from "../../lib/db/queries";
+import { beatStatusLabels, beatStatusFilters } from "../../lib/admin/validation";
+import type { Beat } from "../../data/beats";
+
+export const prerender = false;
+
+const email = readSession(Astro.cookies);
+if (!email) return Astro.redirect("/admin/login", 303);
+
+const requested = Astro.url.searchParams.get("status") ?? "all";
+const activeFilter = (beatStatusFilters as readonly string[]).includes(requested)
+  ? requested
+  : "all";
+
+const allBeats = await getAllBeats();
+const beats =
+  activeFilter === "all"
+    ? allBeats
+    : allBeats.filter((beat) => beat.status === activeFilter);
+
+const counts = new Map<string, number>();
+for (const beat of allBeats) {
+  counts.set(beat.status, (counts.get(beat.status) ?? 0) + 1);
+}
+
+const ok = Astro.url.searchParams.get("ok");
+const error = Astro.url.searchParams.get("error");
+
+const statusClass: Record<Beat["status"], string> = {
+  draft: "text-muted border-line bg-elevated/60",
+  available: "text-lime border-lime/30 bg-lime/10",
+  reserved: "text-violet border-violet/30 bg-violet/10",
+  sold: "text-sold border-sold/40 bg-sold/10",
+  archived: "text-muted border-line bg-bg/60",
+};
+
+const filters = beatStatusFilters.map((status) => ({
+  status,
+  label: beatStatusLabels[status] ?? status,
+  count: status === "all" ? allBeats.length : (counts.get(status) ?? 0),
+}));
+---
+
+<AdminLayout title="Beats" email={email}>
+  <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-violet">Catálogo</p>
+        <h1 class="mt-3 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Gestión de beats</h1>
+        <p class="mt-3 max-w-xl text-sm leading-6 text-muted">
+          Crea, edita y publica beats. Los borradores y archivados no se muestran en el catálogo público.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="/admin/estadisticas"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-line px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-violet hover:bg-elevated"
+        >
+          <ChartBar size={17} stroke-width={1.7} aria-hidden="true" /> Estadísticas
+        </a>
+        <a
+          href="/admin/beats/nuevo"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-lime px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+        >
+          <Plus size={17} stroke-width={1.8} aria-hidden="true" /> Nuevo beat
+        </a>
+      </div>
+    </div>
+
+    {
+      (ok || error) && (
+        <div class="mt-8">
+          <Flash ok={ok} error={error} />
+        </div>
+      )
+    }
+
+    <nav class="mt-8 flex flex-wrap gap-2" aria-label="Filtrar beats por estado">
+      {
+        filters.map((filter) => {
+          const isActive = filter.status === activeFilter;
+          return (
+            <a
+              href={filter.status === "all" ? "/admin" : `/admin?status=${filter.status}`}
+              aria-current={isActive ? "true" : undefined}
+              class:list={[
+                "inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
+                isActive
+                  ? "border-violet bg-violet/15 text-ink"
+                  : "border-line text-muted hover:border-muted hover:text-ink",
+              ]}
+            >
+              {filter.label}
+              <span
+                class:list={[
+                  "rounded-full px-1.5 py-0.5 text-[9px]",
+                  isActive ? "bg-violet/25 text-ink" : "bg-elevated text-muted",
+                ]}
+              >
+                {filter.count}
+              </span>
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <div class="mt-6 overflow-hidden rounded-xl border border-line">
+      <table class="w-full border-collapse text-left">
+        <caption class="sr-only">Listado de beats filtrado por estado</caption>
+        <thead>
+          <tr class="border-b border-line bg-surface/80">
+            <th scope="col" class="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:px-5">Beat</th>
+            <th scope="col" class="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:px-5">Género</th>
+            <th scope="col" class="hidden px-4 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:table-cell sm:px-5">BPM / Tono</th>
+            <th scope="col" class="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:px-5">Precio</th>
+            <th scope="col" class="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:px-5">Estado</th>
+            <th scope="col" class="px-4 py-3 text-right font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:px-5">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            beats.length === 0 ? (
+              <tr>
+                <td colspan="6" class="px-5 py-14 text-center text-sm text-muted">
+                  {activeFilter === "all"
+                    ? "No hay beats todavía. Crea el primero con «Nuevo beat»."
+                    : `No hay beats en estado «${beatStatusLabels[activeFilter] ?? activeFilter}».`}
+                </td>
+              </tr>
+            ) : (
+              beats.map((beat) => (
+                <tr class="border-b border-line/60 transition-colors last:border-0 hover:bg-elevated/40">
+                  <td class="px-4 py-4 sm:px-5">
+                    <div class="flex items-center gap-3">
+                      {beat.cover ? (
+                        <img src={beat.cover} alt="" width="40" height="40" loading="lazy" class="h-10 w-10 rounded border border-line object-cover" />
+                      ) : (
+                        <span class="flex h-10 w-10 items-center justify-center rounded border border-dashed border-line font-mono text-[9px] text-muted">—</span>
+                      )}
+                      <div class="min-w-0">
+                        <p class="truncate font-medium text-ink">{beat.title}</p>
+                        <p class="truncate font-mono text-[10px] text-muted">/{beat.genreSlug}/{beat.slug}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-4 text-sm text-muted sm:px-5">{beat.genre}</td>
+                  <td class="hidden px-4 py-4 font-mono text-xs text-muted sm:table-cell sm:px-5">{beat.bpm} · {beat.musicalKey}</td>
+                  <td class="px-4 py-4 font-mono text-xs text-lime sm:px-5">${beat.price}</td>
+                  <td class="px-4 py-4 sm:px-5">
+                    <span class:list={["inline-flex rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em]", statusClass[beat.status]]}>
+                      {beatStatusLabels[beat.status] ?? beat.status}
+                    </span>
+                  </td>
+                  <td class="px-4 py-4 text-right sm:px-5">
+                    <div class="flex items-center justify-end gap-1">
+                      <a
+                        href={`/admin/beats/${beat.id}`}
+                        class="inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-muted transition-colors hover:border-violet hover:text-ink"
+                        aria-label={`Editar ${beat.title}`}
+                      >
+                        <Pencil size={13} stroke-width={1.6} aria-hidden="true" /> Editar
+                      </a>
+                      <a
+                        href={`/beats/${beat.genreSlug}/${beat.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-violet hover:text-ink"
+                        aria-label={`Ver ${beat.title} en el sitio`}
+                      >
+                        <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</AdminLayout>

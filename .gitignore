@@ -4,6 +4,7 @@ dist/
 .playwright-mcp/
 .env
 storage/private/
+storage/public/
 *.log
 .DS_Store
 Thumbs.db

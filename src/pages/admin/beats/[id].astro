@@ -1,0 +1,129 @@
+---
+import { ArrowLeft, Rocket, Archive, Trash2, CircleArrowRight } from "@lucide/astro";
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import Flash from "../../../components/admin/Flash.astro";
+import BeatForm from "../../../components/admin/BeatForm.astro";
+import BeatAssets from "../../../components/admin/BeatAssets.astro";
+import { readSession } from "../../../lib/auth/session";
+import { getAllBeats, getGenres } from "../../../lib/db/queries";
+
+export const prerender = false;
+
+const email = readSession(Astro.cookies);
+if (!email) return Astro.redirect("/admin/login", 303);
+
+const id = Number(Astro.params.id);
+if (!Number.isInteger(id) || id <= 0) return Astro.redirect("/admin", 303);
+
+const all = await getAllBeats();
+const beat = all.find((item) => item.id === id);
+if (!beat) return Astro.redirect("/admin?error=beat", 303);
+
+const genres = await getGenres();
+const ok = Astro.url.searchParams.get("ok");
+const error = Astro.url.searchParams.get("error");
+
+const statusLabel: Record<string, string> = {
+  draft: "Borrador",
+  available: "Disponible",
+  reserved: "Reservado",
+  sold: "Vendido",
+  archived: "Archivado",
+};
+
+const actions: { status: string; label: string; icon: "Rocket" | "Archive" | "CircleArrowRight" }[] = [];
+if (beat.status === "draft" || beat.status === "archived") {
+  actions.push({ status: "available", label: "Publicar", icon: "Rocket" });
+}
+if (beat.status === "available") {
+  actions.push({ status: "draft", label: "Pasar a borrador", icon: "CircleArrowRight" });
+  actions.push({ status: "archived", label: "Archivar", icon: "Archive" });
+}
+if (beat.status === "draft") {
+  actions.push({ status: "archived", label: "Archivar", icon: "Archive" });
+}
+---
+
+<AdminLayout title={`Editar ${beat.title}`} email={email}>
+  <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <a
+      href="/admin"
+      class="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink"
+    >
+      <ArrowLeft size={16} stroke-width={1.6} aria-hidden="true" /> Volver al panel
+    </a>
+
+    <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{beat.title}</h1>
+        <p class="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+          {beat.genre} · {beat.bpm} BPM · {beat.musicalKey} · <span class="text-ink">{statusLabel[beat.status]}</span>
+        </p>
+      </div>
+    </div>
+
+    {
+      (ok || error) && (
+        <div class="mt-6">
+          <Flash ok={ok} error={error} />
+        </div>
+      )
+    }
+
+    {
+      beat.status !== "sold" && (
+        <div class="mt-8 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-5 py-4">
+          <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Estado:</span>
+          {actions.map((action) => (
+            <form method="POST" action={`/api/admin/beats/${beat.id}/status`}>
+              <input type="hidden" name="status" value={action.status} />
+              <button
+                type="submit"
+                class:list={[
+                  "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors",
+                  action.status === "available"
+                    ? "bg-lime text-bg hover:bg-[#d4ff70]"
+                    : "border border-line text-muted hover:border-violet hover:text-ink",
+                ]}
+              >
+                {action.icon === "Rocket" && <Rocket size={14} stroke-width={1.6} aria-hidden="true" />}
+                {action.icon === "Archive" && <Archive size={14} stroke-width={1.6} aria-hidden="true" />}
+                {action.icon === "CircleArrowRight" && <CircleArrowRight size={14} stroke-width={1.6} aria-hidden="true" />}
+                {action.label}
+              </button>
+            </form>
+          ))}
+          {
+            beat.status === "draft" && (
+              <form method="POST" action={`/api/admin/beats/${beat.id}/delete`} class="ml-auto">
+                <button
+                  type="submit"
+                  class="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-sold/40 px-3.5 py-2 text-xs font-medium text-sold transition-colors hover:bg-sold/10"
+                >
+                  <Trash2 size={14} stroke-width={1.6} aria-hidden="true" /> Eliminar borrador
+                </button>
+              </form>
+            )
+          }
+        </div>
+      )
+    }
+
+    {
+      beat.status === "sold" ? (
+        <p class="mt-8 rounded-xl border border-sold/40 bg-sold/10 px-5 py-4 text-sm leading-6 text-sold">
+          Este beat está vendido. Su ficha y archivos se conservan para el comprador,
+          pero ya no puede editarse ni volver al catálogo.
+        </p>
+      ) : (
+        <div class="mt-8">
+          <BeatForm beat={beat} genres={genres} action={`/api/admin/beats/${beat.id}`} submitLabel="Guardar cambios" />
+        </div>
+      )
+    }
+
+    <div class="mt-8">
+      <BeatAssets beat={beat} />
+    </div>
+  </div>
+</AdminLayout>

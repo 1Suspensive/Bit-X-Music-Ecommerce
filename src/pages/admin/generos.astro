@@ -1,0 +1,109 @@
+---
+import { ArrowLeft, Plus } from "@lucide/astro";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Flash from "../../components/admin/Flash.astro";
+import { readSession } from "../../lib/auth/session";
+import { getAllBeats, getGenres } from "../../lib/db/queries";
+
+export const prerender = false;
+
+const email = readSession(Astro.cookies);
+if (!email) return Astro.redirect("/admin/login", 303);
+
+const genres = await getGenres();
+const beats = await getAllBeats();
+const ok = Astro.url.searchParams.get("ok");
+const error = Astro.url.searchParams.get("error");
+
+const counts = new Map<string, number>();
+for (const beat of beats) {
+  counts.set(beat.genreSlug, (counts.get(beat.genreSlug) ?? 0) + 1);
+}
+---
+
+<AdminLayout title="Géneros" email={email}>
+  <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <a href="/admin" class="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink">
+      <ArrowLeft size={16} stroke-width={1.6} aria-hidden="true" /> Volver al panel
+    </a>
+
+    <h1 class="mt-5 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Géneros</h1>
+    <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+      Cada género tiene su landing con SEO propio y un color de acento para tarjetas y bordes.
+    </p>
+
+    {
+      (ok || error) && (
+        <div class="mt-6">
+          <Flash ok={ok} error={error} />
+        </div>
+      )
+    }
+
+    <div class="mt-8 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="overflow-hidden rounded-xl border border-line">
+        <table class="w-full border-collapse text-left">
+          <caption class="sr-only">Géneros existentes</caption>
+          <thead>
+            <tr class="border-b border-line bg-surface/80">
+              <th scope="col" class="px-5 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Género</th>
+              <th scope="col" class="hidden px-5 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:table-cell">Slug</th>
+              <th scope="col" class="px-5 py-3 text-right font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Beats</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              genres.map((genre) => (
+                <tr class="border-b border-line/60 last:border-0">
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <span class="h-2.5 w-2.5 rounded-full" style={`background:${genre.accentColor};`} aria-hidden="true" />
+                      <span class="font-medium text-ink">{genre.name}</span>
+                    </div>
+                    {genre.description && <p class="mt-1 max-w-md text-xs leading-5 text-muted">{genre.description}</p>}
+                  </td>
+                  <td class="hidden px-5 py-4 font-mono text-xs text-muted sm:table-cell">{genre.slug}</td>
+                  <td class="px-5 py-4 text-right font-mono text-sm text-ink">{counts.get(genre.slug) ?? 0}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <form method="POST" action="/api/admin/genres" class="admin-card">
+        <h2 class="admin-card-title flex items-center gap-1.5">
+          <Plus size={13} stroke-width={1.8} aria-hidden="true" /> Nuevo género
+        </h2>
+        <div class="mt-5 space-y-4">
+          <div>
+            <label for="name" class="admin-label">Nombre</label>
+            <input id="name" name="name" required maxlength="96" class="admin-field" placeholder="Drill" />
+          </div>
+          <div>
+            <label for="slug" class="admin-label">Slug</label>
+            <input id="slug" name="slug" required maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" class="admin-field font-mono" placeholder="drill" />
+          </div>
+          <div>
+            <label for="accentColor" class="admin-label">Color de acento</label>
+            <input id="accentColor" name="accentColor" type="color" required value="#8B5CF6" class="mt-2 h-11 w-full cursor-pointer rounded-lg border border-line bg-bg p-1" />
+          </div>
+          <div>
+            <label for="description" class="admin-label">Descripción (SEO)</label>
+            <textarea id="description" name="description" rows="3" maxlength="1000" class="admin-field" placeholder="Texto introductorio de 150–300 palabras para la landing del género."></textarea>
+          </div>
+          <div>
+            <label for="sortOrder" class="admin-label">Orden</label>
+            <input id="sortOrder" name="sortOrder" type="number" min="0" max="999" value={genres.length + 1} class="admin-field font-mono" />
+          </div>
+          <button
+            type="submit"
+            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-lime px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+          >
+            Crear género
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</AdminLayout>
