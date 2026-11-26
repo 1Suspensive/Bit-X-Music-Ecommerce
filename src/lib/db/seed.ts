@@ -60,6 +60,7 @@ async function main() {
       status: beat.status,
       coverPath: beat.cover,
       previewPath: beat.preview,
+      samplesCleared: true,
       createdAt: new Date(),
       publishedAt: new Date(),
     })),

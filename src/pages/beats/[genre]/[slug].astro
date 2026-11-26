@@ -8,25 +8,96 @@ import {
   FileCheck,
 } from "@lucide/astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { getCatalogBeats } from "../../../lib/db/queries";
-import { getGenreSlug } from "../../../data/beats";
-import type { Beat } from "../../../data/beats";
+import BeatCard from "../../../components/BeatCard.astro";
+import { getCatalogBeats, getBeatBySlug } from "../../../lib/db/queries";
+
+export const prerender = false;
 
 const { slug } = Astro.params;
+if (!slug) return Astro.redirect("/beats", 302);
+
+const beat = await getBeatBySlug(slug);
+if (!beat) {
+  return new Response("Beat no encontrado", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
 const catalog = await getCatalogBeats();
-const beat = catalog.find((item) => item.slug === slug);
-
-if (!beat) return Astro.redirect("/beats");
-
-const accent = beat.genre === "Trap" ? "#8B5CF6" : "#EC4899";
+const available = beat.status === "available";
 const related = catalog
-  .filter((item: Beat) => item.slug !== beat.slug && item.genre === beat.genre)
+  .filter(
+    (item) =>
+      item.slug !== beat.slug &&
+      item.genre === beat.genre &&
+      item.status === "available",
+  )
   .slice(0, 3);
+
+const origin = Astro.site ?? Astro.url.origin;
+const beatUrl = new URL(`/beats/${beat.genreSlug}/${beat.slug}`, origin).href;
+const coverUrl = beat.cover ? new URL(beat.cover, origin).href : undefined;
+const accent = beat.accentColor || "#8B5CF6";
+
+const productSchema = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: beat.title,
+  description: beat.description,
+  sku: beat.slug,
+  brand: { "@type": "Brand", name: "BITX MUSIC" },
+  category: `Beat de ${beat.genre}`,
+  ...(coverUrl ? { image: [coverUrl] } : {}),
+  offers: {
+    "@type": "Offer",
+    url: beatUrl,
+    price: beat.price.toFixed(2),
+    priceCurrency: "USD",
+    availability: available
+      ? "https://schema.org/InStock"
+      : "https://schema.org/SoldOut",
+    itemCondition: "https://schema.org/NewCondition",
+    seller: { "@type": "Organization", name: "BITX MUSIC" },
+  },
+  ...(beat.preview
+    ? {
+        subjectOf: {
+          "@type": "MusicRecording",
+          name: beat.title,
+          byArtist: { "@type": "MusicGroup", name: "BITX MUSIC" },
+          audio: {
+            "@type": "AudioObject",
+            contentUrl: new URL(beat.preview, origin).href,
+            encodingFormat: "audio/mpeg",
+          },
+        },
+      }
+    : {}),
+};
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Inicio", item: new URL("/", origin).href },
+    { "@type": "ListItem", position: 2, name: "Catálogo", item: new URL("/beats", origin).href },
+    {
+      "@type": "ListItem",
+      position: 3,
+      name: beat.genre,
+      item: new URL(`/beats/${beat.genreSlug}`, origin).href,
+    },
+    { "@type": "ListItem", position: 4, name: beat.title, item: beatUrl },
+  ],
+};
 ---
 
 <BaseLayout
-  title={`${beat.title} — Beat ${beat.genre}`}
+  title={`${beat.title} — Beat ${beat.genre} ${beat.bpm} BPM`}
   description={`Escucha y compra ${beat.title}: ${beat.bpm} BPM, ${beat.musicalKey}, ${beat.genre}. Incluye WAV, proyecto FL Studio, stems y licencia comercial.`}
+  image={beat.cover || undefined}
+  jsonLd={[productSchema, breadcrumbSchema]}
 >
   <section class="relative isolate overflow-hidden border-b border-line/70">
     <div
@@ -36,25 +107,34 @@ const related = catalog
     >
     </div>
     <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
-      <a
-        href="/beats"
-        class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink"
-      >
-        <ArrowLeft size={17} stroke-width={1.5} aria-hidden="true" /> Volver al catálogo
-      </a>
+      <nav aria-label="Migas de pan" class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <a href="/" class="transition-colors hover:text-ink">Inicio</a>
+        <span class="mx-2" aria-hidden="true">/</span>
+        <a href="/beats" class="transition-colors hover:text-ink">Catálogo</a>
+        <span class="mx-2" aria-hidden="true">/</span>
+        <a href={`/beats/${beat.genreSlug}`} class="transition-colors hover:text-ink">{beat.genre}</a>
+      </nav>
 
-      <div class="mt-10 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+      <div class="mt-8 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <div class="motion-card">
-          <img
-            src={beat.cover}
-            alt={`Portada del beat ${beat.title}`}
-            width="800"
-            height="800"
-            loading="eager"
-            fetchpriority="high"
-            decoding="async"
-            class="aspect-square w-full rounded-xl border border-line object-cover"
-          />
+          {
+            beat.cover ? (
+              <img
+                src={beat.cover}
+                alt={`Portada del beat ${beat.title}`}
+                width="800"
+                height="800"
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+                class="aspect-square w-full rounded-xl border border-line object-cover"
+              />
+            ) : (
+              <div class="flex aspect-square w-full items-center justify-center rounded-xl border border-line bg-elevated font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+                Sin portada
+              </div>
+            )
+          }
         </div>
 
         <div>
@@ -80,9 +160,13 @@ const related = catalog
             <span class="rounded-md border border-line px-4 py-3"
               >{beat.musicalKey}</span
             >
-            <span class="rounded-md border border-line px-4 py-3"
-              >{beat.mood}</span
-            >
+            {
+              beat.mood && (
+                <span class="rounded-md border border-line px-4 py-3"
+                  >{beat.mood}</span
+                >
+              )
+            }
           </div>
 
           <div class="mt-10 rounded-xl border border-line bg-surface p-6">
@@ -92,9 +176,14 @@ const related = catalog
                 >Preview del beat</span
               >
               <span
-                class="rounded-full border border-lime/30 bg-bg/75 px-3 py-1.5 font-mono text-[10px] uppercase text-lime"
+                class:list={[
+                  "rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase",
+                  available
+                    ? "border-lime/30 bg-bg/75 text-lime"
+                    : "border-sold/40 bg-bg/75 text-sold",
+                ]}
               >
-                Disponible
+                {available ? "Disponible" : "Vendido"}
               </span>
             </div>
             <div class="mt-5 flex items-center gap-4">
@@ -103,7 +192,8 @@ const related = catalog
                 data-beat-preview
                 data-src={beat.preview}
                 data-title={beat.title}
-                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-lime px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+                disabled={!available || !beat.preview}
+                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-lime px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70] disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={`Reproducir preview de ${beat.title}`}
               >
                 <Play
@@ -130,18 +220,38 @@ const related = catalog
             <p
               class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
             >
-              Licencia completa
+              {available ? "Licencia completa" : "Beat vendido"}
             </p>
-            <p class="mt-3 font-display text-3xl font-semibold text-ink">
-              $60 <span class="text-sm text-muted">USD</span>
-            </p>
-            <a
-              href="#"
-              class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70] sm:w-auto"
-            >
-              <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Comprar
-              y descargar
-            </a>
+            {
+              available ? (
+                <>
+                  <p class="mt-3 font-display text-3xl font-semibold text-ink">
+                    ${beat.price} <span class="text-sm text-muted">USD</span>
+                  </p>
+                  <a
+                    href="#"
+                    aria-disabled="true"
+                    class="mt-5 inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg opacity-60 sm:w-auto"
+                  >
+                    <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Comprar y descargar
+                  </a>
+                  <p class="mt-3 text-xs leading-5 text-muted">
+                    El checkout se habilita en la fase de pagos.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p class="mt-3 font-display text-3xl font-semibold text-sold">
+                    Vendido
+                  </p>
+                  <p class="mt-3 max-w-md text-sm leading-6 text-muted">
+                    Este beat ya fue adquirido y no volverá a venderse. Si lo compraste,
+                    puedes recuperar tus archivos desde
+                    <a href="/recuperar-pedido" class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-lime">recuperar pedido</a>.
+                  </p>
+                </>
+              )
+            }
             <ul class="mt-6 space-y-3 text-sm leading-6 text-muted">
               <li class="flex gap-3">
                 <Check
@@ -223,7 +333,13 @@ const related = catalog
     related.length > 0 && (
       <section class="reveal" aria-labelledby="related-title">
         <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
-          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-violet">
+          <a
+            href="/beats"
+            class="inline-flex min-h-9 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft size={14} stroke-width={1.6} aria-hidden="true" /> Volver al catálogo
+          </a>
+          <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-violet">
             Más de {beat.genre}
           </p>
           <h2
@@ -233,25 +349,7 @@ const related = catalog
             Beats relacionados
           </h2>
           <div class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {related.map((item) => (
-              <a
-                href={`/beats/${getGenreSlug(item.genre)}/${item.slug}`}
-                class="group rounded-xl border border-line bg-surface p-5 transition-colors hover:bg-elevated/60"
-              >
-                <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                  {item.genre}
-                </p>
-                <p class="mt-3 font-display text-lg font-semibold text-ink">
-                  {item.title}
-                </p>
-                <p class="mt-4 font-mono text-[10px] uppercase text-muted">
-                  {item.bpm} BPM · {item.musicalKey}
-                </p>
-                <p class="mt-5 font-mono text-sm font-medium text-lime">
-                  $60 USD
-                </p>
-              </a>
-            ))}
+            {related.map((item) => <BeatCard beat={item} />)}
           </div>
         </div>
       </section>

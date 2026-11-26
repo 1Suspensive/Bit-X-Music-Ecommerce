@@ -1,4 +1,6 @@
 ---
+export const prerender = false;
+
 import { ArrowRight } from "@lucide/astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
@@ -9,10 +11,13 @@ import PurchaseSteps from "../components/PurchaseSteps.astro";
 import FaqList from "../components/FaqList.astro";
 import CallToAction from "../components/CallToAction.astro";
 import SideNavigation from "../components/SideNavigation.astro";
-import { getCatalogBeats } from "../lib/db/queries";
+import { getCatalogBeats, getGenres } from "../lib/db/queries";
 import { faqs } from "../data/faqs";
 
-const beats = await getCatalogBeats();
+const catalog = await getCatalogBeats();
+const beats = catalog.filter((beat) => beat.status === "available");
+const genreRows = await getGenres();
+const genres = genreRows.map((genre) => genre.name);
 
 const siteUrl = Astro.site ?? Astro.url.origin;
 const homeSchema = [
@@ -33,7 +38,6 @@ const homeSchema = [
     inLanguage: "es",
   },
 ];
-const genres = ["Trap", "Reggaetón", "Drill", "Boom bap", "Afrobeat", "R&B"];
 const homeSections = [
   { id: "inicio", label: "Intro" },
   { id: "beats", label: "Beats" },

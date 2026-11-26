@@ -1,0 +1,125 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import BeatCard from "../../../components/BeatCard.astro";
+import SectionHeading from "../../../components/SectionHeading.astro";
+import { getCatalogBeats, getGenreBySlug } from "../../../lib/db/queries";
+import type { Beat } from "../../../data/beats";
+
+export const prerender = false;
+
+const { genre: genreParam } = Astro.params;
+if (!genreParam) return Astro.redirect("/beats", 302);
+
+const genre = await getGenreBySlug(genreParam);
+if (!genre) {
+  return new Response("Género no encontrado", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+const catalog = await getCatalogBeats();
+const beats = catalog.filter(
+  (beat: Beat) => beat.genreSlug === genre.slug && beat.status === "available",
+);
+const sold = catalog.filter(
+  (beat: Beat) => beat.genreSlug === genre.slug && beat.status === "sold",
+);
+
+const origin = Astro.site ?? Astro.url.origin;
+const seoTitle =
+  genre.description.split(".")[0]?.trim() ||
+  `Beats de ${genre.name} con proyecto FL Studio`;
+const seoDescription =
+  genre.description ||
+  `Beats de ${genre.name} exclusivos: WAV, proyecto FL Studio, stems y licencia comercial. Cada beat se vende una sola vez.`;
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Inicio", item: new URL("/", origin).href },
+    { "@type": "ListItem", position: 2, name: "Catálogo", item: new URL("/beats", origin).href },
+    { "@type": "ListItem", position: 3, name: genre.name, item: Astro.url.href },
+  ],
+};
+---
+
+<BaseLayout
+  title={`Beats de ${genre.name} — exclusivos con proyecto FL Studio`}
+  description={`${seoDescription}`}
+  jsonLd={breadcrumbSchema}
+>
+  <PageHero
+    eyebrow={`Catálogo · ${genre.name}`}
+    title={seoTitle}
+    description={seoDescription}
+  >
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <a
+        href="/beats"
+        class="inline-flex min-h-11 items-center gap-2 rounded-md border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-violet hover:bg-elevated"
+      >
+        Ver todo el catálogo <ArrowRight size={16} stroke-width={1.6} aria-hidden="true" />
+      </a>
+      <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        {beats.length} disponible{beats.length === 1 ? "" : "s"}
+        {sold.length > 0 && ` · ${sold.length} vendido${sold.length === 1 ? "" : "s"}`}
+      </span>
+    </div>
+  </PageHero>
+
+  <section aria-labelledby="genre-beats-title">
+    <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+      <SectionHeading
+        eyebrow={`Beats de ${genre.name}`}
+        title="Disponibles ahora."
+        description="Cada beat incluye el proyecto completo y desaparece del catálogo al venderse. La reproducción sigue contigo mientras navegas."
+        id="genre-beats-title"
+      />
+
+      {
+        beats.length === 0 ? (
+          <div class="mt-10 rounded-xl border border-line bg-surface px-6 py-14 text-center">
+            <p class="font-display text-xl font-semibold text-ink">
+              No hay beats de {genre.name} disponibles ahora mismo.
+            </p>
+            <p class="mt-3 text-sm leading-6 text-muted">
+              Vuelve pronto o explora otros géneros del catálogo.
+            </p>
+            <a
+              href="/beats"
+              class="mt-6 inline-flex min-h-11 items-center gap-2 rounded-md bg-lime px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+            >
+              Ver catálogo completo <ArrowRight size={16} stroke-width={1.6} aria-hidden="true" />
+            </a>
+          </div>
+        ) : (
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {beats.map((beat) => <BeatCard beat={beat} />)}
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    sold.length > 0 && (
+      <section class="border-t border-line bg-surface/20" aria-labelledby="genre-sold-title">
+        <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+          <SectionHeading
+            eyebrow="Ya tienen dueño"
+            title="Beats vendidos."
+            description="Estos beats ya se vendieron y no volverán al catálogo. Su ficha se conserva por transparencia."
+            id="genre-sold-title"
+          />
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {sold.map((beat) => <BeatCard beat={beat} />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

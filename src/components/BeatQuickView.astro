@@ -303,8 +303,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       }
       if (genre) {
         genre.textContent = d.genre ?? "";
-        genre.style.color =
-          d.genre === "Trap" ? "var(--color-violet)" : "var(--color-magenta)";
+        genre.style.color = d.accent || "var(--color-violet)";
       }
       if (title) title.textContent = currentTitle;
       if (chips) {
@@ -319,7 +318,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       }
       if (description) description.textContent = d.description ?? "";
       if (price) {
-        price.textContent = `$${d.price ?? 60}`;
+        price.textContent = d.status === "available" ? `$${d.price ?? 60}` : "Vendido";
       }
       if (detail) detail.href = currentDetail;
 
