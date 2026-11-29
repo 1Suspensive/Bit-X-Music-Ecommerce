@@ -1,5 +1,5 @@
 -- BITX MUSIC — Esquema MySQL
--- Generado con Drizzle ORM (npm run db:generate).
+-- Esquema de las migraciones 0000 y 0001 para una base vacía.
 -- Importable en Hostinger vía phpMyAdmin o cliente MySQL.
 
 SET NAMES utf8mb4;
@@ -117,4 +117,8 @@ ALTER TABLE `download_grants` ADD CONSTRAINT `download_grants_order_id_orders_id
 ALTER TABLE `download_logs` ADD CONSTRAINT `download_logs_grant_id_download_grants_id_fk` FOREIGN KEY (`grant_id`) REFERENCES `download_grants`(`id`) ON DELETE no action ON UPDATE no action;
 ALTER TABLE `orders` ADD CONSTRAINT `orders_beat_id_beats_id_fk` FOREIGN KEY (`beat_id`) REFERENCES `beats`(`id`) ON DELETE no action ON UPDATE no action;
 CREATE INDEX `beats_status_genre_idx` ON `beats` (`status`,`genre_id`);
+
+-- 0001_fresh_madelyne_pryor
+ALTER TABLE `beats` ADD `private_wav_path` varchar(255);
+
 SET FOREIGN_KEY_CHECKS = 1;

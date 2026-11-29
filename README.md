@@ -23,10 +23,11 @@ npm run db:push
 npm run db:seed
 ```
 
-Si ya tenías la base creada antes de la Fase 3, aplica la migración nueva (añade `beats.private_wav_path`):
+Si la base local ya existía y le falta `beats.private_wav_path`, aplica la migración `0001` una sola vez:
 
 ```powershell
-docker exec -i bitx-mysql mysql -ubitx -pbitx bitx < drizzle/0001_fresh_madelyne_pryor.sql
+Get-Content -Raw -LiteralPath drizzle/0001_fresh_madelyne_pryor.sql |
+  docker exec -i bitx-mysql mysql -ubitx -pbitx bitx
 ```
 
 El archivo de ejemplo ya apunta a la base `bitx` del contenedor en el puerto `3306`. `db:push` aplica el esquema directamente a la base configurada. **`db:seed` borra y vuelve a cargar el catálogo y elimina los pedidos, permisos y registros de descarga existentes.** Usa ambos comandos con una base local de desarrollo. `npm run db:down` detiene y elimina los contenedores de Compose y conserva el volumen de MySQL.
@@ -92,6 +93,26 @@ node --env-file=.env ./server.mjs
 
 El último comando arranca la compilación con las variables de `.env` y aplica las cabeceras de seguridad a las páginas y los archivos estáticos. En un entorno que ya inyecta las variables, usa `npm start`.
 
-## Despliegue
+## Despliegue en Hostinger Unlimited
 
-En Hostinger, configura una aplicación Astro con backend. Define `SITE_URL` y `PUBLIC_CONTACT_EMAIL` antes de compilar y suministra `DATABASE_URL` en el servidor. Construye con `npm run build` y usa `npm start` (`server.mjs`) como punto de entrada. Verifica HTTPS, la conexión a MySQL y el acceso al catálogo. [Despliegue de Node.js en Hostinger](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
+1. En hPanel, abre **Sitios web → Añadir sitio web → Aplicación web**. Elige el dominio o subdominio, selecciona **Importar repositorio Git** y autoriza a Hostinger para el repositorio `1Suspensive/Bit-X-Music-Ecommerce`. Selecciona `main` como rama. Con el despliegue automático activado, un push a esa rama vuelve a publicar la aplicación. [Guía de aplicaciones Node.js de Hostinger](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
+2. En **Bases de datos**, crea una base MySQL y asígnale un usuario. En phpMyAdmin, selecciona la base vacía e importa [`drizzle/bitx-schema.sql`](drizzle/bitx-schema.sql). Si importas un respaldo de una base existente, conserva su estructura y aplica únicamente las migraciones que falten. `db:seed` queda reservado para bases locales de ejemplo. [MySQL para Node.js](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/)
+3. En **Build settings**, usa **Astro con backend**, **Node.js 24**, **npm**, raíz del repositorio y `npm run build`. Cuando estén disponibles, usa `dist` como directorio de salida y `npm start` como comando de inicio o `server.mjs` como archivo de entrada. Si el preset no deja seleccionar el archivo de entrada, usa **Other** con esos mismos valores para conservar el servidor que aplica las cabeceras de seguridad. Hostinger asigna el puerto. [Configuración de despliegue](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
+4. Antes de desplegar, añade las variables siguientes en hPanel. Usa el dominio exacto, con HTTPS, para que el panel acepte las peticiones de guardado.
+
+   | Variable | Valor de producción |
+   | --- | --- |
+   | `SITE_URL` | `https://tu-dominio.com` o el subdominio que estás desplegando. |
+   | `PUBLIC_CONTACT_EMAIL` | Correo de contacto visible en la web. |
+   | `NODE_ENV` | `production`. |
+   | `DATABASE_URL` | `mysql://USUARIO:CONTRASEÑA@127.0.0.1:3306/BASE`. Usa los nombres completos de hPanel y codifica como URL los caracteres especiales de la contraseña. |
+   | `ADMIN_EMAIL` | Correo de acceso al panel. |
+   | `ADMIN_PASSWORD_HASH` | Valor completo generado por `npm run admin:hash`. |
+   | `SESSION_SECRET` | Un secreto aleatorio. Puedes generarlo localmente con `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. |
+   | `PUBLIC_STORAGE_DIR` | Ruta absoluta persistente, por ejemplo `/home/USUARIO/domains/DOMINIO/bitx-storage/public`. |
+   | `PRIVATE_STORAGE_DIR` | Ruta absoluta persistente, por ejemplo `/home/USUARIO/domains/DOMINIO/bitx-storage/private`. |
+
+   Crea los dos directorios de almacenamiento fuera de `hbuilds/` y `public_html` con el Administrador de archivos o SSH. Si migras beats locales con archivos cargados desde el panel, copia el contenido de `storage/public` y `storage/private` a sus rutas respectivas junto con la base de datos. Hostinger reemplaza los directorios que gestiona al redesplegar. [Estructura de archivos del despliegue](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
+5. Pulsa **Deploy**. Comprueba HTTPS, `/beats`, `/sitemap.xml` y `/admin`. En el panel, crea un borrador y guarda una portada y un audio marcado de prueba. Después de un redespliegue, confirma que se conservan el borrador y sus archivos. Gumroad y la entrega al comprador están pendientes, de modo que esta comprobación cubre la web y el catálogo.
+
+Antes de habilitar la escucha pública con tráfico real, confirma con Hostinger si la restricción contractual sobre streaming de audio comercial se aplica a los MP3 completos que sirven los reproductores del catálogo. [Acuerdo de hosting, sección 5](https://www.hostinger.com/co/legal/acuerdo-hosting)
