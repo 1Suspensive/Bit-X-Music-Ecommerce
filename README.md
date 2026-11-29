@@ -62,7 +62,7 @@ Desde el panel puedes:
 
 Las reglas de visibilidad se aplican en todos los endpoints y páginas: `draft` y `archived` no aparecen en el catálogo, la búsqueda, las landings de género ni el sitemap; `sold` mantiene su ficha con estado "Vendido" y sin acción de compra.
 
-`ffmpeg` no es un requisito del panel: prepara el MP3 de preview y el JSON de waveform por fuera si no quieres subirlos a mano.
+Para la escucha pública, sube el beat completo con el tag de voz ya integrado. El reproductor usa el archivo directamente al pulsar ▶. El panel guarda el audio tal como lo subes, sin requerir FFmpeg. Si tienes un waveform, sube su JSON por separado.
 
 `astro.config.mjs` deriva `security.allowedDomains` de `SITE_URL` para que el adaptador Node conserve host y puerto reales y la protección CSRF de Astro acepte los formularios del panel. Mantén `SITE_URL` igual al dominio (y puerto) desde el que se accede al sitio; si cambia, las peticiones `POST` del panel se rechazan como cross-site.
 

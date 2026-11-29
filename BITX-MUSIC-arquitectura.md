@@ -387,7 +387,7 @@ admin_users   (id, email, password_hash, created_at)        -- o auth por variab
 
 - **Nunca** exponer el WAV/FLP/stems en `public/`. Solo salen vía endpoint con token.
 - Tokens de descarga aleatorios y largos; guardar **solo el hash**; expiración (p. ej. 7–30 días) y límite de descargas (p. ej. 5–10), con opción de reenvío desde "Recuperar pedido".
-- Previews: **MP3 128 kbps**, recortado (30–60 s) y con **voz marca** (tag) cada pocos segundos. El script `scripts/make-preview.ts` (ffmpeg) debe generar el preview, el waveform (JSON de picos) y la miniatura desde el WAV original.
+- Escucha pública: **beat completo con el tag de voz integrado** antes de subirlo. El reproductor carga el archivo de audio directamente. El máster WAV y el paquete ZIP se guardan en almacenamiento privado.
 - Comparar en tiempo constante la clave de la URL del webhook y validar la venta por la API autenticada de Gumroad. Aplicar idempotencia y limitar peticiones en `/api/checkout` y `/recuperar-pedido`.
 - Evitar caché y envío de referencias (`Referrer-Policy: no-referrer`) en pedidos, recuperación y descargas. Excluir sus tokens y URLs de logs y herramientas de analítica.
 - Cabeceras de seguridad: CSP, `X-Content-Type-Options`, `Referrer-Policy`, HSTS.
