@@ -38,6 +38,9 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
       return;
     if (SITE_ORIGIN() !== "https://bitxmusic.com")
       throw new Error("Dominio incorrecto para el ensayo.");
+    if (!tokenPattern.test(readEnv("GUMROAD_WEBHOOK_PATH_SECRET") ?? "")) {
+      throw new Error("GUMROAD_WEBHOOK_PATH_SECRET debe contener 43 caracteres base64url.");
+    }
     const connection = await pool.getConnection();
     try {
       const [locks] = await connection.query<
