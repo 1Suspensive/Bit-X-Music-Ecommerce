@@ -43,6 +43,8 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     }
     const connection = await pool.getConnection();
     try {
+      // Keep the advisory lock alive while Gumroad delivers the test events.
+      await connection.query("SET SESSION wait_timeout = 300");
       const [locks] = await connection.query<
         (RowDataPacket & { acquired: number })[]
       >("SELECT GET_LOCK('bitx-hostinger-test-bootstrap', 0) AS acquired");
