@@ -1,30 +1,71 @@
 import "dotenv/config";
-import { and, desc, eq, isNull } from "drizzle-orm";
-import { stat } from "node:fs/promises";
+import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { setTimeout } from "node:timers/promises";
+import { stat, writeFile } from "node:fs/promises";
 import { db, pool } from "../src/lib/db/client";
-import { beats, orders } from "../src/lib/db/schema";
+import { beats, orders, paymentEvents } from "../src/lib/db/schema";
 import { readEnv } from "../src/lib/env";
 import { resolvePrivateMedia } from "../src/lib/storage";
-import { requestRecovery } from "../src/lib/payments/access";
+import { emailInput, requestRecovery } from "../src/lib/payments/access";
 import {
   PRICE_CENTS,
   paymentTestSlug,
   providerName,
   requiredEnv,
   SITE_ORIGIN,
+  token,
   tokenPattern,
 } from "../src/lib/payments/config";
 import {
   gumroadAccount,
+  events,
   subscribe,
   validateProduct,
 } from "../src/lib/payments/gumroad";
 import { licenseTerms } from "../src/lib/payments/orders";
 import { runPaymentWorker } from "../src/lib/payments/worker";
+import { sendPurchaseMail } from "../src/lib/payments/mail";
 import { migrateExistingPayments } from "./migrate-live-payments";
 import { seedPaymentTest } from "./seed-payment-test";
+import type { RowDataPacket } from "mysql2";
 
 async function main([command, arg, id, url]: (string | undefined)[]) {
+  if (command === "hostinger-work") {
+    if (
+      readEnv("PAYMENTS_TEST_ONLY") !== "true" ||
+      readEnv("PAYMENTS_ENABLED") !== "true"
+    )
+      return;
+    if (SITE_ORIGIN() !== "https://bitxmusic.com")
+      throw new Error("Dominio incorrecto para el ensayo.");
+    const connection = await pool.getConnection();
+    try {
+      const [locks] = await connection.query<
+        (RowDataPacket & { acquired: number })[]
+      >("SELECT GET_LOCK('bitx-hostinger-test-bootstrap', 0) AS acquired");
+      if (locks[0]?.acquired !== 1) return;
+      try {
+        const marker = resolvePrivateMedia("payment-test/.hostinger-ready");
+        const ready = await stat(marker).then(
+          (file) => file.isFile(),
+          () => false,
+        );
+        if (!ready) {
+          await main(["prepare-official-test"]);
+          await main(["verify-webhooks"]);
+          await writeFile(marker, "fimiyn\n", { mode: 0o600 });
+        }
+      } finally {
+        await connection.query(
+          "DO RELEASE_LOCK('bitx-hostinger-test-bootstrap')",
+        );
+      }
+    } finally {
+      connection.release();
+    }
+    await runPaymentWorker();
+    return;
+  }
   if (command === "prepare-official-test") {
     if (
       SITE_ORIGIN() !== "https://bitxmusic.com" ||
@@ -46,6 +87,16 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     return;
   }
   if (command === "work") return runPaymentWorker();
+  if (command === "verify-mail" && arg) {
+    await sendPurchaseMail(
+      emailInput.parse(arg),
+      "Prueba de correo de BITX MUSIC",
+      "Este mensaje comprueba el remitente de BITX MUSIC. No corresponde a una compra.",
+      "bitx-mail-test-" + token(),
+    );
+    console.log("El proveedor aceptó el correo de prueba.");
+    return;
+  }
   if (command === "account") {
     console.log("GUMROAD_SELLER_ID=" + (await gumroadAccount()).user_id);
     return;
@@ -94,15 +145,45 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     console.log("Asociación verificada.");
     return;
   }
-  if (command === "subscribe") {
+  if (command === "subscribe" || command === "verify-webhooks") {
     const key = requiredEnv("GUMROAD_WEBHOOK_PATH_SECRET");
     if (!tokenPattern.test(key))
       throw new Error("Genera una clave aleatoria de 32 bytes en base64url.");
     if ((await gumroadAccount()).user_id !== requiredEnv("GUMROAD_SELLER_ID")) {
       throw new Error("El token corresponde a otro vendedor.");
     }
-    await subscribe(new URL("/api/webhooks/payments/" + key, SITE_ORIGIN()));
-    console.log("Notificaciones de Gumroad verificadas.");
+    const started = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const endpoint = new URL("/api/webhooks/payments/" + key, SITE_ORIGIN());
+    await subscribe(endpoint, command === "verify-webhooks");
+    if (command === "subscribe") {
+      console.log("Suscripciones de Gumroad registradas.");
+      return;
+    }
+    const received = new Set<string>();
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const rows = await db
+        .select({ payload: paymentEvents.payloadJson })
+        .from(paymentEvents)
+        .where(
+          and(
+            eq(paymentEvents.provider, providerName),
+            gte(paymentEvents.receivedAt, started),
+          ),
+        );
+      for (const { payload } of rows) {
+        const event = payload as { test?: boolean; event?: string } | null;
+        if (event?.test && event.event) received.add(event.event);
+      }
+      if (events.every((event) => received.has(event))) break;
+      await setTimeout(1500);
+    }
+    if (!events.every((event) => received.has(event))) {
+      throw new Error(
+        "Avisos de prueba pendientes: " +
+          events.filter((event) => !received.has(event)).join(", "),
+      );
+    }
+    console.log("Avisos de prueba recibidos por HTTPS: " + events.join(", "));
     return;
   }
   if (command === "orders") {
@@ -160,7 +241,7 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     return;
   }
   throw new Error(
-    "Comandos: account, validate ID URL, bind SLUG ID URL, subscribe, work, orders, resend ID, archive SLUG.",
+    "Comandos: prepare-official-test, hostinger-work, account, validate ID URL, bind SLUG ID URL, subscribe, verify-webhooks, verify-mail EMAIL, work, orders, resend ID, archive SLUG.",
   );
 }
 

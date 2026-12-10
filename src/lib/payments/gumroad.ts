@@ -284,7 +284,7 @@ export const gumroad: PaymentProvider = {
 
 export { account as gumroadAccount };
 
-export async function subscribe(url: URL) {
+export async function subscribe(url: URL, sendTest = false) {
   if (url.protocol !== "https:") throw new Error("El webhook requiere HTTPS.");
   for (const event of events) {
     const endpoint = new URL(url.toString());
@@ -293,18 +293,27 @@ export async function subscribe(url: URL) {
       resource_name: event,
       current_oauth_application_only: "true",
     });
+    const subscriptionSchema = z.object({ id, post_url: z.string() });
     const subscriptions = z
-      .array(z.object({ post_url: z.string() }))
+      .array(subscriptionSchema)
       .parse(existing.resource_subscriptions);
-    if (
-      !subscriptions.some(
-        (subscription) => subscription.post_url === endpoint.toString(),
-      )
-    ) {
-      await api("resource_subscriptions", "PUT", {
+    let subscription = subscriptions.find(
+      (item) => item.post_url === endpoint.toString(),
+    );
+    if (!subscription) {
+      const created = await api("resource_subscriptions", "PUT", {
         resource_name: event,
         post_url: endpoint.toString(),
       });
+      subscription = subscriptionSchema.parse(created.resource_subscription);
+    }
+    if (sendTest) {
+      await api(
+        "resource_subscriptions/" +
+          encodeURIComponent(subscription.id) +
+          "/test_event",
+        "POST",
+      );
     }
   }
 }

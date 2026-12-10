@@ -14,12 +14,17 @@ import {
   withinLimit,
 } from "../lib/payments/access";
 import { tokenPattern } from "../lib/payments/config";
+import { hasCatalogPaymentColumns } from "../lib/db/payment-columns";
 
 for (const [key, value] of Object.entries(privateHeaders))
   Astro.response.headers.set(key, value);
 const key = Astro.url.searchParams.get("clave") ?? "";
+const available = await hasCatalogPaymentColumns().catch(() => false);
 let message = "";
-if (Astro.request.method === "POST") {
+if (!available) {
+  message = "La recuperación de pedidos aún no está disponible.";
+  if (Astro.request.method === "POST") Astro.response.status = 503;
+} else if (Astro.request.method === "POST") {
   if (!sameOrigin(Astro.request, Astro.url))
     return new Response(null, { status: 403 });
   const data = await Astro.request.formData();
@@ -59,7 +64,7 @@ if (Astro.request.method === "POST") {
     }
   }
 }
-const email = await buyerEmail(Astro.cookies);
+const email = available ? await buyerEmail(Astro.cookies) : undefined;
 const found = email ? await activeBuyerOrders(email) : [];
 const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
 ---
@@ -85,7 +90,7 @@ const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
       )
     }
     {
-      verify ? (
+      !available ? null : verify ? (
         <form
           method="post"
           action="/recuperar-pedido"

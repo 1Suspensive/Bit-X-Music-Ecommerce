@@ -141,7 +141,8 @@ Para las pruebas automatizadas, apunta `BITX_TEST_MYSQL_URL` a una base local de
 
 - Configura `PAYMENTS_TEST_ONLY=true` en hPanel para limitar el checkout a `bitx-beat-prueba-gumroad`. Conserva las variables de entorno existentes. Para Gumroad usa un token nuevo. El modo de prueba genera un PDF que identifica el audio como sintético.
 - Tras desplegar `main` y respaldar la base MySQL, ejecuta `npm run payments -- prepare-official-test` desde la aplicación desplegada con su configuración privada. Este comando aplica la migración 0002 sobre el esquema existente, crea la ficha con el ZIP sintético, comprueba la configuración de `fimiyn` y registra los webhooks. El catálogo puede seguir usando su esquema anterior mientras se aplica la migración.
-- Ejecuta el worker con el entorno de la aplicación, verifica la entrega y activa `PAYMENTS_ENABLED=true` cuando el producto esté listo para la compra oficial de prueba. En Hostinger el cron puede arrancar Node con `--env-file` usando el archivo privado de `hbuilds/config`. [Cron en Hostinger](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/)
+- Para automatizar el ensayo, el cron puede ejecutar `node --import tsx scripts/payments.ts hostinger-work` desde la app desplegada, con su archivo privado en `--env-file`. Arranca cuando `PAYMENTS_TEST_ONLY` y `PAYMENTS_ENABLED` están en `true`, prepara la ficha y comprueba por HTTPS los cuatro avisos de prueba antes de ejecutar el worker. En producción, programa el comando `work` para procesar entregas incluso si se suspenden temporalmente nuevas compras. [Cron en Hostinger](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/)
+- `npm run payments -- verify-webhooks` pide un aviso sintético a Gumroad y comprueba la recepción de cada evento. `npm run payments -- verify-mail CORREO` comprueba que el proveedor acepta un mensaje al buzón de prueba elegido.
 
 ### Activación y operación
 
