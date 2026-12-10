@@ -25,7 +25,10 @@ if (!beat) {
 }
 
 const catalog = await getCatalogBeats();
+import { purchaseEnabled } from "../../../lib/payments/config";
+
 const available = beat.status === "available";
+const checkoutAvailable = available && beat.checkoutConfigured && purchaseEnabled(beat.slug);
 const related = catalog
   .filter(
     (item) =>
@@ -228,16 +231,17 @@ const breadcrumbSchema = {
                   <p class="mt-3 font-display text-3xl font-semibold text-ink">
                     ${beat.price} <span class="text-sm text-muted">USD</span>
                   </p>
-                  <a
-                    href="#"
-                    aria-disabled="true"
-                    class="mt-5 inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg opacity-60 sm:w-auto"
-                  >
-                    <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Comprar y descargar
-                  </a>
-                  <p class="mt-3 text-xs leading-5 text-muted">
-                    El checkout se habilita en la fase de pagos.
-                  </p>
+                  {checkoutAvailable ? (
+                    <form method="post" action="/api/checkout" class="mt-5">
+                      <input type="hidden" name="beat" value={beat.slug} />
+                      <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg sm:w-auto">
+                        <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Pagar en Gumroad
+                      </button>
+                      <p class="mt-3 text-xs leading-5 text-muted">Recibirás las instrucciones de descarga por correo después del pago.</p>
+                    </form>
+                  ) : (
+                    <p class="mt-3 text-xs leading-5 text-muted">La compra en línea aún no está disponible para este beat.</p>
+                  )}
                 </>
               ) : (
                 <>

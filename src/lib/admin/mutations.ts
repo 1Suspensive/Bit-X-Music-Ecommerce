@@ -1,7 +1,10 @@
-import { eq, ne, and } from "drizzle-orm";
+import { eq, ne, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { beats as beatsTable, genres as genresTable } from "../db/schema";
 import type { BeatInput, GenreInput } from "./validation";
+import { purchaseEnabled } from "../payments/config";
+import { gumroad, validateProduct } from "../payments/gumroad";
+import { hasCatalogPaymentColumns } from "../db/payment-columns";
 import {
   getUpload,
   saveCover,
@@ -96,8 +99,12 @@ export async function updateBeat(
   input: BeatInput,
   form: FormData,
 ): Promise<void> {
+  const ready = await hasCatalogPaymentColumns();
   const existing = await db
-    .select({ id: beatsTable.id, status: beatsTable.status })
+    .select({
+      id: beatsTable.id, status: beatsTable.status,
+      product: ready ? beatsTable.gumroadProductId : sql<null>`null`, price: beatsTable.priceUsdCents,
+    })
     .from(beatsTable)
     .where(eq(beatsTable.id, id))
     .limit(1);
@@ -108,11 +115,14 @@ export async function updateBeat(
       "Un beat vendido no se puede editar desde el panel.",
     );
   }
+  if (existing[0].product && input.price !== existing[0].price) {
+    throw new AdminDataError("Un beat asociado a Gumroad debe conservar su precio validado.");
+  }
 
   await ensureSlugAvailable(input.slug, id);
   const uploads = await persistUploads(input.slug, form);
 
-  await db
+  const [updated] = await db
     .update(beatsTable)
     .set({
       slug: input.slug,
@@ -134,19 +144,25 @@ export async function updateBeat(
         ? { privatePackagePath: uploads.privatePackagePath }
         : {}),
     })
-    .where(eq(beatsTable.id, id));
+    .where(and(eq(beatsTable.id, id), ready ? isNull(beatsTable.soldOrderId) : undefined, ne(beatsTable.status, "sold")));
+  if (!updated.affectedRows) throw new AdminDataError("El beat cambió de estado mientras lo editabas.");
 }
 
 export async function changeBeatStatus(
   id: number,
   status: "draft" | "available" | "sold" | "archived",
 ): Promise<void> {
+  const ready = await hasCatalogPaymentColumns();
   const rows = await db
     .select({
       id: beatsTable.id,
       status: beatsTable.status,
       coverPath: beatsTable.coverPath,
       previewPath: beatsTable.previewPath,
+      packagePath: beatsTable.privatePackagePath,
+      productId: ready ? beatsTable.gumroadProductId : sql<null>`null`,
+      checkoutUrl: ready ? beatsTable.gumroadCheckoutUrl : sql<null>`null`,
+      soldOrderId: ready ? beatsTable.soldOrderId : sql<null>`null`,
     })
     .from(beatsTable)
     .where(eq(beatsTable.id, id))
@@ -155,7 +171,7 @@ export async function changeBeatStatus(
   if (rows.length === 0) throw new AdminDataError("El beat no existe.");
   const current = rows[0];
 
-  if (current.status === "sold" && status !== "sold") {
+  if ((current.status === "sold" || current.soldOrderId !== null) && status !== "sold" && status !== "archived") {
     throw new AdminDataError(
       "Un beat vendido no puede volver al catálogo desde el panel.",
     );
@@ -172,21 +188,40 @@ export async function changeBeatStatus(
         "Sube un preview MP3 antes de publicar el beat.",
       );
     }
+    if (current.productId && purchaseEnabled()) {
+      if (!current.packagePath || !current.checkoutUrl) {
+        throw new AdminDataError("El beat necesita un ZIP privado y un enlace de Gumroad.");
+      }
+      try {
+        await validateProduct(current.productId, current.checkoutUrl, true);
+      } catch {
+        throw new AdminDataError("Verifica que el producto de Gumroad esté publicado con USD 60 y una sola unidad.");
+      }
+    }
+  } else if (current.productId && ["archived", "draft", "sold"].includes(status)) {
+    try {
+      await gumroad.disableProduct(current.productId);
+    } catch {
+      throw new AdminDataError("Gumroad no confirmó que su oferta esté retirada.");
+    }
   }
 
   const now = new Date();
-  await db
+  const [updated] = await db
     .update(beatsTable)
     .set({
       status,
       publishedAt: status === "available" ? now : undefined,
     })
-    .where(eq(beatsTable.id, id));
+    .where(and(eq(beatsTable.id, id), eq(beatsTable.status, current.status),
+      ready && (status === "available" || status === "draft") ? isNull(beatsTable.soldOrderId) : undefined));
+  if (!updated.affectedRows) throw new AdminDataError("El beat cambió de estado mientras lo editabas.");
 }
 
 export async function deleteBeat(id: number): Promise<void> {
+  const ready = await hasCatalogPaymentColumns();
   const rows = await db
-    .select({ status: beatsTable.status })
+    .select({ status: beatsTable.status, product: ready ? beatsTable.gumroadProductId : sql<null>`null` })
     .from(beatsTable)
     .where(eq(beatsTable.id, id))
     .limit(1);
@@ -196,7 +231,9 @@ export async function deleteBeat(id: number): Promise<void> {
       "Solo puedes eliminar beats en borrador. Archiva los publicados.",
     );
   }
-  await db.delete(beatsTable).where(eq(beatsTable.id, id));
+  if (rows[0].product) throw new AdminDataError("Archiva los beats asociados a Gumroad.");
+  await db.delete(beatsTable).where(and(eq(beatsTable.id, id), eq(beatsTable.status, "draft"),
+    ready ? and(isNull(beatsTable.gumroadProductId), isNull(beatsTable.soldOrderId)) : undefined));
 }
 
 export async function createGenre(input: GenreInput): Promise<number> {

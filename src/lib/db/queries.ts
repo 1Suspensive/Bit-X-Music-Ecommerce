@@ -7,6 +7,7 @@ import {
 import { beats as fallbackBeats } from "../../data/beats";
 import type { Beat, BeatStatus, Genre } from "../../data/beats";
 import type { BeatStatusFilter } from "../admin/validation";
+import { hasCatalogPaymentColumns } from "./payment-columns";
 
 function normalizeGenre(value: string): string {
   return value
@@ -35,6 +36,9 @@ type BeatRow = {
   description: string | null;
   accentColor: string | null;
   samplesCleared: boolean;
+  gumroadProductId: string | null;
+  gumroadCheckoutUrl: string | null;
+  soldOrderId: number | null;
 };
 
 function mapRow(row: BeatRow): Beat {
@@ -59,6 +63,8 @@ function mapRow(row: BeatRow): Beat {
     durationSeconds: 0,
     accentColor: row.accentColor ?? "#8B5CF6",
     samplesCleared: row.samplesCleared,
+    checkoutConfigured: Boolean(row.gumroadProductId && row.gumroadCheckoutUrl &&
+      row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000),
   };
 }
 
@@ -84,10 +90,20 @@ const beatSelection = {
   samplesCleared: beatsTable.samplesCleared,
 };
 
+async function beatSelectionForDatabase() {
+  const ready = await hasCatalogPaymentColumns();
+  return {
+    ...beatSelection,
+    gumroadProductId: ready ? beatsTable.gumroadProductId : sql<null>`null`,
+    gumroadCheckoutUrl: ready ? beatsTable.gumroadCheckoutUrl : sql<null>`null`,
+    soldOrderId: ready ? beatsTable.soldOrderId : sql<null>`null`,
+  };
+}
+
 export async function getAllBeats(): Promise<Beat[]> {
   try {
     const rows = await db
-      .select(beatSelection)
+      .select(await beatSelectionForDatabase())
       .from(beatsTable)
       .innerJoin(genresTable, eq(beatsTable.genreId, genresTable.id))
       .orderBy(asc(beatsTable.id));
@@ -106,7 +122,7 @@ export async function getAllBeats(): Promise<Beat[]> {
 export async function getCatalogBeats(): Promise<Beat[]> {
   try {
     const rows = await db
-      .select(beatSelection)
+      .select(await beatSelectionForDatabase())
       .from(beatsTable)
       .innerJoin(genresTable, eq(beatsTable.genreId, genresTable.id))
       .where(inArray(beatsTable.status, ["available", "sold"]))
@@ -132,7 +148,7 @@ export async function getCatalogBeats(): Promise<Beat[]> {
 export async function getSoldBeats(): Promise<Beat[]> {
   try {
     const rows = await db
-      .select(beatSelection)
+      .select(await beatSelectionForDatabase())
       .from(beatsTable)
       .innerJoin(genresTable, eq(beatsTable.genreId, genresTable.id))
       .where(eq(beatsTable.status, "sold"))
@@ -149,7 +165,7 @@ export async function getBeatBySlug(
 ): Promise<Beat | null> {
   try {
     const rows = await db
-      .select(beatSelection)
+      .select(await beatSelectionForDatabase())
       .from(beatsTable)
       .innerJoin(genresTable, eq(beatsTable.genreId, genresTable.id))
       .where(
@@ -206,7 +222,7 @@ export async function getGenreBySlug(slug: string): Promise<Genre | null> {
 export async function getBeatById(id: number): Promise<Beat | null> {
   try {
     const rows = await db
-      .select(beatSelection)
+      .select(await beatSelectionForDatabase())
       .from(beatsTable)
       .innerJoin(genresTable, eq(beatsTable.genreId, genresTable.id))
       .where(eq(beatsTable.id, id))

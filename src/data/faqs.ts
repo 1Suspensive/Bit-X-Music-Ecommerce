@@ -37,12 +37,12 @@ export const faqs: FaqItem[] = [
   {
     question: "¿Cómo descargo los archivos y por cuánto tiempo?",
     answer:
-      "Después de la confirmación del pago recibirás un enlace privado de descarga. El plazo de acceso y el número máximo de descargas aparecerán en el correo de confirmación y en la página de tu pedido.",
+      "Cuando confirmemos tu pago, recibirás por correo las instrucciones para descargar el ZIP y la licencia. Para volver a acceder, entra a Recuperar pedido y usa el mismo correo con el que pagaste en Gumroad.",
   },
   {
     question: "¿Qué medios de pago aceptan?",
     answer:
-      "Podrás pagar con tarjeta débito o crédito mediante la pasarela segura habilitada en el checkout. Los medios disponibles y la moneda final se mostrarán claramente antes de confirmar.",
+      "El pago se hace en Gumroad. Allí verás los medios disponibles, la moneda y el total antes de confirmar.",
   },
   {
     question: "¿Puedo pedir un beat personalizado o una mezcla/master?",

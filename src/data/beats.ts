@@ -26,6 +26,7 @@ export interface Beat {
   durationSeconds: number;
   accentColor: string;
   samplesCleared: boolean;
+  checkoutConfigured?: boolean;
 }
 
 export interface Genre {

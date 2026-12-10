@@ -7,6 +7,7 @@ import {
   mysqlEnum,
   mysqlTable,
   text,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -55,6 +56,10 @@ export const beats = mysqlTable(
     createdAt: datetime("created_at", { mode: "date" }).notNull(),
     publishedAt: datetime("published_at", { mode: "date" }),
     soldAt: datetime("sold_at", { mode: "date" }),
+    gumroadProductId: varchar("gumroad_product_id", { length: 128 }).unique(),
+    gumroadCheckoutUrl: varchar("gumroad_checkout_url", { length: 255 }),
+    soldOrderId: int("sold_order_id").unique(),
+    salesReconciledAt: datetime("sales_reconciled_at", { mode: "date" }),
   },
   (table) => ({
     beatsStatusGenreIdx: index("beats_status_genre_idx").on(
@@ -82,6 +87,8 @@ export const orders = mysqlTable("orders", {
     "failed",
     "expired",
     "refunded",
+    "disputed",
+    "review",
   ])
     .notNull()
     .default("pending"),
@@ -89,7 +96,15 @@ export const orders = mysqlTable("orders", {
   createdAt: datetime("created_at", { mode: "date" }).notNull(),
   paidAt: datetime("paid_at", { mode: "date" }),
   ipHash: varchar("ip_hash", { length: 64 }),
-});
+  packagePath: varchar("package_path", { length: 255 }),
+  licenseTerms: text("license_terms"),
+  paymentCheckedAt: datetime("payment_checked_at", { mode: "date" }),
+  reviewReason: varchar("review_reason", { length: 64 }),
+}, (table) => ({
+  providerSale: uniqueIndex("orders_provider_sale_uq").on(table.provider, table.providerReference),
+  buyerStatus: index("orders_buyer_status_idx").on(table.buyerEmail, table.status),
+  paymentCheck: index("orders_payment_check_idx").on(table.provider, table.paymentCheckedAt),
+}));
 
 export const downloadGrants = mysqlTable("download_grants", {
   id: int("id").autoincrement().primaryKey(),
@@ -100,6 +115,7 @@ export const downloadGrants = mysqlTable("download_grants", {
   expiresAt: datetime("expires_at", { mode: "date" }).notNull(),
   maxDownloads: int("max_downloads").notNull().default(10),
   downloadsCount: int("downloads_count").notNull().default(0),
+  revokedAt: datetime("revoked_at", { mode: "date" }),
   createdAt: datetime("created_at", { mode: "date" }).notNull(),
 });
 
@@ -119,8 +135,42 @@ export const paymentEvents = mysqlTable("payment_events", {
   provider: varchar("provider", { length: 32 }).notNull(),
   eventId: varchar("event_id", { length: 128 }).notNull().unique(),
   payloadJson: json("payload_json"),
-  processedAt: datetime("processed_at", { mode: "date" }).notNull(),
-});
+  processedAt: datetime("processed_at", { mode: "date" }),
+  receivedAt: datetime("received_at", { mode: "date" }),
+  attempts: int("attempts").notNull().default(0),
+  nextAttemptAt: datetime("next_attempt_at", { mode: "date" }),
+}, (table) => ({
+  ready: index("payment_events_ready_idx").on(table.processedAt, table.nextAttemptAt),
+}));
+
+export const orderJobs = mysqlTable("order_jobs", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("order_id").notNull().references(() => orders.id),
+  kind: mysqlEnum("kind", ["disable", "license", "email"]).notNull(),
+  attempts: int("attempts").notNull().default(0),
+  nextAttemptAt: datetime("next_attempt_at", { mode: "date" }).notNull(),
+  completedAt: datetime("completed_at", { mode: "date" }),
+}, (table) => ({
+  orderKind: uniqueIndex("order_jobs_order_kind_uq").on(table.orderId, table.kind),
+  ready: index("order_jobs_ready_idx").on(table.completedAt, table.nextAttemptAt),
+}));
+
+export const buyerTokens = mysqlTable("buyer_tokens", {
+  tokenHash: varchar("token_hash", { length: 64 }).primaryKey(),
+  email: varchar("email", { length: 160 }).notNull(),
+  kind: mysqlEnum("kind", ["link", "session"]).notNull(),
+  expiresAt: datetime("expires_at", { mode: "date" }).notNull(),
+}, (table) => ({
+  expiry: index("buyer_tokens_expiry_idx").on(table.expiresAt),
+}));
+
+export const requestLimits = mysqlTable("request_limits", {
+  key: varchar("limit_key", { length: 64 }).primaryKey(),
+  count: int("count").notNull(),
+  expiresAt: datetime("expires_at", { mode: "date" }).notNull(),
+}, (table) => ({
+  expiry: index("request_limits_expiry_idx").on(table.expiresAt),
+}));
 
 export const faqs = mysqlTable("faqs", {
   id: int("id").autoincrement().primaryKey(),

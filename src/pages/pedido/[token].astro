@@ -1,0 +1,122 @@
+---
+export const prerender = false;
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+import {
+  buyerEmail,
+  buyerNameInput,
+  buyerOrder,
+  issueGrant,
+  privateHeaders,
+  sameOrigin,
+  setBuyerName,
+  withinLimit,
+} from "../../lib/payments/access";
+
+for (const [key, value] of Object.entries(privateHeaders))
+  Astro.response.headers.set(key, value);
+const email = await buyerEmail(Astro.cookies);
+if (!email) return Astro.redirect("/recuperar-pedido", 303);
+const publicToken = Astro.params.token ?? "";
+const data = await buyerOrder(email, publicToken);
+if (!data) Astro.response.status = 404;
+let message = "";
+if (data && Astro.request.method === "POST") {
+  if (!sameOrigin(Astro.request, Astro.url))
+    return new Response(null, { status: 403 });
+  const form = await Astro.request.formData();
+  if (!(await withinLimit("order", email, 30, 300))) {
+    message = "Intenta de nuevo en unos minutos.";
+  } else if (form.get("action") === "name") {
+    const name = buyerNameInput.safeParse(form.get("name"));
+    if (name.success) {
+      await setBuyerName(data.order.id, email, name.data);
+      return Astro.redirect(Astro.url.pathname, 303);
+    }
+    message = "Escribe el nombre que debe aparecer en la licencia.";
+  } else {
+    const file = form.get("file");
+    if (file === "paquete.zip" || file === "licencia.pdf") {
+      const grant = await issueGrant(data.order.id, email);
+      if (grant) return Astro.redirect(`/api/download/${grant}/${file}`, 303);
+    }
+    message = "En este momento no podemos habilitar la descarga.";
+  }
+}
+---
+
+<BaseLayout title="Tu pedido" description="Descargas privadas de BITX MUSIC.">
+  <PageHero
+    eyebrow="Compras"
+    title={data?.title ?? "Pedido no disponible"}
+    description={data
+      ? "Descargas de tu compra verificada."
+      : "Consulta los pedidos asociados a tu correo."}
+  />
+  <div class="mx-auto max-w-2xl space-y-6 px-5 py-12">
+    {
+      message && (
+        <p role="status" class="text-sm text-ink">
+          {message}
+        </p>
+      )
+    }
+    {
+      data &&
+        (!data.order.buyerName ? (
+          <form
+            method="post"
+            class="space-y-4 rounded-xl border border-line bg-surface p-6"
+          >
+            <input type="hidden" name="action" value="name" />
+            <label
+              for="license-name"
+              class="block text-sm font-medium text-ink"
+            >
+              Nombre completo para la licencia
+            </label>
+            <input
+              id="license-name"
+              name="name"
+              autocomplete="name"
+              required
+              minlength="2"
+              maxlength="160"
+              class="min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink"
+            />
+            <button class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg">
+              Guardar nombre
+            </button>
+          </form>
+        ) : data.order.packagePath && data.order.licensePdfPath ? (
+          <form method="post" class="flex flex-wrap gap-3">
+            <button
+              name="file"
+              value="paquete.zip"
+              class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg"
+            >
+              Descargar ZIP
+            </button>
+            <button
+              name="file"
+              value="licencia.pdf"
+              class="min-h-12 rounded-md border border-line px-5 font-medium text-ink"
+            >
+              Descargar licencia PDF
+            </button>
+          </form>
+        ) : (
+          <p role="status" class="text-muted">
+            Estamos preparando tus archivos. Vuelve a abrir el pedido en unos
+            minutos.
+          </p>
+        ))
+    }
+    <p>
+      <a
+        class="text-sm text-ink underline underline-offset-4"
+        href="/recuperar-pedido">Volver a mis pedidos</a>
+    </p>
+  </div>
+</BaseLayout>

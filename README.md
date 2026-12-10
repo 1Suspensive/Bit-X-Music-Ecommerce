@@ -113,6 +113,40 @@ El último comando arranca la compilación con las variables de `.env` y aplica 
    | `PRIVATE_STORAGE_DIR` | Ruta absoluta persistente, por ejemplo `/home/USUARIO/domains/DOMINIO/bitx-storage/private`. |
 
    Crea los dos directorios de almacenamiento fuera de `hbuilds/` y `public_html` con el Administrador de archivos o SSH. Si migras beats locales con archivos cargados desde el panel, copia el contenido de `storage/public` y `storage/private` a sus rutas respectivas junto con la base de datos. Hostinger reemplaza los directorios que gestiona al redesplegar. [Estructura de archivos del despliegue](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
-5. Pulsa **Deploy**. Comprueba HTTPS, `/beats`, `/sitemap.xml` y `/admin`. En el panel, crea un borrador y guarda una portada y un audio marcado de prueba. Después de un redespliegue, confirma que se conservan el borrador y sus archivos. Gumroad y la entrega al comprador están pendientes, de modo que esta comprobación cubre la web y el catálogo.
+5. Pulsa **Deploy**. Comprueba HTTPS, `/beats`, `/sitemap.xml` y `/admin`. En el panel, crea un borrador y guarda una portada y un audio marcado de prueba. Después de un redespliegue, confirma que se conservan el borrador y sus archivos. Valida el circuito de pagos en un entorno separado antes de habilitarlo.
 
 Antes de habilitar la escucha pública con tráfico real, confirma con Hostinger si la restricción contractual sobre streaming de audio comercial se aplica a los MP3 completos que sirven los reproductores del catálogo. [Acuerdo de hosting, sección 5](https://www.hostinger.com/co/legal/acuerdo-hosting)
+
+## Gumroad, entrega y recuperación
+
+### Base de datos y configuración
+
+1. En una base vacía, usa `npm run db:migrate` con `DATABASE_URL` del entorno. Si la base ya tiene las migraciones 0000 y 0001 aplicadas mediante phpMyAdmin y carece del historial de Drizzle, respáldala y aplica únicamente [0002_gumroad_payments.sql](drizzle/0002_gumroad_payments.sql) desde el mismo panel. Antes de migrar una base con pedidos existentes, comprueba que cada combinación de proveedor y referencia es única.
+2. Define `SITE_URL` con el origen HTTPS y `PRIVATE_STORAGE_DIR` con almacenamiento persistente fuera de la carpeta pública. Guarda allí el texto definitivo de la licencia revisada y apunta `LICENSE_TERMS_PATH` a ese archivo UTF-8. Usa una plantilla marcada como prueba en desarrollo y guarda copias de seguridad de MySQL, los ZIP y los PDF.
+3. Guarda el token de la aplicación en `GUMROAD_ACCESS_TOKEN` como variable privada. Obtén el ID del vendedor con `npm run payments -- account` y ponlo en `GUMROAD_SELLER_ID`. Para hallar un producto por enlace, consulta `GET /v2/products` con el token del servidor y compara `short_url` con la URL de **Share → Copy URL**. [API de Gumroad](https://gumroad.com/api)
+4. Genera un secreto distinto por entorno con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` e introdúcelo como `GUMROAD_WEBHOOK_PATH_SECRET`. Configura `MAIL_PROVIDER=resend`, `MAIL_FROM` con un remitente del dominio verificado y `RESEND_API_KEY`. Para usar SMTP de Hostinger, configura `MAIL_PROVIDER=smtp` y las variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS`.
+5. Mantén `PAYMENTS_ENABLED=false` durante la preparación. Excluye los enlaces de recuperación y descarga, el endpoint de avisos y su clave de registros públicos, analítica y caché compartida. Los avisos con la marca `test` se registran como prueba y no generan pedidos.
+
+### Validación aislada
+
+1. Prepara un sitio HTTPS de pruebas con otra base, otro almacenamiento y un remitente de prueba. El beat interno local se llama `bitx-beat-prueba-gumroad`. Su contraparte es [fimiyn](https://bitxmusic.gumroad.com/l/fimiyn), ID `JMG6udoCOXmWXx8ZjYhrTw==`. Usa exclusivamente archivos sintéticos para este producto.
+2. Carga el ZIP privado en la ficha de prueba. Para preparar el fixture local desde cero, usa una base local dedicada `bitx_phase4_test`, define `BITX_PAYMENT_FIXTURE=true` y ejecuta `npm run payments:fixture`.
+3. Ejecuta `npm run payments -- bind SLUG PRODUCT_ID URL`. El comando contrasta el vendedor, el enlace, el precio, el inventario y el ZIP antes de guardar la asociación. En Gumroad, verifica el límite total de una unidad, la ausencia de regalos y descuentos y la exclusión de Discover. Añade en **Content** el enlace a `https://DOMINIO-DE-PRUEBAS/recuperar-pedido`.
+4. Con los avisos accesibles por HTTPS, ejecuta `npm run payments -- subscribe`. Programa `npm run payments -- work` una vez por minuto con las mismas variables privadas y el mismo almacenamiento del servidor. El worker serializa las ejecuciones por base y se encarga de conciliación, despublicación, PDF y correo. Si tu plan de hosting ejecuta el cron en un proceso separado, asegúrate de que ese proceso tenga acceso al mismo MySQL y almacenamiento privado.
+5. Activa `PAYMENTS_ENABLED=true` solo en pruebas. Si Gumroad exige publicar el borrador para abrir el checkout, publícalo durante esa verificación. Usa la sesión de vendedor y el aviso de compra de prueba de Gumroad. Al terminar, despublica el producto. Comprueba el enlace de recuperación y la recepción de eventos en el entorno objetivo. La compra oficial de prueba puede no aparecer como una venta verificable por API. Los escenarios de pedidos, revocación y disputa se ejercitan además con datos ficticios. [Compra de prueba](https://gumroad.com/help/article/62-testing-a-purchase)
+
+Para las pruebas automatizadas, apunta `BITX_TEST_MYSQL_URL` a una base local descartable llamada `bitx_phase4_spec` y ejecuta `npm test`. La suite aplica las migraciones y simula Gumroad y Resend. Prueba la verificación del producto y la venta, el checkout, la repetición de avisos, la recuperación, las descargas y la revocación.
+
+### Ensayo controlado en bitxmusic.com
+
+- Configura `PAYMENTS_TEST_ONLY=true` en hPanel para limitar el checkout a `bitx-beat-prueba-gumroad`. Conserva las variables de entorno existentes. Para Gumroad usa un token nuevo. El modo de prueba genera un PDF que identifica el audio como sintético.
+- Tras desplegar `main` y respaldar la base MySQL, ejecuta `npm run payments -- prepare-official-test` desde la aplicación desplegada con su configuración privada. Este comando aplica la migración 0002 sobre el esquema existente, crea la ficha con el ZIP sintético, comprueba la configuración de `fimiyn` y registra los webhooks. El catálogo puede seguir usando su esquema anterior mientras se aplica la migración.
+- Ejecuta el worker con el entorno de la aplicación, verifica la entrega y activa `PAYMENTS_ENABLED=true` cuando el producto esté listo para la compra oficial de prueba. En Hostinger el cron puede arrancar Node con `--env-file` usando el archivo privado de `hbuilds/config`. [Cron en Hostinger](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/)
+
+### Activación y operación
+
+Tras verificar el checkout y la entrega desde HTTPS y la recepción real de correo, repite la configuración con la base, las credenciales, la licencia aprobada y los productos propios de producción. Para cada beat, usa `npm run payments -- bind SLUG PRODUCT_ID URL` antes de publicar su ficha. Confirma con Gumroad que el método de pruebas cubre el inventario concurrente y el acceso directo al producto antes de habilitar ventas exclusivas al público.
+
+- `npm run payments -- orders` muestra pagos y casos en revisión. `npm run payments -- resend ID` envía acceso al correo del pedido vigente.
+- Para retirar la oferta, usa el panel o `npm run payments -- archive SLUG`. Antes de tramitar un reembolso manual, confirma que el producto esté despublicado en Gumroad. Tras el reembolso, verifica que el pedido figure como `refunded` y el acceso se haya revocado. Un pedido vendido conserva su ZIP y PDF en almacenamiento privado.
+- Si hay que detener las nuevas compras, pon `PAYMENTS_ENABLED=false` y despublica en Gumroad las ofertas que deban quedar cerradas. Mantén el worker para conciliar los pagos ya realizados y completar su entrega.

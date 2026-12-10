@@ -1,0 +1,431 @@
+import type { APIContext, AstroCookies } from "astro";
+import { and, eq } from "drizzle-orm";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { migrate } from "drizzle-orm/mysql2/migrator";
+import mysql from "mysql2/promise";
+import { zipSync, strToU8 } from "fflate";
+import {
+  beats,
+  buyerTokens,
+  downloadGrants,
+  genres,
+  orderJobs,
+  orders,
+  paymentEvents,
+} from "../src/lib/db/schema";
+import { hash, token } from "../src/lib/payments/config";
+
+const database = process.env.BITX_TEST_MYSQL_URL;
+const suffix = token().slice(0, 12).toLowerCase().replace(/[_-]/g, "a");
+const seller = "test-seller";
+const product = "test-product-" + suffix;
+const productUrl = "https://bitxmusic.gumroad.com/l/test-" + suffix;
+const origin = "https://staging.example.com";
+const webhookKey = token();
+const id = "sale-" + suffix;
+const sale = {
+  id,
+  seller_id: seller,
+  product_id: product,
+  price: 6000,
+  currency: "usd",
+  quantity: 1,
+  email: "buyer@example.test",
+  order_id: 412,
+  full_name: "Mónica Muñoz",
+  created_at: new Date().toISOString(),
+  refunded: false,
+  disputed: false,
+  dispute_won: false,
+  chargedback: false,
+};
+
+describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
+  let directory: string;
+  let admin: Awaited<ReturnType<typeof mysql.createConnection>>;
+  let testSchema: string | undefined;
+  let client: typeof import("../src/lib/db/client");
+  let beatId: number;
+  let published = true;
+  const receiptMessages: string[] = [];
+  const money = new Map([[id, sale]]);
+  const listed = new Set([id]);
+
+  beforeAll(async () => {
+    const dbUrl = new URL(database!);
+    if (
+      !["127.0.0.1", "localhost"].includes(dbUrl.hostname) ||
+      dbUrl.pathname !== "/bitx_phase4_spec"
+    ) {
+      throw new Error("Usa una base local dedicada llamada bitx_phase4_spec.");
+    }
+    const schema = "bitx_phase4_spec_" + suffix;
+    admin = await mysql.createConnection(database!);
+    await admin.query("CREATE DATABASE ?? CHARACTER SET utf8mb4", [schema]);
+    testSchema = schema;
+    dbUrl.pathname = "/" + schema;
+    directory = await mkdtemp(join(tmpdir(), "bitx-phase4-"));
+    vi.stubEnv("DATABASE_URL", dbUrl.toString());
+    vi.stubEnv("PRIVATE_STORAGE_DIR", directory);
+    vi.stubEnv("LICENSE_TERMS_PATH", join(directory, "terms.txt"));
+    vi.stubEnv("SITE_URL", origin);
+    vi.stubEnv("GUMROAD_SELLER_ID", seller);
+    vi.stubEnv("GUMROAD_ACCESS_TOKEN", "local-fixture-only");
+    vi.stubEnv("GUMROAD_WEBHOOK_PATH_SECRET", webhookKey);
+    vi.stubEnv("MAIL_PROVIDER", "resend");
+    vi.stubEnv("MAIL_FROM", "compras@example.test");
+    vi.stubEnv("RESEND_API_KEY", "local-fixture-only");
+    vi.stubEnv("SESSION_SECRET", "local-test-secret-for-downloads-only");
+    vi.stubEnv("PAYMENTS_ENABLED", "true");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (endpoint: URL | string, init?: RequestInit) => {
+        const url = new URL(endpoint);
+        if (url.hostname === "api.resend.com") {
+          receiptMessages.push(JSON.parse(String(init?.body)).text);
+          return Response.json({ id: "fake-message-id" });
+        }
+        if (url.hostname !== "api.gumroad.com")
+          throw new Error("Destino externo inesperado.");
+        const route = url.pathname.slice(4);
+        if (route === "sales")
+          return Response.json({
+            success: true,
+            sales: [...listed]
+              .filter(
+                (key) =>
+                  !url.searchParams.has("order_id") ||
+                  money.get(key)?.order_id ===
+                    Number(url.searchParams.get("order_id")),
+              )
+              .map((id) => ({ id, product_id: product })),
+          });
+        if (route.startsWith("sales/")) {
+          const found = money.get(decodeURIComponent(route.slice(6)));
+          return Response.json(
+            found ? { success: true, sale: found } : { success: false },
+          );
+        }
+        if (
+          route === "products/" + product + "/disable" &&
+          init?.method === "PUT"
+        ) {
+          published = false;
+          return Response.json({ success: true });
+        }
+        if (route === "products/" + product)
+          return Response.json({
+            success: true,
+            product: {
+              id: product,
+              short_url: productUrl,
+              price: 6000,
+              currency: "usd",
+              max_purchase_count: 1,
+              customizable_price: false,
+              sales_count: 0,
+              published,
+            },
+          });
+        throw new Error("Ruta de fixture inesperada.");
+      }),
+    );
+    client = await import("../src/lib/db/client");
+    await migrate(client.db, { migrationsFolder: "drizzle" });
+    await writeFile(
+      join(directory, "terms.txt"),
+      "Licencia de prueba local. Este documento corresponde exclusivamente a datos ficticios.",
+    );
+    await writeFile(
+      join(directory, "source.zip"),
+      zipSync({ "beat.wav": strToU8("test-audio") }),
+    );
+    await client.db
+      .insert(genres)
+      .values({ slug: "fixture-" + suffix, name: "Fixture" });
+    const [genre] = await client.db
+      .select()
+      .from(genres)
+      .where(eq(genres.slug, "fixture-" + suffix));
+    const [insert] = await client.db.insert(beats).values({
+      slug: "fixture-" + suffix,
+      title: "Beat de prueba",
+      genreId: genre.id,
+      bpm: 120,
+      musicalKey: "A menor",
+      status: "available",
+      priceUsdCents: 6000,
+      privatePackagePath: "source.zip",
+      gumroadProductId: product,
+      gumroadCheckoutUrl: productUrl,
+      createdAt: new Date(),
+      samplesCleared: true,
+    });
+    beatId = insert.insertId;
+  }, 30_000);
+
+  afterAll(async () => {
+    await client?.pool.end();
+    if (testSchema) await admin.query("DROP DATABASE ??", [testSchema]);
+    await admin?.end();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    if (directory) await rm(directory, { recursive: true, force: true });
+  });
+
+  it("redirects, processes notices idempotently, and revokes verified downloads", async () => {
+    const { POST: checkout } = await import("../src/pages/api/checkout");
+    const { POST: webhook } =
+      await import("../src/pages/api/webhooks/payments/[key]/[event]");
+    const { GET: download } =
+      await import("../src/pages/api/download/[token]/[file]");
+    const { applyVerifiedSale } = await import("../src/lib/payments/orders");
+    const { runPaymentWorker } = await import("../src/lib/payments/worker");
+    const {
+      buyerEmail,
+      buyerOrder,
+      consumeRecovery,
+      issueGrant,
+      requestRecovery,
+    } = await import("../src/lib/payments/access");
+    const { db } = client;
+    const checkoutTarget = new URL("/api/checkout", origin);
+    const response = await checkout({
+      request: new Request(checkoutTarget, {
+        method: "POST",
+        body: new URLSearchParams({ beat: "fixture-" + suffix }),
+      }),
+      url: checkoutTarget,
+      clientAddress: "127.0.0.8",
+    } as APIContext);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(productUrl + "?wanted=true");
+
+    function ping(
+      event: string,
+      reference: string,
+      key = webhookKey,
+      test = false,
+    ) {
+      return webhook({
+        request: new Request(origin + "/api/webhooks", {
+          method: "POST",
+          body: new URLSearchParams({
+            sale_id: reference,
+            ...(test ? { test: "true" } : {}),
+          }),
+        }),
+        params: { event, key },
+      } as unknown as APIContext);
+    }
+
+    expect((await ping("sale", id, "wrong-key")).status).toBe(404);
+    expect(
+      (await ping("sale", "synthetic-" + suffix, webhookKey, true)).status,
+    ).toBe(204);
+    expect((await ping("sale", id)).status).toBe(204);
+    expect((await ping("sale", id)).status).toBe(204);
+    expect(
+      await db.select().from(orders).where(eq(orders.beatId, beatId)),
+    ).toHaveLength(0);
+    await runPaymentWorker();
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.beatId, beatId));
+    expect(order).toMatchObject({ status: "paid", packagePath: "source.zip" });
+    expect(order.licensePdfPath).toMatch(/\.pdf$/);
+    expect(published).toBe(false);
+    expect(
+      await db.select().from(orderJobs).where(eq(orderJobs.orderId, order.id)),
+    ).toHaveLength(3);
+    expect(receiptMessages).toHaveLength(1);
+
+    const duplicate = { ...sale, id: "duplicate-" + suffix, order_id: 419 };
+    money.set(duplicate.id, duplicate);
+    listed.add(duplicate.id);
+    await Promise.all([
+      applyVerifiedSale({ ...sale, currency: "USD" }),
+      applyVerifiedSale({ ...duplicate, currency: "USD" }),
+    ]);
+    const rows = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.beatId, beatId));
+    expect(rows.filter((row) => row.status === "paid")).toHaveLength(1);
+    expect(
+      rows.find((row) => row.providerReference === duplicate.id),
+    ).toMatchObject({
+      status: "review",
+      reviewReason: "duplicate_charge",
+      licensePdfPath: null,
+    });
+
+    await requestRecovery(order.buyerEmail);
+    const recoveryUrl = new URL(receiptMessages[1].match(/https:\/\/\S+/)![0]);
+    const recovery = recoveryUrl.searchParams.get("clave")!;
+    let session = "";
+    const cookies = {
+      set(_name: string, value: string) {
+        session = value;
+      },
+      get() {
+        return { value: session };
+      },
+    } as unknown as AstroCookies;
+    const results = await Promise.all([
+      consumeRecovery(recovery, cookies, true),
+      consumeRecovery(recovery, cookies, true),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await buyerEmail(cookies)).toBe(order.buyerEmail);
+    expect(
+      await buyerOrder("another@example.test", order.publicToken),
+    ).toBeUndefined();
+    expect(await buyerOrder(order.buyerEmail, order.publicToken)).toBeDefined();
+
+    const expired = token();
+    await db.insert(buyerTokens).values({
+      kind: "link",
+      tokenHash: hash(expired),
+      email: order.buyerEmail,
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+    expect(await consumeRecovery(expired, cookies, true)).toBe(false);
+    const downloadContext = (token: string, file: string, range?: string) =>
+      ({
+        request: new Request(origin + "/api/download", {
+          headers: range ? { Range: range } : {},
+        }),
+        params: { token, file },
+      }) as unknown as APIContext;
+    const grant = (await issueGrant(order.id, order.buyerEmail))!;
+    expect(await issueGrant(order.id, order.buyerEmail)).toBe(grant);
+    const zip = await download(
+      downloadContext(grant, "paquete.zip", "bytes=0-3"),
+    );
+    expect(zip.status).toBe(206);
+    expect([...new Uint8Array(await zip.arrayBuffer())]).toEqual([
+      0x50, 0x4b, 3, 4,
+    ]);
+    const pdf = await download(downloadContext(grant, "licencia.pdf"));
+    expect(pdf.status).toBe(200);
+    const pdfBytes = Buffer.from(await pdf.arrayBuffer());
+    expect(pdfBytes.subarray(0, 5).toString()).toBe("%PDF-");
+    if (process.env.BITX_TEST_PDF_SAMPLE) {
+      await mkdir(dirname(process.env.BITX_TEST_PDF_SAMPLE), {
+        recursive: true,
+      });
+      await copyFile(
+        join(directory, order.licensePdfPath!),
+        process.env.BITX_TEST_PDF_SAMPLE,
+      );
+    }
+
+    money.set(id, { ...sale, disputed: true, chargedback: true });
+    await ping("dispute", id);
+    await runPaymentWorker();
+    expect((await download(downloadContext(grant, "paquete.zip"))).status).toBe(
+      404,
+    );
+    money.set(id, { ...sale, disputed: true, dispute_won: true });
+    await ping("dispute_won", id);
+    await ping("dispute", id);
+    await runPaymentWorker();
+    const newGrant = (await issueGrant(order.id, order.buyerEmail))!;
+    expect(newGrant).toBeTruthy();
+    expect((await download(downloadContext(grant, "paquete.zip"))).status).toBe(
+      404,
+    );
+
+    money.set(id, { ...sale, refunded: true });
+    await ping("refund", id);
+    await ping("sale", id);
+    await runPaymentWorker();
+    expect(
+      (await download(downloadContext(newGrant, "paquete.zip"))).status,
+    ).toBe(404);
+    expect(await issueGrant(order.id, order.buyerEmail)).toBeUndefined();
+    const [closed] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, order.id));
+    expect(closed).toMatchObject({
+      status: "refunded",
+      licensePdfPath: order.licensePdfPath,
+    });
+    expect(
+      await db
+        .select()
+        .from(downloadGrants)
+        .where(
+          and(
+            eq(downloadGrants.orderId, order.id),
+            eq(downloadGrants.tokenHash, hash(newGrant)),
+          ),
+        ),
+    ).toEqual([expect.objectContaining({ revokedAt: expect.any(Date) })]);
+    const notices = await db.select().from(paymentEvents);
+    expect(
+      notices
+        .filter(
+          (notice) => (notice.payloadJson as { saleId: string }).saleId === id,
+        )
+        .every((notice) => notice.processedAt),
+    ).toBe(true);
+  }, 30_000);
+
+  it("assigns one owner when two verified payments race for an unsold beat", async () => {
+    const { applyVerifiedSale } = await import("../src/lib/payments/orders");
+    const { db } = client;
+    const [fixture] = await db.select().from(beats).where(eq(beats.id, beatId));
+    const secondProduct = product + "-race";
+    const [insert] = await db.insert(beats).values({
+      slug: fixture.slug + "-race",
+      title: "Prueba concurrente",
+      genreId: fixture.genreId,
+      bpm: fixture.bpm,
+      musicalKey: fixture.musicalKey,
+      status: "available",
+      privatePackagePath: "source.zip",
+      gumroadProductId: secondProduct,
+      createdAt: new Date(),
+    });
+    const first = {
+      ...sale,
+      currency: "USD",
+      product_id: secondProduct,
+      id: id + "-buyer1",
+    };
+    const second = {
+      ...first,
+      id: id + "-buyer2",
+      email: "second@example.test",
+    };
+    await Promise.all([applyVerifiedSale(first), applyVerifiedSale(second)]);
+    const rows = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.beatId, insert.insertId));
+    const [updated] = await db
+      .select()
+      .from(beats)
+      .where(eq(beats.id, insert.insertId));
+    expect(rows.map((order) => order.status).sort()).toEqual([
+      "paid",
+      "review",
+    ]);
+    expect(updated.soldOrderId).toBe(
+      rows.find((order) => order.status === "paid")?.id,
+    );
+    const review = rows.find((order) => order.status === "review")!;
+    const jobs = await db
+      .select()
+      .from(orderJobs)
+      .where(eq(orderJobs.orderId, review.id));
+    expect(jobs.map((job) => job.kind)).toEqual(["disable"]);
+  });
+});

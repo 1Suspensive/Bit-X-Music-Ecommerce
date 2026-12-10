@@ -1,0 +1,150 @@
+---
+export const prerender = false;
+
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import {
+  activeBuyerOrders,
+  buyerEmail,
+  consumeRecovery,
+  emailInput,
+  privateHeaders,
+  requestRecovery,
+  sameOrigin,
+  withinLimit,
+} from "../lib/payments/access";
+import { tokenPattern } from "../lib/payments/config";
+
+for (const [key, value] of Object.entries(privateHeaders))
+  Astro.response.headers.set(key, value);
+const key = Astro.url.searchParams.get("clave") ?? "";
+let message = "";
+if (Astro.request.method === "POST") {
+  if (!sameOrigin(Astro.request, Astro.url))
+    return new Response(null, { status: 403 });
+  const data = await Astro.request.formData();
+  if (data.get("action") === "verify") {
+    if (
+      (await withinLimit("verify", Astro.clientAddress, 20, 300)) &&
+      (await consumeRecovery(
+        String(data.get("key") ?? ""),
+        Astro.cookies,
+        Astro.url.protocol === "https:",
+      ))
+    ) {
+      return Astro.redirect("/recuperar-pedido", 303);
+    }
+    message = "El enlace ya se usó o caducó. Solicita uno nuevo.";
+  } else {
+    const parsed = emailInput.safeParse(data.get("email"));
+    if (!parsed.success) {
+      message = "Escribe un correo electrónico válido.";
+    } else {
+      const allowedIp = await withinLimit(
+        "recover-ip",
+        Astro.clientAddress,
+        12,
+        900,
+      );
+      if (
+        allowedIp &&
+        (await withinLimit("recover-email", parsed.data, 3, 900))
+      ) {
+        await requestRecovery(parsed.data).catch(() =>
+          console.error("Error al enviar el acceso de recuperación."),
+        );
+      }
+      message =
+        "Si hay pedidos vigentes para ese correo, recibirás un enlace de acceso.";
+    }
+  }
+}
+const email = await buyerEmail(Astro.cookies);
+const found = email ? await activeBuyerOrders(email) : [];
+const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
+---
+
+<BaseLayout
+  title="Recuperar pedido"
+  description="Accede a tus compras de BITX MUSIC mediante tu correo."
+>
+  <PageHero
+    eyebrow="Compras"
+    title="Recuperar pedido"
+    description="Usa el correo con el que pagaste en Gumroad."
+  />
+  <div class="mx-auto max-w-2xl space-y-6 px-5 py-12">
+    {
+      message && (
+        <p
+          role="status"
+          class="rounded-md border border-line bg-surface p-4 text-sm text-ink"
+        >
+          {message}
+        </p>
+      )
+    }
+    {
+      verify ? (
+        <form
+          method="post"
+          action="/recuperar-pedido"
+          class="space-y-4 rounded-xl border border-line bg-surface p-6"
+        >
+          <p class="text-sm text-muted">
+            Confirma para abrir tus pedidos durante 30 minutos.
+          </p>
+          <input type="hidden" name="action" value="verify" />
+          <input type="hidden" name="key" value={key} />
+          <button class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg">
+            Confirmar acceso
+          </button>
+        </form>
+      ) : email ? (
+        <section aria-label="Pedidos disponibles" class="space-y-4">
+          {found.length ? (
+            <ul class="space-y-3">
+              {found.map(({ order, title }) => (
+                <li>
+                  <a
+                    class="block rounded-md border border-line bg-surface p-4 text-ink underline-offset-4 hover:underline"
+                    href={`/pedido/${order.publicToken}`}
+                  >
+                    {title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="text-muted">No hay pedidos vigentes para esta sesión.</p>
+          )}
+        </section>
+      ) : (
+        <form
+          method="post"
+          action="/recuperar-pedido"
+          class="space-y-4 rounded-xl border border-line bg-surface p-6"
+        >
+          <label
+            for="purchase-email"
+            class="block text-sm font-medium text-ink"
+          >
+            Correo de compra
+          </label>
+          <input
+            id="purchase-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="160"
+            required
+            class="min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink"
+          />
+          <button class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg">
+            Enviar enlace
+          </button>
+        </form>
+      )
+    }
+  </div>
+</BaseLayout>

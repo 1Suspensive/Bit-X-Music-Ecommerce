@@ -13,7 +13,7 @@ export function securityHeaders(development = false) {
     "base-uri 'none'",
     "object-src 'none'",
     "frame-ancestors 'none'",
-    "form-action 'self' mailto:",
+    "form-action 'self' mailto: https://gumroad.com https://*.gumroad.com",
     `script-src 'self' 'sha256-${motionScriptHash}'`,
     "script-src-attr 'none'",
     development ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
