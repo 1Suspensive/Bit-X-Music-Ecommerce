@@ -32,6 +32,8 @@ export default defineConfig({
   }),
   security: {
     allowedDomains: [allowedDomain],
+    // The application middleware checks origin with a single exception for Gumroad.
+    checkOrigin: false,
   },
   server: ({ command }) => ({ headers: securityHeaders(command === "dev") }),
   // The dev toolbar injects an inline script with page-specific metadata.
