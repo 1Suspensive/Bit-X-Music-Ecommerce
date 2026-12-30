@@ -27,6 +27,33 @@ const emailKey = (email: string) =>
     .digest("hex");
 
 type Notice = { saleId: string; event: string; test: boolean };
+
+function deliveryFailure(error: unknown, stage: string) {
+  if (error instanceof GumroadError) return `Gumroad HTTP ${error.status}`;
+  if (error instanceof ZodError)
+    return `Respuesta de Gumroad: ${error.issues.map((issue) => issue.path[0]).join(", ")}`;
+  if (
+    error instanceof Error &&
+    /^(Resend devolvió HTTP \d+\.|Falta la variable (MAIL_FROM|SMTP_HOST|SMTP_USER|SMTP_PASS|RESEND_API_KEY)\.|MAIL_PROVIDER debe ser resend o smtp\.)$/.test(
+      error.message,
+    )
+  )
+    return error.message;
+  if (stage !== "Envío del correo") return stage;
+  const failure = error as {
+    code?: string;
+    responseCode?: number;
+    cause?: { code?: string };
+  };
+  const code = failure.code ?? failure.cause?.code;
+  if (code && /^[A-Z0-9_]{2,35}$/.test(code)) {
+    const status = Number.isInteger(failure.responseCode)
+      ? ` ${failure.responseCode}`
+      : "";
+    return `Correo: ${code}${status}`;
+  }
+  return `Correo pendiente (${readEnv("MAIL_PROVIDER") === "smtp" ? "SMTP" : "Resend"})`;
+}
 const testSales = and(
   eq(paymentEvents.provider, providerName),
   sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.event')) = 'sale'`,
@@ -49,7 +76,9 @@ export async function testStatus() {
     .select({
       receivedAt: paymentEvents.receivedAt,
       attempts: paymentEvents.attempts,
-      error: sql<string | null>`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error'))`,
+      error: sql<
+        string | null
+      >`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error'))`,
       delivery: sql<
         string | null
       >`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery'))`,
@@ -111,8 +140,12 @@ export async function processTestDeliveries(sellerId: string) {
             sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
           ),
           // Re-evaluate older notices once after upgrading the verification rules.
-          and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`, sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery') IS NULL`),
-          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) IN ('Respuesta de Gumroad: refunded', 'Identidad de prueba')`,
+          and(
+            gt(paymentEvents.attempts, 0),
+            sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`,
+            sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery') IS NULL`,
+          ),
+          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) IN ('Respuesta de Gumroad: refunded', 'Identidad de prueba', 'Envío del correo')`,
         ),
       ),
     )
@@ -122,7 +155,10 @@ export async function processTestDeliveries(sellerId: string) {
     const { saleId, event, test } = row.payloadJson as Notice;
     const notice = { saleId, event, test };
     let stage = "Consulta de Gumroad";
-    let receipt = row.payloadJson as Notice & {delivery?: string; buyerKey?: string};
+    let receipt = row.payloadJson as Notice & {
+      delivery?: string;
+      buyerKey?: string;
+    };
     const save = (delivery: string, buyerKey?: string, error?: string) =>
       db
         .update(paymentEvents)
@@ -140,13 +176,24 @@ export async function processTestDeliveries(sellerId: string) {
       const email = sale.purchase_email ?? sale.email;
       if (sale.purchaser_id !== sellerId && sale.test !== true) {
         const account = await gumroadAccount();
-        if (sale.test === false || account.user_id !== sellerId || account.email !== email)
+        if (
+          sale.test === false ||
+          account.user_id !== sellerId ||
+          account.email !== email
+        )
           problems.push("Correo de la cuenta sin verificar");
       }
       if (sale.product_id !== paymentTestProduct) problems.push("Producto");
-      if (sale.price !== PRICE_CENTS || sale.currency !== "USD") problems.push(`Precio ${sale.price} ${sale.currency}`);
-      if (disposition(sale).status !== "paid" || sale.is_gift_receiver_purchase) problems.push("Estado de la venta");
-      if (!row.receivedAt || Math.abs(Date.parse(sale.created_at) - row.receivedAt.getTime()) > 3600_000) problems.push("Fecha");
+      if (sale.price !== PRICE_CENTS || sale.currency !== "USD")
+        problems.push(`Precio ${sale.price} ${sale.currency}`);
+      if (disposition(sale).status !== "paid" || sale.is_gift_receiver_purchase)
+        problems.push("Estado de la venta");
+      if (
+        !row.receivedAt ||
+        Math.abs(Date.parse(sale.created_at) - row.receivedAt.getTime()) >
+          3600_000
+      )
+        problems.push("Fecha");
       if (problems.length) {
         await save("rejected", undefined, problems.join(", "));
         continue;
@@ -200,13 +247,7 @@ export async function processTestDeliveries(sellerId: string) {
       });
       await save("sent", emailKey(email));
     } catch (error) {
-      const detail = error instanceof GumroadError
-        ? `Gumroad HTTP ${error.status}`
-        : error instanceof ZodError
-          ? `Respuesta de Gumroad: ${error.issues.map(issue => issue.path[0]).join(", ")}`
-          : error instanceof Error && /^Resend devolvió HTTP \d+\.$/.test(error.message)
-            ? error.message
-            : stage;
+      const detail = deliveryFailure(error, stage);
       await db
         .update(paymentEvents)
         .set({

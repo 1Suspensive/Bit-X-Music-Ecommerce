@@ -128,10 +128,12 @@ export function checkoutUrl(input: string) {
 
 async function account() {
   const data = await api("user");
-  return z.object({
-    user_id: id,
-    email: z.string().email().toLowerCase().nullish().catch(undefined),
-  }).parse(data.user);
+  return z
+    .object({
+      user_id: id,
+      email: z.string().email().toLowerCase().nullish().catch(undefined),
+    })
+    .parse(data.user);
 }
 
 async function product(productId: string) {
@@ -207,10 +209,18 @@ export async function saleDetails(reference: string, sellerTest = false) {
   const raw = await api("sales/" + encodeURIComponent(id.parse(reference)));
   // A seller test has no charge to refund. Keep strict refund validation for paid sales.
   if (sellerTest) {
-    return saleSchema.extend({
-      refunded: z.boolean().nullish().transform(value => value ?? false),
-      partially_refunded: z.boolean().nullish().transform(value => value ?? false),
-    }).parse(raw.sale);
+    return saleSchema
+      .extend({
+        refunded: z
+          .boolean()
+          .nullish()
+          .transform((value) => value ?? false),
+        partially_refunded: z
+          .boolean()
+          .nullish()
+          .transform((value) => value ?? false),
+      })
+      .parse(raw.sale);
   }
   return saleSchema.parse(raw.sale);
 }
