@@ -106,13 +106,13 @@ export async function processTestDeliveries(sellerId: string) {
         testSales,
         gte(paymentEvents.receivedAt, new Date(Date.now() - day)),
         or(
-          lte(paymentEvents.nextAttemptAt, new Date()),
-          and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`),
-          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) = 'Respuesta de Gumroad: refunded'`,
-        ),
-        or(
-          sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
-          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) = 'Identidad de prueba'`,
+          and(
+            lte(paymentEvents.nextAttemptAt, new Date()),
+            sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
+          ),
+          // Re-evaluate older notices once after upgrading the verification rules.
+          and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`, sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery') IS NULL`),
+          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) IN ('Respuesta de Gumroad: refunded', 'Identidad de prueba')`,
         ),
       ),
     )
