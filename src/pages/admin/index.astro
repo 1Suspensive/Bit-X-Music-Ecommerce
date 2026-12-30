@@ -99,6 +99,7 @@ const filters = beatStatusFilters.map((status) => ({
             : trial.event.delivery === "ignored" ? "El aviso no coincide con una compra de prueba de fimiyn."
             : "Verificación pendiente."}
           {trial.event.attempts > 0 && ` Reintentos ${trial.event.attempts}.`}
+          {trial.event.error && ` ${trial.event.error}`}
         </p>}
       </section>
     )}

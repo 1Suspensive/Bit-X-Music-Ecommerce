@@ -74,7 +74,7 @@ const productSchema = z.object({
   purchasing_power_parity_prices: z.record(z.unknown()).nullable().optional(),
 });
 
-class GumroadError extends Error {
+export class GumroadError extends Error {
   constructor(readonly status: number) {
     super(`La API de Gumroad no confirmó la operación (${status}).`);
   }

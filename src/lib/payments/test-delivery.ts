@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, gt, lte, or, sql } from "drizzle-orm";
 import { stat } from "node:fs/promises";
+import { ZodError } from "zod";
 import { db } from "../db/client";
 import { beats, orders, paymentEvents } from "../db/schema";
 import { readEnv } from "../env";
@@ -12,7 +13,7 @@ import {
   providerName,
   requiredEnv,
 } from "./config";
-import { saleDetails } from "./gumroad";
+import { GumroadError, saleDetails } from "./gumroad";
 import { saveLicense } from "./license";
 import { sendAccessLink } from "./mail";
 import { disposition, licenseTerms } from "./orders";
@@ -47,6 +48,7 @@ export async function testStatus() {
     .select({
       receivedAt: paymentEvents.receivedAt,
       attempts: paymentEvents.attempts,
+      error: sql<string | null>`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error'))`,
       delivery: sql<
         string | null
       >`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery'))`,
@@ -102,14 +104,20 @@ export async function processTestDeliveries(sellerId: string) {
       and(
         testSales,
         gte(paymentEvents.receivedAt, new Date(Date.now() - day)),
-        lte(paymentEvents.nextAttemptAt, new Date()),
+        or(
+          lte(paymentEvents.nextAttemptAt, new Date()),
+          and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`),
+        ),
         sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
       ),
     )
     .orderBy(asc(paymentEvents.id))
     .limit(10);
   for (const row of pending) {
-    const notice = row.payloadJson as Notice;
+    const { saleId, event, test } = row.payloadJson as Notice;
+    const notice = { saleId, event, test };
+    let stage = "Consulta de Gumroad";
+    let receipt = row.payloadJson as Notice & {delivery?: string; buyerKey?: string};
     const save = (delivery: string, buyerKey?: string) =>
       db
         .update(paymentEvents)
@@ -135,6 +143,7 @@ export async function processTestDeliveries(sellerId: string) {
         await save("ignored");
         continue;
       }
+      stage = "Preparación del ZIP y PDF";
       const [prior] = await db
         .select({ id: paymentEvents.id })
         .from(paymentEvents)
@@ -175,16 +184,26 @@ export async function processTestDeliveries(sellerId: string) {
         beat.title,
       );
       await save("ready", emailKey(email));
+      receipt = { ...notice, delivery: "ready", buyerKey: emailKey(email) };
+      stage = "Envío del correo";
       await sendAccessLink(email, {
         title: beat.title,
         reference: "test:" + sale.id,
         test: true,
       });
       await save("sent", emailKey(email));
-    } catch {
+    } catch (error) {
+      const detail = error instanceof GumroadError
+        ? `Gumroad HTTP ${error.status}`
+        : error instanceof ZodError
+          ? `Respuesta de Gumroad: ${error.issues.map(issue => issue.path[0]).join(", ")}`
+          : error instanceof Error && /^Resend devolvió HTTP \d+\.$/.test(error.message)
+            ? error.message
+            : stage;
       await db
         .update(paymentEvents)
         .set({
+          payloadJson: { ...receipt, error: detail },
           attempts: row.attempts + 1,
           nextAttemptAt: new Date(
             Date.now() + Math.min(3600, 60 * 2 ** row.attempts) * 1000,
