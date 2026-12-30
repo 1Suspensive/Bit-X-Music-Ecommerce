@@ -96,7 +96,7 @@ const filters = beatStatusFilters.map((status) => ({
           {trial.event.delivery === "sent" ? "Prueba verificada. ZIP y PDF listos. El proveedor aceptó el correo."
             : trial.event.delivery === "ready" ? "Prueba verificada. ZIP y PDF listos. Envío de correo pendiente."
             : trial.event.delivery === "duplicate" ? "Aviso repetido de una prueba ya entregada."
-            : trial.event.delivery === "ignored" ? "El aviso no coincide con una compra de prueba de fimiyn."
+            : trial.event.delivery === "rejected" ? "La verificación rechazó el aviso."
             : "Verificación pendiente."}
           {trial.event.attempts > 0 && ` Reintentos ${trial.event.attempts}.`}
           {trial.event.error && ` ${trial.event.error}`}

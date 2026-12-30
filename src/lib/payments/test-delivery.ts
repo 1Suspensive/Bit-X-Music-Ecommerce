@@ -109,7 +109,7 @@ export async function processTestDeliveries(sellerId: string) {
           and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`),
           sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) = 'Respuesta de Gumroad: refunded'`,
         ),
-        sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
+        sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready', 'ignored')`,
       ),
     )
     .orderBy(asc(paymentEvents.id))
@@ -119,10 +119,10 @@ export async function processTestDeliveries(sellerId: string) {
     const notice = { saleId, event, test };
     let stage = "Consulta de Gumroad";
     let receipt = row.payloadJson as Notice & {delivery?: string; buyerKey?: string};
-    const save = (delivery: string, buyerKey?: string) =>
+    const save = (delivery: string, buyerKey?: string, error?: string) =>
       db
         .update(paymentEvents)
-        .set({ payloadJson: { ...notice, delivery, buyerKey } })
+        .set({ payloadJson: { ...notice, delivery, buyerKey, error } })
         .where(eq(paymentEvents.id, row.id));
     try {
       if (notice.saleId === "sample-sale-id") {
@@ -130,18 +130,16 @@ export async function processTestDeliveries(sellerId: string) {
         continue;
       }
       const sale = await saleDetails(notice.saleId, true);
-      if (
-        sale.id !== notice.saleId ||
-        sale.seller_id !== sellerId ||
-        (sale.purchaser_id !== sellerId && sale.test !== true) ||
-        sale.product_id !== paymentTestProduct ||
-        disposition(sale).status !== "paid" ||
-        sale.is_gift_receiver_purchase ||
-        !row.receivedAt ||
-        Math.abs(Date.parse(sale.created_at) - row.receivedAt.getTime()) >
-          3600_000
-      ) {
-        await save("ignored");
+      const problems = [];
+      if (sale.id !== notice.saleId) problems.push("Referencia");
+      if (sale.seller_id !== sellerId) problems.push("Vendedor");
+      if (sale.purchaser_id !== sellerId && sale.test !== true) problems.push("Identidad de prueba");
+      if (sale.product_id !== paymentTestProduct) problems.push("Producto");
+      if (sale.price !== 6000 || sale.currency !== "USD") problems.push(`Precio ${sale.price} ${sale.currency}`);
+      if (disposition(sale).status !== "paid" || sale.is_gift_receiver_purchase) problems.push("Estado de la venta");
+      if (!row.receivedAt || Math.abs(Date.parse(sale.created_at) - row.receivedAt.getTime()) > 3600_000) problems.push("Fecha");
+      if (problems.length) {
+        await save("rejected", undefined, problems.join(", "));
         continue;
       }
       stage = "Preparación del ZIP y PDF";
