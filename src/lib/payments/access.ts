@@ -32,6 +32,13 @@ export const privateHeaders = {
   "X-Robots-Tag": "noindex, nofollow",
 };
 
+// A no-referrer policy makes browsers send Origin: null on form submissions.
+// Send only the origin, keeping order paths and recovery keys out of Referer.
+export const privateFormHeaders = {
+  ...privateHeaders,
+  "Referrer-Policy": "strict-origin",
+};
+
 export const emailInput = z
   .string()
   .trim()

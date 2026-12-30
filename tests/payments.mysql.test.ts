@@ -249,6 +249,12 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       await db.select().from(orderJobs).where(eq(orderJobs.orderId, order.id)),
     ).toHaveLength(3);
     expect(receiptMessages).toHaveLength(1);
+    expect(receiptMessages[0]).toContain("caduca en 24 horas");
+    const initialLink = new URL(receiptMessages[0].match(/https:\/\/\S+/)![0]);
+    const [initial] = await db.select().from(buyerTokens)
+      .where(eq(buyerTokens.tokenHash, hash(initialLink.searchParams.get("clave")!)));
+    expect(initial.expiresAt.getTime() - Date.now()).toBeGreaterThan(86_390_000);
+    expect(initial.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(86_401_000);
 
     const duplicate = { ...sale, id: "duplicate-" + suffix, order_id: 419 };
     money.set(duplicate.id, duplicate);
@@ -387,7 +393,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
   it("delivers only a verified seller test without selling the beat", async () => {
     const { processTestDeliveries, testStatus } =
       await import("../src/lib/payments/test-delivery");
-    const { consumeRecovery } = await import("../src/lib/payments/access");
+    const { consumeRecovery, requestRecovery } = await import("../src/lib/payments/access");
     const { GET: download } =
       await import("../src/pages/api/descarga-prueba/[file]");
     const { db } = client;
@@ -464,6 +470,13 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       "application/zip",
     );
     expect(await (await get("licencia.pdf")).text()).toContain("%PDF");
+    await db.update(paymentEvents).set({receivedAt: new Date(Date.now() - 2 * 86_400_000)})
+      .where(eq(paymentEvents.provider, "gumroad"));
+    await requestRecovery(testSale.purchase_email);
+    expect(receiptMessages[before + 1]).toContain("caduca en 15 minutos");
+    const renewed = new URL(receiptMessages[before + 1].match(/https:\/\/\S+/)![0]);
+    expect(await consumeRecovery(renewed.searchParams.get("clave")!, cookies, true)).toBe(true);
+    expect((await get("paquete.zip")).status).toBe(200);
     vi.stubEnv("PAYMENTS_TEST_ONLY", "false");
     expect((await get("licencia.pdf")).status).toBe(404);
   });

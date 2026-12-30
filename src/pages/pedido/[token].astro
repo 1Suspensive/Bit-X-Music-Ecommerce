@@ -8,13 +8,13 @@ import {
   buyerNameInput,
   buyerOrder,
   issueGrant,
-  privateHeaders,
+  privateFormHeaders,
   sameOrigin,
   setBuyerName,
   withinLimit,
 } from "../../lib/payments/access";
 
-for (const [key, value] of Object.entries(privateHeaders))
+for (const [key, value] of Object.entries(privateFormHeaders))
   Astro.response.headers.set(key, value);
 const email = await buyerEmail(Astro.cookies);
 if (!email) return Astro.redirect("/recuperar-pedido", 303);

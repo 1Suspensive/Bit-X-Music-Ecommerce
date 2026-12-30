@@ -111,7 +111,8 @@ export async function testDelivery(email: string) {
     .where(
       and(
         testSales,
-        gte(paymentEvents.receivedAt, new Date(Date.now() - day)),
+        // Verified receipts can be recovered after the first link expires.
+        sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')) IN ('ready', 'sent')`,
         sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.buyerKey')) = ${emailKey(email)}`,
       ),
     )

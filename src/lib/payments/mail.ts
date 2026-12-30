@@ -59,7 +59,8 @@ export async function sendAccessLink(
         .digest("base64url")
     : token();
   const tokenHash = hash(value);
-  const minutes = duration("RECOVERY_TOKEN_TTL_MINUTES", 15, 1, 60);
+  const minutes = purchase ? 24 * 60 : duration("RECOVERY_TOKEN_TTL_MINUTES", 15, 1, 60);
+  const lifetime = purchase ? "24 horas" : `${minutes} minutos`;
   const url = new URL("/recuperar-pedido", SITE_ORIGIN());
   url.searchParams.set("clave", value);
   await db
@@ -81,7 +82,7 @@ export async function sendAccessLink(
         ? "Tu compra de prueba en BITX MUSIC"
         : "Tu compra en BITX MUSIC"
       : "Accede a tus pedidos de BITX MUSIC",
-    `${intro}\n\n${url}\n\nEl enlace caduca en ${minutes} minutos y se usa una sola vez. Puedes pedir otro en ${new URL("/recuperar-pedido", SITE_ORIGIN())}.`,
+    `${intro}\n\n${url}\n\nEl enlace caduca en ${lifetime} y se usa una sola vez. Puedes pedir otro en ${new URL("/recuperar-pedido", SITE_ORIGIN())}.`,
     `bitx-access-${tokenHash}`,
   );
 }

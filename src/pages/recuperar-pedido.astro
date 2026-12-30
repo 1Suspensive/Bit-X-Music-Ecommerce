@@ -8,7 +8,7 @@ import {
   buyerEmail,
   consumeRecovery,
   emailInput,
-  privateHeaders,
+  privateFormHeaders,
   requestRecovery,
   sameOrigin,
   withinLimit,
@@ -17,7 +17,7 @@ import { tokenPattern } from "../lib/payments/config";
 import { hasCatalogPaymentColumns } from "../lib/db/payment-columns";
 import { testDelivery } from "../lib/payments/test-delivery";
 
-for (const [key, value] of Object.entries(privateHeaders))
+for (const [key, value] of Object.entries(privateFormHeaders))
   Astro.response.headers.set(key, value);
 const key = Astro.url.searchParams.get("clave") ?? "";
 const available = await hasCatalogPaymentColumns().catch(() => false);
@@ -107,13 +107,16 @@ if (!verify && !trial && found.length === 1)
           class="space-y-4 rounded-xl border border-line bg-surface p-6"
         >
           <p class="text-sm text-muted">
-            Confirma para abrir tus pedidos durante 30 minutos.
+            El enlace es de un solo uso. Al confirmar, tendrás 30 minutos para descargar tus archivos.
           </p>
           <input type="hidden" name="action" value="verify" />
           <input type="hidden" name="key" value={key} />
           <button class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg">
             Confirmar acceso
           </button>
+          <a class="block text-sm text-muted underline underline-offset-4" href="/recuperar-pedido" data-astro-reload>
+            Solicitar un enlace nuevo
+          </a>
         </form>
       ) : email ? (
         <section aria-label="Pedidos disponibles" class="space-y-4">
