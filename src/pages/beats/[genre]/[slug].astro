@@ -232,7 +232,7 @@ const breadcrumbSchema = {
                     ${beat.price} <span class="text-sm text-muted">USD</span>
                   </p>
                   {checkoutAvailable ? (
-                    <form method="post" action="/api/checkout" class="mt-5">
+                    <form method="post" action="/api/checkout" data-astro-reload class="mt-5">
                       <input type="hidden" name="beat" value={beat.slug} />
                       <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg sm:w-auto">
                         <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Pagar en Gumroad
