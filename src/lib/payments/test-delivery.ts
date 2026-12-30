@@ -107,6 +107,7 @@ export async function processTestDeliveries(sellerId: string) {
         or(
           lte(paymentEvents.nextAttemptAt, new Date()),
           and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`),
+          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) = 'Respuesta de Gumroad: refunded'`,
         ),
         sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
       ),
@@ -128,7 +129,7 @@ export async function processTestDeliveries(sellerId: string) {
         await save("sample");
         continue;
       }
-      const sale = await saleDetails(notice.saleId);
+      const sale = await saleDetails(notice.saleId, true);
       if (
         sale.id !== notice.saleId ||
         sale.seller_id !== sellerId ||

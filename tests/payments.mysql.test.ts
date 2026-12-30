@@ -419,7 +419,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       purchase_email: "seller@example.test",
       created_at: new Date().toISOString(),
     };
-    money.set(testSale.id, testSale);
+    money.set(testSale.id, { ...testSale, refunded: null } as unknown as typeof sale);
     const now = new Date(Math.floor(Date.now() / 1000) * 1000);
     await db.insert(paymentEvents).values(
       ["sample-sale-id", testSale.id, testSale.id].map((saleId) => ({
