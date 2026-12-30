@@ -10,10 +10,11 @@ import {
   paymentTestPackage,
   paymentTestProduct,
   paymentTestSlug,
+  PRICE_CENTS,
   providerName,
   requiredEnv,
 } from "./config";
-import { GumroadError, saleDetails } from "./gumroad";
+import { GumroadError, gumroadAccount, saleDetails } from "./gumroad";
 import { saveLicense } from "./license";
 import { sendAccessLink } from "./mail";
 import { disposition, licenseTerms } from "./orders";
@@ -109,7 +110,10 @@ export async function processTestDeliveries(sellerId: string) {
           and(gt(paymentEvents.attempts, 0), sql`JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error') IS NULL`),
           sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) = 'Respuesta de Gumroad: refunded'`,
         ),
-        sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready', 'ignored')`,
+        or(
+          sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') IN ('pending', 'ready')`,
+          sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.error')) = 'Identidad de prueba'`,
+        ),
       ),
     )
     .orderBy(asc(paymentEvents.id))
@@ -133,9 +137,14 @@ export async function processTestDeliveries(sellerId: string) {
       const problems = [];
       if (sale.id !== notice.saleId) problems.push("Referencia");
       if (sale.seller_id !== sellerId) problems.push("Vendedor");
-      if (sale.purchaser_id !== sellerId && sale.test !== true) problems.push("Identidad de prueba");
+      const email = sale.purchase_email ?? sale.email;
+      if (sale.purchaser_id !== sellerId && sale.test !== true) {
+        const account = await gumroadAccount();
+        if (sale.test === false || account.user_id !== sellerId || account.email !== email)
+          problems.push("Correo de la cuenta sin verificar");
+      }
       if (sale.product_id !== paymentTestProduct) problems.push("Producto");
-      if (sale.price !== 6000 || sale.currency !== "USD") problems.push(`Precio ${sale.price} ${sale.currency}`);
+      if (sale.price !== PRICE_CENTS || sale.currency !== "USD") problems.push(`Precio ${sale.price} ${sale.currency}`);
       if (disposition(sale).status !== "paid" || sale.is_gift_receiver_purchase) problems.push("Estado de la venta");
       if (!row.receivedAt || Math.abs(Date.parse(sale.created_at) - row.receivedAt.getTime()) > 3600_000) problems.push("Fecha");
       if (problems.length) {
@@ -171,7 +180,6 @@ export async function processTestDeliveries(sellerId: string) {
       if (!terms || beat?.privatePackagePath !== paymentTestPackage)
         throw new Error("Faltan los archivos de prueba.");
       await stat(resolvePrivateMedia(paymentTestPackage));
-      const email = sale.purchase_email ?? sale.email;
       await saveLicense(
         {
           publicToken: row.eventId,

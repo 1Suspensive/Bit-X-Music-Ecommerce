@@ -128,7 +128,10 @@ export function checkoutUrl(input: string) {
 
 async function account() {
   const data = await api("user");
-  return z.object({ user_id: id }).parse(data.user);
+  return z.object({
+    user_id: id,
+    email: z.string().email().toLowerCase().nullish().catch(undefined),
+  }).parse(data.user);
 }
 
 async function product(productId: string) {
