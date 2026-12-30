@@ -21,7 +21,8 @@ import {
   token,
   tokenPattern,
 } from "./config";
-import { sendPurchaseMail } from "./mail";
+import { sendAccessLink } from "./mail";
+import { testDelivery } from "./test-delivery";
 
 const buyerCookie = "bitx_buyer";
 const sessionSeconds = 30 * 60;
@@ -112,24 +113,8 @@ export async function requestRecovery(email: string) {
       ),
     )
     .limit(1);
-  if (!existing) return;
-  const value = token();
-  const tokenHash = hash(value);
-  const minutes = duration("RECOVERY_TOKEN_TTL_MINUTES", 15, 1, 60);
-  const url = new URL("/recuperar-pedido", SITE_ORIGIN());
-  url.searchParams.set("clave", value);
-  await db.insert(buyerTokens).values({
-    tokenHash,
-    email,
-    kind: "link",
-    expiresAt: new Date(Date.now() + minutes * 60_000),
-  });
-  await sendPurchaseMail(
-    email,
-    "Accede a tus pedidos de BITX MUSIC",
-    `Abre este enlace y confirma el acceso a tus pedidos. Caduca en ${minutes} minutos y se usa una sola vez.\n\n${url}`,
-    `bitx-recovery-${tokenHash}`,
-  );
+  if (!existing && !(await testDelivery(email))) return;
+  await sendAccessLink(email);
 }
 
 export async function consumeRecovery(

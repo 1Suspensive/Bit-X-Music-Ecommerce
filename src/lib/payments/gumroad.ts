@@ -36,6 +36,14 @@ const saleSchema = z.object({
   is_bundle_product_purchase: z.boolean().optional(),
   is_additional_contribution: z.boolean().optional(),
   test: z.boolean().optional(),
+  purchaser_id: id.nullish(),
+  purchase_email: z
+    .string()
+    .email()
+    .max(160)
+    .toLowerCase()
+    .nullish()
+    .catch(undefined),
 });
 
 export type GumroadSale = z.infer<typeof saleSchema>;
@@ -192,17 +200,22 @@ export async function* successfulSales(
   } while (params.page_key);
 }
 
+export async function saleDetails(reference: string) {
+  const raw = await api("sales/" + encodeURIComponent(id.parse(reference)));
+  return saleSchema.parse(raw.sale);
+}
+
 async function verifiedSale(
   reference: string,
   sellerId: string,
   knownSuccessful = false,
 ) {
-  const raw = await api("sales/" + encodeURIComponent(id.parse(reference)));
-  const sale = saleSchema.parse(raw.sale);
+  const sale = await saleDetails(reference);
   if (
     sale.id !== reference ||
     sale.seller_id !== sellerId ||
     sale.test ||
+    sale.purchaser_id === sellerId ||
     sale.is_gift_receiver_purchase
   )
     return;

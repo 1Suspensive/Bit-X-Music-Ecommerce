@@ -10,6 +10,7 @@ import { emailInput, requestRecovery } from "../src/lib/payments/access";
 import {
   PRICE_CENTS,
   paymentTestSlug,
+  paymentTestProduct,
   providerName,
   requiredEnv,
   SITE_ORIGIN,
@@ -85,7 +86,7 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     await main([
       "bind",
       paymentTestSlug,
-      "JMG6udoCOXmWXx8ZjYhrTw==",
+      paymentTestProduct,
       "https://bitxmusic.gumroad.com/l/fimiyn",
     ]);
     await main(["subscribe"]);

@@ -9,6 +9,7 @@ import { beats, genres } from "../src/lib/db/schema";
 import { resolvePrivateMedia, resolvePublicMedia } from "../src/lib/storage";
 import {
   paymentTestSlug as slug,
+  paymentTestPackage,
   SITE_ORIGIN,
 } from "../src/lib/payments/config";
 
@@ -68,7 +69,7 @@ export async function seedPaymentTest(official = false) {
 
   const previewPath = "payment-test/bitx-beat-prueba-gumroad.wav";
   const coverPath = "payment-test/cover.webp";
-  const packagePath = "payment-test/bitx-beat-prueba-gumroad.zip";
+  const packagePath = paymentTestPackage;
   const preview = resolvePublicMedia(previewPath);
   const archive = resolvePrivateMedia(packagePath);
   const wav = shortBeat();

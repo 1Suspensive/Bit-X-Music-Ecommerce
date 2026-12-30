@@ -46,7 +46,7 @@ if (data && Astro.request.method === "POST") {
 }
 ---
 
-<BaseLayout title="Tu pedido" description="Descargas privadas de BITX MUSIC.">
+<BaseLayout title="Tu pedido" noindex description="Descargas privadas de BITX MUSIC.">
   <PageHero
     eyebrow="Compras"
     title={data?.title ?? "Pedido no disponible"}
@@ -67,6 +67,7 @@ if (data && Astro.request.method === "POST") {
         (!data.order.buyerName ? (
           <form
             method="post"
+            data-astro-reload
             class="space-y-4 rounded-xl border border-line bg-surface p-6"
           >
             <input type="hidden" name="action" value="name" />
@@ -90,7 +91,7 @@ if (data && Astro.request.method === "POST") {
             </button>
           </form>
         ) : data.order.packagePath && data.order.licensePdfPath ? (
-          <form method="post" class="flex flex-wrap gap-3">
+          <form method="post" data-astro-reload class="flex flex-wrap gap-3">
             <button
               name="file"
               value="paquete.zip"
@@ -116,7 +117,7 @@ if (data && Astro.request.method === "POST") {
     <p>
       <a
         class="text-sm text-ink underline underline-offset-4"
-        href="/recuperar-pedido">Volver a mis pedidos</a>
+        href="/">Volver a Bit X Music</a>
     </p>
   </div>
 </BaseLayout>

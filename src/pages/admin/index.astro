@@ -3,6 +3,7 @@ import { Plus, ArrowUpRight, Pencil, ChartBar } from "@lucide/astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Flash from "../../components/admin/Flash.astro";
 import { readSession } from "../../lib/auth/session";
+import { testStatus } from "../../lib/payments/test-delivery";
 import { getAllBeats } from "../../lib/db/queries";
 import { beatStatusLabels, beatStatusFilters } from "../../lib/admin/validation";
 import type { Beat } from "../../data/beats";
@@ -11,6 +12,8 @@ export const prerender = false;
 
 const email = readSession(Astro.cookies);
 if (!email) return Astro.redirect("/admin/login", 303);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const trial = await testStatus().catch(() => undefined);
 
 const requested = Astro.url.searchParams.get("status") ?? "all";
 const activeFilter = (beatStatusFilters as readonly string[]).includes(requested)
@@ -80,6 +83,25 @@ const filters = beatStatusFilters.map((status) => ({
       )
     }
 
+    {trial && (
+      <section class="admin-card mt-8" aria-label="Compra de prueba de Gumroad">
+        <h2 class="admin-card-title">Gumroad · fimiyn</h2>
+        <p class="mt-2 text-sm text-muted">
+          {trial.event?.receivedAt
+            ? "Último aviso de venta de prueba · " + trial.event.receivedAt.toISOString()
+            : "Sin avisos de venta de prueba del comprador."}
+          {" · "}{trial.orders} pedidos · {trial.paid ? "Venta pagada" : "Sin venta pagada"}
+        </p>
+        {trial.event && <p class="mt-2 text-sm text-ink">
+          {trial.event.delivery === "sent" ? "Prueba verificada. ZIP y PDF listos. El proveedor aceptó el correo."
+            : trial.event.delivery === "ready" ? "Prueba verificada. ZIP y PDF listos. Envío de correo pendiente."
+            : trial.event.delivery === "duplicate" ? "Aviso repetido de una prueba ya entregada."
+            : trial.event.delivery === "ignored" ? "El aviso no coincide con una compra de prueba de fimiyn."
+            : "Verificación pendiente."}
+          {trial.event.attempts > 0 && ` Reintentos ${trial.event.attempts}.`}
+        </p>}
+      </section>
+    )}
     <nav class="mt-8 flex flex-wrap gap-2" aria-label="Filtrar beats por estado">
       {
         filters.map((filter) => {

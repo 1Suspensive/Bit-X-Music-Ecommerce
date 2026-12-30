@@ -10,10 +10,11 @@ import {
   paymentEvents,
   requestLimits,
 } from "../db/schema";
-import { providerName, requiredEnv, SITE_ORIGIN } from "./config";
+import { providerName, requiredEnv } from "./config";
 import { gumroad, saleId, successfulSales } from "./gumroad";
 import { saveLicense } from "./license";
-import { sendPurchaseMail } from "./mail";
+import { sendAccessLink } from "./mail";
+import { processTestDeliveries } from "./test-delivery";
 import { applyVerifiedSale, licenseTerms } from "./orders";
 
 const payload = z.object({ saleId });
@@ -211,13 +212,10 @@ async function processJobs() {
             .where(eq(orders.id, order.id));
         }
         if (job.kind === "email") {
-          const url = new URL("/recuperar-pedido", SITE_ORIGIN());
-          await sendPurchaseMail(
-            order.buyerEmail,
-            "Tu compra en BITX MUSIC",
-            `Confirmamos tu compra de «${beat.title}». Abre ${url} y usa el correo de tu pago para acceder a tu pedido y descargar los archivos.`,
-            `bitx-order-${order.publicToken}`,
-          );
+          await sendAccessLink(order.buyerEmail, {
+            title: beat.title,
+            reference: order.publicToken,
+          });
         }
       }
       await db
@@ -252,9 +250,11 @@ export async function runPaymentWorker() {
     );
     if (lock[0]?.acquired !== 1) return;
     try {
+      await connection.query("SET SESSION wait_timeout = 300");
       await processEvents(sellerId);
       await reconcile(sellerId);
       await processJobs();
+      await processTestDeliveries(sellerId);
       await db.delete(buyerTokens).where(lt(buyerTokens.expiresAt, new Date()));
       await db
         .delete(requestLimits)

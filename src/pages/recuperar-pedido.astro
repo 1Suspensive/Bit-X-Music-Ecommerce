@@ -15,6 +15,7 @@ import {
 } from "../lib/payments/access";
 import { tokenPattern } from "../lib/payments/config";
 import { hasCatalogPaymentColumns } from "../lib/db/payment-columns";
+import { testDelivery } from "../lib/payments/test-delivery";
 
 for (const [key, value] of Object.entries(privateHeaders))
   Astro.response.headers.set(key, value);
@@ -67,16 +68,24 @@ if (!available) {
 const email = available ? await buyerEmail(Astro.cookies) : undefined;
 const found = email ? await activeBuyerOrders(email) : [];
 const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
+const trial = email ? await testDelivery(email) : undefined;
+if (!verify && !trial && found.length === 1)
+  return Astro.redirect(`/pedido/${found[0].order.publicToken}`, 303);
 ---
 
 <BaseLayout
-  title="Recuperar pedido"
+  title={trial ? "Compra de prueba" : "Recuperar pedido"}
+  noindex
   description="Accede a tus compras de BITX MUSIC mediante tu correo."
 >
   <PageHero
     eyebrow="Compras"
-    title="Recuperar pedido"
-    description="Usa el correo con el que pagaste en Gumroad."
+    title={trial && !verify ? "Compra de prueba confirmada" : "Tu pedido"}
+    description={trial && !verify
+      ? "BITX — Beat de prueba. El ZIP incluye audio sintético y el PDF es una licencia de prueba sin validez comercial."
+      : verify
+        ? "Confirma el acceso para ver tus archivos."
+        : "Usa el correo de tu compra en Gumroad. Si ya está confirmada, recibirás un enlace privado."}
   />
   <div class="mx-auto max-w-2xl space-y-6 px-5 py-12">
     {
@@ -93,6 +102,7 @@ const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
       !available ? null : verify ? (
         <form
           method="post"
+          data-astro-reload
           action="/recuperar-pedido"
           class="space-y-4 rounded-xl border border-line bg-surface p-6"
         >
@@ -107,6 +117,12 @@ const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
         </form>
       ) : email ? (
         <section aria-label="Pedidos disponibles" class="space-y-4">
+          {trial && (
+            <div class="flex flex-wrap gap-3 rounded-xl border border-line bg-surface p-6">
+              <a class="rounded-md bg-lime px-5 py-3 font-medium text-bg" href="/api/descarga-prueba/paquete.zip" download data-astro-reload>Descargar ZIP</a>
+              <a class="rounded-md border border-line px-5 py-3 font-medium text-ink" href="/api/descarga-prueba/licencia.pdf" download data-astro-reload>Descargar licencia PDF</a>
+            </div>
+          )}
           {found.length ? (
             <ul class="space-y-3">
               {found.map(({ order, title }) => (
@@ -120,13 +136,14 @@ const verify = Astro.request.method !== "POST" && tokenPattern.test(key);
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : !trial && (
             <p class="text-muted">No hay pedidos vigentes para esta sesión.</p>
           )}
         </section>
       ) : (
         <form
           method="post"
+          data-astro-reload
           action="/recuperar-pedido"
           class="space-y-4 rounded-xl border border-line bg-surface p-6"
         >

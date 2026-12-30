@@ -4,6 +4,8 @@ import { readEnv } from "../env";
 export const PRICE_CENTS = 6000;
 export const providerName = "gumroad";
 export const paymentTestSlug = "bitx-beat-prueba-gumroad";
+export const paymentTestProduct = "JMG6udoCOXmWXx8ZjYhrTw==";
+export const paymentTestPackage = "payment-test/bitx-beat-prueba-gumroad.zip";
 export const SITE_ORIGIN = () => new URL(requiredEnv("SITE_URL")).origin;
 export const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 

@@ -16,7 +16,13 @@ import {
   orders,
   paymentEvents,
 } from "../src/lib/db/schema";
-import { hash, token } from "../src/lib/payments/config";
+import {
+  hash,
+  token,
+  paymentTestPackage,
+  paymentTestProduct,
+  paymentTestSlug,
+} from "../src/lib/payments/config";
 
 const database = process.env.BITX_TEST_MYSQL_URL;
 const suffix = token().slice(0, 12).toLowerCase().replace(/[_-]/g, "a");
@@ -377,6 +383,87 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
         .every((notice) => notice.processedAt),
     ).toBe(true);
   }, 30_000);
+
+  it("delivers only a verified seller test without selling the beat", async () => {
+    const { processTestDeliveries, testStatus } =
+      await import("../src/lib/payments/test-delivery");
+    const { consumeRecovery } = await import("../src/lib/payments/access");
+    const { GET: download } =
+      await import("../src/pages/api/descarga-prueba/[file]");
+    const { db } = client;
+    vi.stubEnv("PAYMENTS_TEST_ONLY", "true");
+    const [fixture] = await db.select().from(beats).where(eq(beats.id, beatId));
+    await mkdir(dirname(join(directory, paymentTestPackage)), {
+      recursive: true,
+    });
+    await copyFile(
+      join(directory, "source.zip"),
+      join(directory, paymentTestPackage),
+    );
+    const [insert] = await db.insert(beats).values({
+      slug: paymentTestSlug,
+      title: "Prueba Gumroad",
+      genreId: fixture.genreId,
+      bpm: 120,
+      musicalKey: "A menor",
+      status: "available",
+      privatePackagePath: paymentTestPackage,
+      gumroadProductId: paymentTestProduct,
+      createdAt: new Date(),
+    });
+    const testSale = {
+      ...sale,
+      id: "test-" + suffix,
+      product_id: paymentTestProduct,
+      purchaser_id: seller,
+      purchase_email: "seller@example.test",
+      created_at: new Date().toISOString(),
+    };
+    money.set(testSale.id, testSale);
+    const now = new Date(Math.floor(Date.now() / 1000) * 1000);
+    await db.insert(paymentEvents).values(
+      ["sample-sale-id", testSale.id, testSale.id].map((saleId) => ({
+        provider: "gumroad",
+        eventId: token(),
+        payloadJson: { event: "sale", saleId, test: true },
+        processedAt: now,
+        receivedAt: now,
+        nextAttemptAt: now,
+      })),
+    );
+    const before = receiptMessages.length;
+    await processTestDeliveries(seller);
+    await processTestDeliveries(seller);
+    expect(receiptMessages.length).toBe(before + 1);
+    expect(await testStatus()).toMatchObject({ orders: 0, paid: false });
+    const [beat] = await db
+      .select()
+      .from(beats)
+      .where(eq(beats.id, insert.insertId));
+    expect(beat).toMatchObject({ status: "available", soldOrderId: null });
+    const url = new URL(receiptMessages[before].match(/https:\/\/\S+/)![0]);
+    let session: string | undefined;
+    const cookies = {
+      set(_name: string, value: string) {
+        session = value;
+      },
+      get() {
+        return { value: session };
+      },
+    } as unknown as AstroCookies;
+    const get = (file: string) =>
+      download({ params: { file }, cookies } as unknown as APIContext);
+    expect((await get("paquete.zip")).status).toBe(404);
+    expect(
+      await consumeRecovery(url.searchParams.get("clave")!, cookies, true),
+    ).toBe(true);
+    expect((await get("paquete.zip")).headers.get("Content-Type")).toBe(
+      "application/zip",
+    );
+    expect(await (await get("licencia.pdf")).text()).toContain("%PDF");
+    vi.stubEnv("PAYMENTS_TEST_ONLY", "false");
+    expect((await get("licencia.pdf")).status).toBe(404);
+  });
 
   it("assigns one owner when two verified payments race for an unsold beat", async () => {
     const { applyVerifiedSale } = await import("../src/lib/payments/orders");
