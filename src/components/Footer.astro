@@ -35,12 +35,12 @@ const socials = [
 ];
 ---
 
-<footer class="border-t border-line bg-surface/40">
+<footer class="border-t border-white/25 bg-ink">
   <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
     <div class="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr]">
       <div>
-        <Logo />
-        <p class="mt-5 max-w-sm text-sm leading-7 text-muted">
+        <Logo dark />
+        <p class="mt-5 max-w-sm text-sm leading-7 text-white/75">
           Beats exclusivos para artistas que quieren controlar su sonido, su
           proyecto y su carrera.
         </p>
@@ -130,7 +130,7 @@ const socials = [
       </div>
       <div>
         <h2
-          class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink"
+          class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-white"
         >
           Explora
         </h2>
@@ -139,7 +139,7 @@ const socials = [
             exploreLinks.map((link) => (
               <li>
                 <a
-                  class="inline-flex min-h-8 items-center text-sm text-muted transition-colors hover:text-ink"
+                  class="inline-flex min-h-8 items-center text-sm text-white/75 transition-colors hover:text-violet"
                   href={link.href}
                 >
                   {link.label}
@@ -151,7 +151,7 @@ const socials = [
       </div>
       <div>
         <h2
-          class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink"
+          class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-white"
         >
           Legal
         </h2>
@@ -160,7 +160,7 @@ const socials = [
             legalLinks.map((link) => (
               <li>
                 <a
-                  class="inline-flex min-h-8 items-center text-sm text-muted transition-colors hover:text-ink"
+                  class="inline-flex min-h-8 items-center text-sm text-white/75 transition-colors hover:text-violet"
                   href={link.href}
                 >
                   {link.label}
@@ -172,9 +172,9 @@ const socials = [
       </div>
     </div>
     <div
-      class="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between"
+      class="mt-12 flex flex-col gap-3 border-t border-white/25 pt-6 text-xs text-white/75 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p>© {year} BITX MUSIC. Todos los derechos reservados.</p>
+      <p>© {year} BITXMUSIC. Todos los derechos reservados.</p>
       <p class="font-mono uppercase tracking-[0.14em]">
         Hecho para sonar diferente.
       </p>
@@ -191,7 +191,7 @@ const socials = [
     justify-content: center;
     border-radius: 0.5rem;
     border: 1px solid var(--color-line);
-    color: var(--color-muted);
+    color: rgb(255 255 255 / 0.75);
     transition:
       color 150ms ease,
       border-color 150ms ease,
@@ -199,8 +199,8 @@ const socials = [
   }
 
   .social-link:hover {
-    color: var(--color-ink);
+    color: var(--color-violet);
     border-color: var(--color-violet);
-    background: var(--color-elevated);
+    background: rgb(255 255 255 / 0.08);
   }
 </style>

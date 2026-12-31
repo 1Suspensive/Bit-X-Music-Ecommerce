@@ -65,7 +65,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
   }
 
   .quickview-dialog::backdrop {
-    background: rgb(10 10 15 / 0.82);
+    background: rgb(0 0 0 / 0.65);
     backdrop-filter: blur(6px);
   }
 
@@ -89,7 +89,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     justify-content: center;
     border-radius: 9999px;
     border: 1px solid var(--color-line);
-    background: rgb(10 10 15 / 0.75);
+    background: rgb(255 255 255 / 0.95);
     color: var(--color-muted);
     backdrop-filter: blur(6px);
     transition:
@@ -151,13 +151,13 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--color-violet);
+    color: var(--color-accent);
   }
 
   .quickview-title {
     margin: 0.75rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.5rem;
+    font-size: 1.875rem;
     font-weight: 600;
     letter-spacing: -0.03em;
     line-height: 1.2;
@@ -195,7 +195,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-top: auto;
+    flex-wrap: wrap;
     padding-top: 1.25rem;
     border-top: 1px solid var(--color-line);
     margin-top: 1.5rem;
@@ -206,7 +206,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     font-family: var(--font-mono);
     font-size: 1.25rem;
     font-weight: 500;
-    color: var(--color-lime);
+    color: var(--color-accent);
   }
 
   .quickview-price small {
@@ -216,6 +216,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
 
   .quickview-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.625rem;
   }
 
@@ -226,7 +227,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     gap: 0.375rem;
     border: none;
     border-radius: 0.375rem;
-    background: var(--color-lime);
+    background: var(--color-ink);
     padding: 0 1rem;
     font-family: var(--font-body);
     font-size: 0.8125rem;
@@ -237,7 +238,8 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
   }
 
   .quickview-play:hover {
-    background: #d4ff70;
+    background: var(--color-violet);
+    color: var(--color-ink);
   }
 
   .quickview-detail {
@@ -256,6 +258,20 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     transition:
       border-color 200ms ease,
       background-color 200ms ease;
+  }
+
+  @media (max-width: 30rem) {
+    .quickview-actions {
+      width: 100%;
+    }
+
+    .quickview-play,
+    .quickview-detail {
+      flex: 1;
+      justify-content: center;
+      padding-inline: 0.5rem;
+      white-space: nowrap;
+    }
   }
 
   .quickview-detail:hover {
@@ -303,7 +319,6 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       }
       if (genre) {
         genre.textContent = d.genre ?? "";
-        genre.style.color = d.accent || "var(--color-violet)";
       }
       if (title) title.textContent = currentTitle;
       if (chips) {

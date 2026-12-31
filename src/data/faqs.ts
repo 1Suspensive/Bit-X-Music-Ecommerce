@@ -22,7 +22,7 @@ export const faqs: FaqItem[] = [
   {
     question: "¿Me quedo con el 100 % de las regalías?",
     answer:
-      "Sí, conservas el 100 % de las regalías de tu grabación según los términos de la licencia. BITX MUSIC no te cobra una participación adicional por tus lanzamientos.",
+      "Sí, conservas el 100 % de las regalías de tu grabación según los términos de la licencia. BITXMUSIC no te cobra una participación adicional por tus lanzamientos.",
   },
   {
     question: "¿Puedo modificar el beat y la estructura?",

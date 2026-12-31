@@ -36,7 +36,6 @@ const related = catalog
 const origin = Astro.site ?? Astro.url.origin;
 const beatUrl = new URL(`/beats/${beat.genreSlug}/${beat.slug}`, origin).href;
 const coverUrl = beat.cover ? new URL(beat.cover, origin).href : undefined;
-const accent = beat.accentColor || "#8B5CF6";
 
 const productSchema = {
   "@context": "https://schema.org",
@@ -44,7 +43,7 @@ const productSchema = {
   name: beat.title,
   description: beat.description,
   sku: beat.slug,
-  brand: { "@type": "Brand", name: "BITX MUSIC" },
+  brand: { "@type": "Brand", name: "BITXMUSIC" },
   category: `Beat de ${beat.genre}`,
   ...(coverUrl ? { image: [coverUrl] } : {}),
   offers: {
@@ -56,14 +55,14 @@ const productSchema = {
       ? "https://schema.org/InStock"
       : "https://schema.org/SoldOut",
     itemCondition: "https://schema.org/NewCondition",
-    seller: { "@type": "Organization", name: "BITX MUSIC" },
+    seller: { "@type": "Organization", name: "BITXMUSIC" },
   },
   ...(beat.preview
     ? {
         subjectOf: {
           "@type": "MusicRecording",
           name: beat.title,
-          byArtist: { "@type": "MusicGroup", name: "BITX MUSIC" },
+          byArtist: { "@type": "MusicGroup", name: "BITXMUSIC" },
           audio: {
             "@type": "AudioObject",
             contentUrl: new URL(beat.preview, origin).href,
@@ -99,8 +98,7 @@ const breadcrumbSchema = {
 >
   <section class="relative isolate overflow-hidden border-b border-line/70">
     <div
-      class="pointer-events-none absolute inset-0 -z-10"
-      style={`background: radial-gradient(circle at 82% 18%, ${accent}26, transparent 34%);`}
+      class="pointer-events-none absolute inset-0 -z-10 paper"
       aria-hidden="true"
     >
     </div>
@@ -137,8 +135,7 @@ const breadcrumbSchema = {
 
         <div>
           <p
-            class="font-mono text-[10px] uppercase tracking-[0.18em]"
-            style={`color: ${accent};`}
+            class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent"
           >
             {beat.genre}
           </p>
@@ -177,8 +174,8 @@ const breadcrumbSchema = {
                 class:list={[
                   "rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase",
                   available
-                    ? "border-lime/30 bg-bg/75 text-lime"
-                    : "border-sold/40 bg-bg/75 text-sold",
+                    ? "border-violet/30 bg-bg/95 text-accent"
+                    : "border-sold/40 bg-bg/95 text-sold",
                 ]}
               >
                 {available ? "Disponible" : "Vendido"}
@@ -191,7 +188,7 @@ const breadcrumbSchema = {
                 data-src={beat.preview}
                 data-title={beat.title}
                 disabled={!available || !beat.preview}
-                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-lime px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70] disabled:cursor-not-allowed disabled:opacity-40"
+                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-ink px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={`Reproducir preview de ${beat.title}`}
               >
                 <Play
@@ -229,7 +226,7 @@ const breadcrumbSchema = {
                   {checkoutAvailable ? (
                     <form method="post" action="/api/checkout" data-astro-reload class="mt-5">
                       <input type="hidden" name="beat" value={beat.slug} />
-                      <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg sm:w-auto">
+                      <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg sm:w-auto">
                         <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Pagar en Gumroad
                       </button>
                       <p class="mt-3 text-xs leading-5 text-muted">Tras la confirmación recibirás un enlace privado para descargar el ZIP y la licencia PDF.</p>
@@ -246,7 +243,7 @@ const breadcrumbSchema = {
                   <p class="mt-3 max-w-md text-sm leading-6 text-muted">
                     Este beat ya fue adquirido y no volverá a venderse. Si lo compraste,
                     puedes recuperar tus archivos desde
-                    <a href="/recuperar-pedido" class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-lime">recuperar pedido</a>.
+                    <a href="/recuperar-pedido" class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet">recuperar pedido</a>.
                   </p>
                 </>
               )
@@ -255,7 +252,7 @@ const breadcrumbSchema = {
               <li class="flex gap-3">
                 <Check
                   size={18}
-                  class="mt-0.5 shrink-0 text-lime"
+                  class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
                 /> Beat en WAV de alta calidad
@@ -263,7 +260,7 @@ const breadcrumbSchema = {
               <li class="flex gap-3">
                 <Check
                   size={18}
-                  class="mt-0.5 shrink-0 text-lime"
+                  class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
                 /> Proyecto original de FL Studio (.FLP)
@@ -271,7 +268,7 @@ const breadcrumbSchema = {
               <li class="flex gap-3">
                 <Check
                   size={18}
-                  class="mt-0.5 shrink-0 text-lime"
+                  class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
                 /> Stems, samples y presets
@@ -279,7 +276,7 @@ const breadcrumbSchema = {
               <li class="flex gap-3">
                 <Check
                   size={18}
-                  class="mt-0.5 shrink-0 text-lime"
+                  class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
                 /> Licencia comercial en PDF
@@ -287,7 +284,7 @@ const breadcrumbSchema = {
               <li class="flex gap-3">
                 <Check
                   size={18}
-                  class="mt-0.5 shrink-0 text-lime"
+                  class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
                 /> 100 % de las regalías para ti
@@ -301,7 +298,7 @@ const breadcrumbSchema = {
             >
               <Download
                 size={20}
-                class="mt-0.5 shrink-0 text-violet"
+                class="mt-0.5 shrink-0 text-accent"
                 stroke-width={1.4}
                 aria-hidden="true"
               />
@@ -314,7 +311,7 @@ const breadcrumbSchema = {
             >
               <FileCheck
                 size={20}
-                class="mt-0.5 shrink-0 text-violet"
+                class="mt-0.5 shrink-0 text-accent"
                 stroke-width={1.4}
                 aria-hidden="true"
               />
@@ -338,7 +335,7 @@ const breadcrumbSchema = {
           >
             <ArrowLeft size={14} stroke-width={1.6} aria-hidden="true" /> Volver al catálogo
           </a>
-          <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-violet">
+          <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
             Más de {beat.genre}
           </p>
           <h2

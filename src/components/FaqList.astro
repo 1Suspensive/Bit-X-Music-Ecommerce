@@ -13,7 +13,7 @@ const { items } = Astro.props;
   {
     items.map((item) => (
       <details class="group border-b border-line">
-        <summary class="flex min-h-16 list-none items-center justify-between gap-5 py-5 text-left font-display text-base font-semibold leading-6 text-ink transition-colors hover:text-violet sm:text-lg">
+        <summary class="flex min-h-16 list-none items-center justify-between gap-5 py-5 text-left font-display text-base font-semibold leading-6 text-ink transition-colors hover:text-accent sm:text-lg">
           <span>{item.question}</span>
           <ChevronDown
             class="faq-chevron shrink-0 text-muted transition-transform duration-200"

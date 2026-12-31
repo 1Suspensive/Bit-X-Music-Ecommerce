@@ -11,12 +11,11 @@ const { beat } = Astro.props;
 const available = beat.status === "available";
 const coverSrc = beat.cover;
 const detailHref = `/beats/${beat.genreSlug}/${beat.slug}`;
-const accent = beat.accentColor || "#8B5CF6";
 const hasCover = Boolean(beat.cover);
 ---
 
 <article
-  class="beat-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:bg-elevated/60"
+  class="beat-card group relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-surface transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:bg-elevated/60"
   data-beat-card
   data-title={beat.title}
   data-genre={beat.genre}
@@ -28,9 +27,7 @@ const hasCover = Boolean(beat.cover);
   data-price={beat.price}
   data-status={beat.status}
   data-preview={beat.preview}
-  data-accent={accent}
   data-detail={detailHref}
-  style={`--genre-color: ${accent};`}
 >
   <a
     href={detailHref}
@@ -67,7 +64,7 @@ const hasCover = Boolean(beat.cover);
       )
     }
     <div
-      class="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg/60 via-transparent to-transparent"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"
       aria-hidden="true"
     >
     </div>
@@ -75,8 +72,8 @@ const hasCover = Boolean(beat.cover);
       class:list={[
         "absolute right-4 top-4 z-[15] rounded-full border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] backdrop-blur-md",
         available
-          ? "border-lime/30 bg-bg/75 text-lime"
-          : "border-sold/40 bg-bg/75 text-sold",
+          ? "border-violet/30 bg-bg/95 text-accent"
+          : "border-sold/40 bg-bg/95 text-sold",
       ]}
     >
       {available ? "Disponible" : "Vendido"}
@@ -87,7 +84,7 @@ const hasCover = Boolean(beat.cover);
       data-src={beat.preview}
       data-title={beat.title}
       disabled={!available || !beat.preview}
-      class="absolute bottom-4 left-4 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/85 text-ink backdrop-blur-md transition-colors hover:border-lime hover:text-lime disabled:cursor-not-allowed disabled:opacity-40"
+      class="absolute bottom-4 left-4 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/95 text-ink backdrop-blur-md transition-colors hover:border-violet hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
       aria-label={`Reproducir preview de ${beat.title}`}
     >
       <Play
@@ -101,13 +98,12 @@ const hasCover = Boolean(beat.cover);
 
   <div class="flex flex-1 flex-col p-5">
     <p
-      class="font-mono text-[10px] uppercase tracking-[0.16em]"
-      style={`color: var(--genre-color);`}
+      class="font-mono text-[10px] uppercase tracking-[0.16em] text-accent"
     >
       {beat.genre}
     </p>
     <h3
-      class="mt-2 font-display text-xl font-semibold tracking-[-0.025em] text-ink"
+      class="mt-2 font-display text-2xl font-semibold tracking-[-0.015em] text-ink"
     >
       {beat.title}
     </h3>
@@ -128,7 +124,7 @@ const hasCover = Boolean(beat.cover);
     >
       {
         available ? (
-          <p class="font-mono text-base font-medium text-lime">
+          <p class="font-mono text-base font-medium text-accent">
             ${beat.price} <span class="text-[10px] text-muted">USD</span>
           </p>
         ) : (
@@ -152,7 +148,7 @@ const hasCover = Boolean(beat.cover);
 
 <style>
   .beat-card:hover {
-    border-color: color-mix(in srgb, var(--genre-color) 65%, var(--color-line));
+    border-color: var(--color-violet);
   }
 </style>
 

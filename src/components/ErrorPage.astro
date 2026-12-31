@@ -16,23 +16,23 @@ const description = forbidden
 
 <BaseLayout title={title} description={description} noindex>
   <section class="relative isolate grid min-h-[68svh] place-items-center overflow-hidden border-b border-line px-5 py-16 text-center">
-    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,#251946,transparent_65%)]" aria-hidden="true"></div>
+    <div class="absolute inset-0 -z-10 paper" aria-hidden="true"></div>
     <div class="max-w-xl">
       <div class="flex items-center justify-center gap-5">
         <span class="signal" aria-hidden="true"></span>
-        <span class="font-display text-[clamp(5rem,15vw,9rem)] font-bold leading-none tracking-[-0.08em] text-lime">{status}</span>
+        <span class="font-display text-[clamp(5rem,15vw,9rem)] font-bold leading-none tracking-[-0.08em] text-accent">{status}</span>
         <span class="signal rotate-180" aria-hidden="true"></span>
       </div>
       <h1 class="mt-6 text-balance font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">{title}</h1>
       <p class="mx-auto mt-5 max-w-md text-pretty leading-7 text-muted">{description}</p>
       <div class="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-7">
         <a href={forbidden ? "/recuperar-pedido" : "/beats"} data-astro-reload
-          class="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-lime px-6 font-medium text-bg hover:bg-[#d4ff70]">
+          class="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-ink px-6 font-medium text-bg hover:bg-violet hover:text-ink">
           {forbidden ? "Recuperar pedido" : "Explorar beats"}
           <ArrowRight size={18} aria-hidden="true" />
         </a>
         <a href={forbidden ? "/" : "/recuperar-pedido"} data-astro-reload
-          class="inline-flex min-h-12 items-center text-sm font-medium text-ink underline underline-offset-4 hover:text-lime">
+          class="inline-flex min-h-12 items-center text-sm font-medium text-ink underline underline-offset-4 hover:text-accent">
           {forbidden ? "Ir al inicio" : "Recuperar pedido"}
         </a>
       </div>

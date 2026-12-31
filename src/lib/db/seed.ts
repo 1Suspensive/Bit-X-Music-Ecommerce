@@ -23,14 +23,14 @@ async function main() {
       slug: "reggaeton",
       name: "Reggaetón",
       description: "Beats de reggaetón con groove urbano y percusión marcada.",
-      accentColor: "#EC4899",
+      accentColor: "#414545",
       sortOrder: 1,
     },
     {
       slug: "trap",
       name: "Trap",
       description: "Beats de trap con 808 profundos y hi-hats rápidos.",
-      accentColor: "#8B5CF6",
+      accentColor: "#BD77F7",
       sortOrder: 2,
     },
   ]);

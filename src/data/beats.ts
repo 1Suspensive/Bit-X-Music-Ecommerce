@@ -106,7 +106,7 @@ export const beats: Beat[] = fallbackRows.map(
     privatePackage: "",
     description,
     durationSeconds: 0,
-    accentColor: genre === "Trap" ? "#8B5CF6" : "#EC4899",
+    accentColor: genre === "Trap" ? "#BD77F7" : "#414545",
     samplesCleared: true,
   }),
 );

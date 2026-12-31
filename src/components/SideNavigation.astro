@@ -16,7 +16,7 @@ const { sections } = Astro.props;
   data-side-nav
   aria-label="Navegación por secciones del home"
 >
-  <p class="side-caption" aria-hidden="true">BITX / TRACKLIST</p>
+  <p class="side-caption" aria-hidden="true">BITXMUSIC / TRACKLIST</p>
 
   <div class="side-links">
     {
@@ -140,7 +140,7 @@ const { sections } = Astro.props;
     }
 
     .side-link.is-active .side-number {
-      color: var(--color-violet);
+      color: var(--color-accent);
       opacity: 1;
     }
 
@@ -150,7 +150,7 @@ const { sections } = Astro.props;
       height: 16px;
       align-items: center;
       justify-content: space-between;
-      color: var(--color-violet);
+      color: var(--color-accent);
       opacity: 0;
       transform: scaleY(0.6);
       transition: opacity 180ms ease;
@@ -202,8 +202,8 @@ const { sections } = Astro.props;
       inset: 0 0 0 auto;
       width: 3.5rem;
       overflow: hidden;
-      border-left: 1px solid rgb(42 42 58 / 0.45);
-      background: linear-gradient(to left, rgb(10 10 15 / 0.72), transparent);
+      border-left: 1px solid rgb(65 69 69 / 0.22);
+      background: linear-gradient(to left, rgb(255 255 255 / 0.9), transparent);
     }
 
     .rail-ticks {
@@ -248,7 +248,7 @@ const { sections } = Astro.props;
       font-size: 8px;
       line-height: 1;
       letter-spacing: 0.08em;
-      color: var(--color-violet);
+      color: var(--color-accent);
       white-space: nowrap;
     }
 

@@ -61,7 +61,7 @@ function mapRow(row: BeatRow): Beat {
     privatePackage: row.privatePackagePath ?? "",
     description: row.description ?? "",
     durationSeconds: 0,
-    accentColor: row.accentColor ?? "#8B5CF6",
+    accentColor: row.accentColor ?? "#BD77F7",
     samplesCleared: row.samplesCleared,
     checkoutConfigured: Boolean(row.gumroadProductId && row.gumroadCheckoutUrl &&
       row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000),
@@ -204,12 +204,12 @@ export async function getGenres(): Promise<Genre[]> {
       slug: row.slug,
       name: row.name,
       description: row.description ?? "",
-      accentColor: row.accentColor ?? "#8B5CF6",
+      accentColor: row.accentColor ?? "#BD77F7",
     }));
   } catch {
     return [
-      { id: 1, slug: "reggaeton", name: "Reggaetón", description: "", accentColor: "#EC4899" },
-      { id: 2, slug: "trap", name: "Trap", description: "", accentColor: "#8B5CF6" },
+      { id: 1, slug: "reggaeton", name: "Reggaetón", description: "", accentColor: "#414545" },
+      { id: 2, slug: "trap", name: "Trap", description: "", accentColor: "#BD77F7" },
     ];
   }
 }

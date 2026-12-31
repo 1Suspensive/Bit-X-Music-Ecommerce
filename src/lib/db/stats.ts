@@ -121,7 +121,7 @@ export async function getCatalogStats(): Promise<CatalogStats> {
       .select({
         name: genresTable.name,
         slug: genresTable.slug,
-        accentColor: sql<string>`coalesce(${genresTable.accentColor}, '#8B5CF6')`,
+        accentColor: sql<string>`coalesce(${genresTable.accentColor}, '#BD77F7')`,
         total: count(beatsTable.id),
         available: sum(sql<number>`case when ${beatsTable.status} = 'available' then 1 else 0 end`),
         sold: sum(sql<number>`case when ${beatsTable.status} = 'sold' then 1 else 0 end`),

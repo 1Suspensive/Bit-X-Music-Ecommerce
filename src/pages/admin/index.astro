@@ -36,8 +36,8 @@ const error = Astro.url.searchParams.get("error");
 
 const statusClass: Record<Beat["status"], string> = {
   draft: "text-muted border-line bg-elevated/60",
-  available: "text-lime border-lime/30 bg-lime/10",
-  reserved: "text-violet border-violet/30 bg-violet/10",
+  available: "text-accent border-violet/30 bg-violet/10",
+  reserved: "text-accent border-violet/30 bg-violet/10",
   sold: "text-sold border-sold/40 bg-sold/10",
   archived: "text-muted border-line bg-bg/60",
 };
@@ -53,7 +53,7 @@ const filters = beatStatusFilters.map((status) => ({
   <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
     <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-violet">Catálogo</p>
+        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">Catálogo</p>
         <h1 class="mt-3 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Gestión de beats</h1>
         <p class="mt-3 max-w-xl text-sm leading-6 text-muted">
           Crea, edita y publica beats. Los borradores y archivados no se muestran en el catálogo público.
@@ -68,7 +68,7 @@ const filters = beatStatusFilters.map((status) => ({
         </a>
         <a
           href="/admin/beats/nuevo"
-          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-lime px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-ink"
         >
           <Plus size={17} stroke-width={1.8} aria-hidden="true" /> Nuevo beat
         </a>
@@ -174,7 +174,7 @@ const filters = beatStatusFilters.map((status) => ({
                   </td>
                   <td class="px-4 py-4 text-sm text-muted sm:px-5">{beat.genre}</td>
                   <td class="hidden px-4 py-4 font-mono text-xs text-muted sm:table-cell sm:px-5">{beat.bpm} · {beat.musicalKey}</td>
-                  <td class="px-4 py-4 font-mono text-xs text-lime sm:px-5">${beat.price}</td>
+                  <td class="px-4 py-4 font-mono text-xs text-accent sm:px-5">${beat.price}</td>
                   <td class="px-4 py-4 sm:px-5">
                     <span class:list={["inline-flex rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em]", statusClass[beat.status]]}>
                       {beatStatusLabels[beat.status] ?? beat.status}

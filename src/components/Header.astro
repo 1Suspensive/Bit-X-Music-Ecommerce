@@ -15,7 +15,7 @@ const links = [
 
 <header
   id="site-header"
-  class="site-header sticky top-0 z-50 border-b border-transparent"
+  class="site-header sticky top-0 z-50 border-b border-line"
 >
   <div
     class="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8"
@@ -33,8 +33,8 @@ const links = [
               href={link.href}
               aria-current={current ? "page" : undefined}
               class:list={[
-                "rounded-md px-3 py-2.5 text-sm transition-colors duration-200 hover:text-ink",
-                current ? "text-ink" : "text-muted",
+                "rounded-md px-3 py-2.5 text-sm transition-colors duration-200 hover:text-accent",
+                current ? "text-ink underline decoration-violet decoration-2 underline-offset-8" : "text-muted",
               ]}
             >
               {link.label}

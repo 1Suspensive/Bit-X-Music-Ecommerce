@@ -155,7 +155,7 @@ const tagsValue = beat?.tags?.join(", ") ?? "";
       </p>
       <button
         type="submit"
-        class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+        class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-ink"
       >
         {submitLabel}
       </button>
@@ -172,12 +172,12 @@ const tagsValue = beat?.tags?.join(", ") ?? "";
         <div class="admin-card">
           <h2 class="admin-card-title">Estado actual</h2>
           <p class="mt-3 font-mono text-lg uppercase tracking-[0.08em] text-ink">{beat.status}</p>
-          <p class="mt-1 font-mono text-sm text-lime">${beat.price} USD</p>
+          <p class="mt-1 font-mono text-sm text-accent">${beat.price} USD</p>
           <a
             href={`/beats/${beat.genreSlug}/${beat.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            class="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm text-violet transition-colors hover:text-ink"
+            class="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm text-accent transition-colors hover:text-ink"
           >
             Ver en el sitio
           </a>

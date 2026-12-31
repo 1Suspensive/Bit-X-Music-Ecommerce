@@ -46,7 +46,7 @@ if (data && Astro.request.method === "POST") {
 }
 ---
 
-<BaseLayout title="Tu pedido" noindex description="Descargas privadas de BITX MUSIC.">
+<BaseLayout title="Tu pedido" noindex description="Descargas privadas de BITXMUSIC.">
   <PageHero
     eyebrow="Compras"
     title={data?.title ?? "Pedido no disponible"}
@@ -86,7 +86,7 @@ if (data && Astro.request.method === "POST") {
               maxlength="160"
               class="min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink"
             />
-            <button class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg">
+            <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-ink">
               Guardar nombre
             </button>
           </form>
@@ -95,7 +95,7 @@ if (data && Astro.request.method === "POST") {
             <button
               name="file"
               value="paquete.zip"
-              class="min-h-12 rounded-md bg-lime px-5 font-medium text-bg"
+              class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-ink"
             >
               Descargar ZIP
             </button>

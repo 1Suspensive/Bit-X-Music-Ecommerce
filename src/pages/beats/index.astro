@@ -157,7 +157,7 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
 
       <a
         href="/como-funciona"
-        class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-violet"
+        class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-accent"
       >
         Ver cómo funciona <ArrowRight
           size={17}
@@ -173,7 +173,7 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
   .filter-console {
     border-radius: 0.75rem;
     border: 1px solid var(--color-line);
-    background: rgb(18 18 26 / 0.6);
+    background: rgb(255 255 255 / 0.92);
     padding: 1.25rem 1.5rem;
   }
 
@@ -235,7 +235,7 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
   .genre-pill.is-active {
     color: var(--color-ink);
     border-color: var(--color-violet);
-    background: rgb(139 92 246 / 0.12);
+    background: rgb(189 119 247 / 0.15);
   }
 
   .filter-count {
@@ -278,7 +278,7 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
   }
 
   .filter-select:focus-visible {
-    outline: 2px solid var(--color-violet);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 

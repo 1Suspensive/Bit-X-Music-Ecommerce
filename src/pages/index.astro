@@ -24,16 +24,16 @@ const homeSchema = [
   {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "BITX MUSIC",
+    name: "BITXMUSIC",
     url: new URL("/", siteUrl).href,
-    logo: new URL("/favicon.svg", siteUrl).href,
+    logo: new URL("/brand/mail.png", siteUrl).href,
     description:
       "Beats exclusivos con proyecto FL Studio, archivos de audio y licencia comercial.",
   },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "BITX MUSIC",
+    name: "BITXMUSIC",
     url: new URL("/", siteUrl).href,
     inLanguage: "es",
   },
@@ -49,7 +49,7 @@ const homeSections = [
 ---
 
 <BaseLayout
-  title="BITX MUSIC — Beats exclusivos con proyecto FL Studio"
+  title="BITXMUSIC — Beats exclusivos con proyecto FL Studio"
   description="Compra beats únicos por $60 USD: WAV, proyecto FL Studio, stems, sonidos y licencia comercial. Cada beat se vende una sola vez."
   jsonLd={homeSchema}
 >
@@ -67,7 +67,7 @@ const homeSections = [
       >
         {
           genres.map((genre) => (
-            <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+            <span class="font-mono text-xs uppercase tracking-[0.18em] text-muted">
               {genre}
             </span>
           ))
@@ -85,7 +85,7 @@ const homeSections = [
           class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
         >
           <SectionHeading
-            eyebrow="Selección BITX"
+            eyebrow="Selección BITXMUSIC"
             title="Encuentra tu próximo sonido."
             description="Cada beat incluye el proyecto completo y desaparece al venderse. Haz click en cualquier card para ver los detalles."
             id="beats-title"
@@ -135,7 +135,7 @@ const homeSections = [
         <PurchaseSteps />
         <a
           href="/como-funciona"
-          class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-violet"
+          class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-accent"
         >
           Ver el proceso completo <ArrowRight
             size={17}
@@ -163,7 +163,7 @@ const homeSections = [
           />
           <a
             href="/preguntas-frecuentes"
-            class="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-violet"
+            class="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-accent"
           >
             Ver todas las preguntas <ArrowRight
               size={17}
