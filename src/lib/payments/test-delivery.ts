@@ -17,7 +17,7 @@ import {
 import { GumroadError, gumroadAccount, saleDetails } from "./gumroad";
 import { saveLicense } from "./license";
 import { sendAccessLink } from "./mail";
-import { disposition, licenseTerms } from "./orders";
+import { disposition } from "./orders";
 
 const day = 86_400_000;
 const testMode = () => readEnv("PAYMENTS_TEST_ONLY") === "true";
@@ -88,6 +88,7 @@ export async function testStatus() {
       and(
         testSales,
         sql`JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.saleId')) <> 'sample-sale-id'`,
+        sql`COALESCE(JSON_UNQUOTE(JSON_EXTRACT(${paymentEvents.payloadJson}, '$.delivery')), 'pending') <> 'duplicate'`,
       ),
     )
     .orderBy(desc(paymentEvents.id))
@@ -224,8 +225,7 @@ export async function processTestDeliveries(sellerId: string) {
             eq(beats.gumroadProductId, paymentTestProduct),
           ),
         );
-      const terms = await licenseTerms();
-      if (!terms || beat?.privatePackagePath !== paymentTestPackage)
+      if (beat?.privatePackagePath !== paymentTestPackage)
         throw new Error("Faltan los archivos de prueba.");
       await stat(resolvePrivateMedia(paymentTestPackage));
       await saveLicense(
@@ -233,7 +233,7 @@ export async function processTestDeliveries(sellerId: string) {
           publicToken: row.eventId,
           buyerName: sale.full_name || "Comprador de prueba",
           paidAt: new Date(sale.created_at),
-          licenseTerms: terms,
+          licenseTerms: "Documento de prueba de BITXMUSIC aplicado al audio sintético de este ensayo. No constituye una licencia comercial.",
           test: true,
         },
         beat.title,

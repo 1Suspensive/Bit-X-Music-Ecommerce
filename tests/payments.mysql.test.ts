@@ -278,7 +278,9 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
   });
 
   it("redirects, processes notices idempotently, and revokes verified downloads", async () => {
-    const { POST: checkout } = await import("../src/pages/api/checkout");
+    const { POST: checkout, GET: status } = await import("../src/pages/api/checkout");
+    const { getSalesStats, getCatalogStats } = await import("../src/lib/db/stats");
+    const { getCatalogBeats, getBeatsByStatus } = await import("../src/lib/db/queries");
     const { POST: webhook } =
       await import("../src/pages/api/webhooks/payments/[key]/[event]");
     const { GET: download } =
@@ -294,6 +296,14 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     } = await import("../src/lib/payments/access");
     const { db } = client;
     const checkoutTarget = new URL("/api/checkout", origin);
+    const checkDelivery = async () => {
+      const url = new URL(checkoutTarget);
+      url.searchParams.set("beat", "fixture-" + suffix);
+      const result = await status({ url } as APIContext);
+      expect(result.headers.get("cache-control")).toContain("no-store");
+      return result.json();
+    };
+    expect(await checkDelivery()).toEqual({ ready: false });
     const response = await checkout({
       request: new Request(checkoutTarget, {
         method: "POST",
@@ -339,6 +349,12 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       .where(eq(orders.beatId, beatId));
     expect(order).toMatchObject({ status: "paid", packagePath: "source.zip" });
     expect(order.licensePdfPath).toMatch(/\.pdf$/);
+    expect(await checkDelivery()).toEqual({ ready: true });
+    expect(await getSalesStats()).toMatchObject({ paidOrders: 1, grossCents: 6000, last30Orders: 1 });
+    expect(await getCatalogStats()).toMatchObject({ soldValueCents: 6000, availableValueCents: 0 });
+    expect(await getBeatsByStatus("sold")).toEqual([expect.objectContaining({ id: beatId })]);
+    expect((await getCatalogBeats()).filter((beat) => beat.status === "available")).toHaveLength(0);
+    expect((await getCatalogBeats()).find((beat) => beat.id === beatId)?.checkoutConfigured).toBe(false);
     expect(published).toBe(false);
     expect(
       await db.select().from(orderJobs).where(eq(orderJobs.orderId, order.id)),
@@ -543,6 +559,9 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     await processTestDeliveries(seller);
     expect(receiptMessages.length).toBe(before + 1);
     expect(await testStatus()).toMatchObject({ orders: 0, paid: false });
+    const { deliveryReady } = await import("../src/lib/payments/checkout-status");
+    expect(await deliveryReady(paymentTestSlug, now.getTime() - 1)).toBe(true);
+    expect(await deliveryReady(paymentTestSlug, now.getTime() + 1)).toBe(false);
     const [beat] = await db
       .select()
       .from(beats)

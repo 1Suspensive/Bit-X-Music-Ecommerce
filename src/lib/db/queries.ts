@@ -118,7 +118,6 @@ export async function getAllBeats(): Promise<Beat[]> {
       .innerJoin(genresTable, eq(beatsTable.genreId, genresTable.id))
       .orderBy(asc(beatsTable.id));
 
-    if (rows.length === 0) return fallbackBeats;
     return rows.map(mapRow);
   } catch (error) {
     console.warn(
@@ -138,11 +137,6 @@ export async function getCatalogBeats(): Promise<Beat[]> {
       .where(inArray(beatsTable.status, ["available", "sold"]))
       .orderBy(asc(beatsTable.id));
 
-    if (rows.length === 0) {
-      return fallbackBeats.filter(
-        (beat) => beat.status === "available" || beat.status === "sold",
-      );
-    }
     return rows.map(mapRow);
   } catch (error) {
     console.warn(

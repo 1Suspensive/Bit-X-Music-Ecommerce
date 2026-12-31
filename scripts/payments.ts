@@ -135,7 +135,8 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
       throw new Error("El token corresponde a otro vendedor.");
     }
     await validateProduct(id, url, false);
-    if (!(await licenseTerms()))
+    if (!(arg === paymentTestSlug && id === paymentTestProduct && readEnv("PAYMENTS_TEST_ONLY") === "true") &&
+        !(await licenseTerms()))
       throw new Error("Configura LICENSE_TERMS_PATH antes de asociar.");
     await db.transaction(async (tx) => {
       const [beat] = await tx

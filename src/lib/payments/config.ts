@@ -51,18 +51,16 @@ export function duration(
 }
 
 export function purchaseEnabled(slug?: string) {
+  const testOnly = readEnv("PAYMENTS_TEST_ONLY") === "true";
   return (
     readEnv("PAYMENTS_ENABLED") === "true" &&
-    (!slug ||
-      readEnv("PAYMENTS_TEST_ONLY") !== "true" ||
-      slug === paymentTestSlug) &&
+    (!slug || (testOnly ? slug === paymentTestSlug : slug !== paymentTestSlug)) &&
     Boolean(
       readEnv("GUMROAD_ACCESS_TOKEN") &&
       readEnv("GUMROAD_SELLER_ID") &&
       tokenPattern.test(readEnv("GUMROAD_WEBHOOK_PATH_SECRET") ?? "") &&
       readEnv("SESSION_SECRET") &&
-      (readEnv("LICENSE_TERMS_PATH") ||
-        readEnv("PAYMENTS_TEST_ONLY") === "true") &&
+      (readEnv("LICENSE_TERMS_PATH") || testOnly) &&
       readEnv("SITE_URL"),
     )
   );

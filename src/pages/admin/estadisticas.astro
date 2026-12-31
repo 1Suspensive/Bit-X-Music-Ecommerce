@@ -47,7 +47,7 @@ const kpis = [
   {
     label: "Valor vendido",
     value: money(catalog.soldValueCents),
-    hint: `${catalog.statusBreakdown.find((s) => s.status === "sold")?.total ?? 0} beats vendidos`,
+    hint: `${catalog.statusBreakdown.find((s) => s.status === "sold")?.total ?? 0} vendidos`,
     tone: "text-sold",
   },
   {
@@ -256,8 +256,8 @@ const health = [
       {
         sales.monthly.length === 0 ? (
           <p class="mt-5 rounded-lg border border-dashed border-line px-4 py-6 text-sm text-muted">
-            Todavía no hay pedidos pagados. La integración de pagos llega en la fase 4,
-            así que estas métricas empezarán a llenarse con la primera venta.
+            Todavía no hay pedidos pagados. Aquí verás los ingresos de cada mes
+            cuando Gumroad confirme la primera venta.
           </p>
         ) : (
           <ul class="mt-5 space-y-3">

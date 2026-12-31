@@ -5,6 +5,7 @@ import { beats, downloadGrants, orderJobs, orders } from "../db/schema";
 import { readEnv } from "../env";
 import {
   paymentTestSlug,
+  paymentTestProduct,
   PRICE_CENTS,
   providerName,
   queueTimestamp,
@@ -14,9 +15,6 @@ import type { GumroadSale } from "./gumroad";
 
 export async function licenseTerms() {
   const file = readEnv("LICENSE_TERMS_PATH");
-  if (readEnv("PAYMENTS_TEST_ONLY") === "true") {
-    return "Documento de prueba de BITXMUSIC aplicado al audio sintético de este ensayo. No constituye una licencia comercial.";
-  }
   if (!file) return null;
   const terms = (await readFile(file, "utf8")).trim();
   if (terms.length < 20 || Buffer.byteLength(terms, "utf8") > 24_000) {
@@ -65,8 +63,9 @@ export async function applyVerifiedSale(sale: GumroadSale) {
     if (
       !beat ||
       beat.gumroadProductId !== sale.product_id ||
-      (readEnv("PAYMENTS_TEST_ONLY") === "true" &&
-        beat.slug !== paymentTestSlug)
+      beat.slug === paymentTestSlug ||
+      sale.product_id === paymentTestProduct ||
+      readEnv("PAYMENTS_TEST_ONLY") === "true"
     )
       return;
 

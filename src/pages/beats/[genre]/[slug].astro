@@ -229,12 +229,13 @@ const breadcrumbSchema = {
                     ${beat.price} <span class="text-sm text-muted">USD</span>
                   </p>
                   {checkoutAvailable ? (
-                    <form method="post" action="/api/checkout" data-astro-reload class="mt-5">
+                    <form method="post" action="/api/checkout" data-astro-reload class="mt-5" data-payment>
                       <input type="hidden" name="beat" value={beat.slug} />
                       <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg sm:w-auto">
                         <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Pagar en Gumroad
                       </button>
-                      <p class="mt-3 text-xs leading-5 text-muted">Tras la confirmación recibirás un enlace privado para descargar el ZIP y la licencia PDF.</p>
+                      <p class="mt-3 text-xs leading-5 text-muted" role="status">Tras la confirmación recibirás un enlace privado para descargar el ZIP y la licencia PDF.</p>
+                      <a href="/recuperar-pedido" class="mt-3 hidden text-sm text-accent underline" data-return>Recuperar pedido</a>
                     </form>
                   ) : (
                     <p class="mt-3 text-xs leading-5 text-muted">La compra en línea aún no está disponible para este beat.</p>
@@ -359,6 +360,47 @@ const breadcrumbSchema = {
 </BaseLayout>
 
 <script>
+  document.addEventListener("astro:page-load", () => {
+    const form = document.querySelector<HTMLFormElement>("[data-payment]");
+    if (!form) return;
+    const message = form.querySelector<HTMLElement>('[role="status"]')!;
+    const link = form.querySelector<HTMLElement>("[data-return]")!;
+    const slug = new FormData(form).get("beat");
+    let timer: number | undefined;
+    let disposed = false;
+    const stop = () => {
+      disposed = true;
+      window.clearTimeout(timer);
+    };
+    document.addEventListener("astro:before-swap", stop, { once: true });
+    window.addEventListener("pagehide", stop, { once: true });
+    form.addEventListener("submit", () => {
+      form.target = "_blank";
+      form.rel = "noopener";
+      link.classList.remove("hidden");
+      message.textContent = "Completa el pago en la pestaña de Gumroad. Esta página se actualizará cuando se confirme el pedido y se envíe el correo.";
+      const start = Date.now();
+      const query = new URLSearchParams({ beat: String(slug), since: String(start) });
+      window.clearTimeout(timer);
+      const check = async () => {
+        if (disposed) return;
+        try {
+          const response = await fetch("/api/checkout?" + query, { cache: "no-store" });
+          if (response.ok && (await response.json()).ready && !disposed) {
+            window.location.assign("/recuperar-pedido?" + query);
+            return;
+          }
+        } catch {
+          // A temporary connection error must not confirm a purchase.
+        }
+        if (disposed) return;
+        if (Date.now() - start < 10 * 60_000) timer = window.setTimeout(check, 10_000);
+        else message.textContent = "Si completaste el pago, revisa tu correo o recupera el pedido con el correo de la compra.";
+      };
+      timer = window.setTimeout(check, 5000);
+    });
+  });
+
   document
     .querySelectorAll<HTMLButtonElement>("[data-beat-preview]")
     .forEach((button) => {

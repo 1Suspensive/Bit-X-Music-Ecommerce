@@ -10,14 +10,15 @@ import {
   paymentEvents,
   requestLimits,
 } from "../db/schema";
-import { providerName, requiredEnv } from "./config";
+import { paymentTestProduct, providerName, requiredEnv } from "./config";
+import { readEnv } from "../env";
 import { gumroad, saleId, successfulSales } from "./gumroad";
 import { saveLicense } from "./license";
 import { sendAccessLink } from "./mail";
 import { processTestDeliveries } from "./test-delivery";
 import { applyVerifiedSale, licenseTerms } from "./orders";
 
-const payload = z.object({ saleId });
+const payload = z.object({ saleId, test: z.boolean().optional() });
 const day = 86_400_000;
 const pending = (date: Date) => new Date(date.getTime() - 5 * 60_000);
 
@@ -51,7 +52,11 @@ async function processEvents(sellerId: string) {
     .limit(50);
   for (const row of rows) {
     try {
-      const { saleId: reference } = payload.parse(row.payloadJson);
+      const { saleId: reference, test } = payload.parse(row.payloadJson);
+      if (test) {
+        await db.update(paymentEvents).set({ processedAt: new Date() }).where(eq(paymentEvents.id, row.id));
+        continue;
+      }
       const [existing] = await db
         .select({ id: orders.id })
         .from(orders)
@@ -102,7 +107,8 @@ async function reconcile(sellerId: string) {
       ),
     );
   for (const beat of mapped) {
-    if (!beat.productId) continue;
+    if (!beat.productId || beat.productId === paymentTestProduct ||
+        readEnv("PAYMENTS_TEST_ONLY") === "true") continue;
     try {
       const after = beat.last
         ? new Date(beat.last.getTime() - 2 * day).toISOString().slice(0, 10)
@@ -212,6 +218,8 @@ async function processJobs() {
             .where(eq(orders.id, order.id));
         }
         if (job.kind === "email") {
+          if (!order.licensePdfPath || !order.packagePath)
+            throw new Error("Los archivos del pedido todavía no están listos.");
           await sendAccessLink(order.buyerEmail, {
             title: beat.title,
             reference: order.publicToken,

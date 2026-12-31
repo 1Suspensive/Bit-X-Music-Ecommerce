@@ -99,7 +99,7 @@ export async function syncBeat(id: number, link?: string, publish = false) {
     const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.beatId, id)).limit(1);
     if (order || !await hasPublicFile(beat.coverPath) || !await hasPublicFile(beat.previewPath) || !beat.privatePackagePath ||
         !(await stat(resolvePrivateMedia(beat.privatePackagePath)).catch(() => null))?.isFile() ||
-        !(await licenseTerms().catch(() => null)))
+        (beat.slug !== paymentTestSlug && !(await licenseTerms().catch(() => null))))
       throw new AdminDataError("Para publicar necesitas portada, preview, ZIP privado, licencia y un beat sin pedidos.");
   }
   link ??= beat.gumroadSync?.link;

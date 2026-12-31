@@ -2,11 +2,21 @@ import type { APIRoute } from "astro";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../lib/db/client";
 import { beats } from "../../lib/db/schema";
-import { sameOrigin, withinLimit } from "../../lib/payments/access";
-import { PRICE_CENTS, purchaseEnabled } from "../../lib/payments/config";
+import { privateHeaders, sameOrigin, withinLimit } from "../../lib/payments/access";
+import { paymentTestSlug, paymentTestProduct, paymentTestPackage, PRICE_CENTS, purchaseEnabled } from "../../lib/payments/config";
+import { deliveryReady } from "../../lib/payments/checkout-status";
+import { licenseTerms } from "../../lib/payments/orders";
+import { resolvePrivateMedia } from "../../lib/storage";
+import { stat } from "node:fs/promises";
 import { gumroad, validateProduct } from "../../lib/payments/gumroad";
 
 export const prerender = false;
+
+// Only report the public sale state. This endpoint never grants access to a purchase.
+export const GET: APIRoute = async ({ url }) => {
+  const ready = await deliveryReady(url.searchParams.get("beat") ?? "", Number(url.searchParams.get("since")));
+  return Response.json({ ready }, { headers: privateHeaders });
+};
 
 export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   if (!purchaseEnabled())
@@ -38,6 +48,11 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
       status: 409,
     });
   try {
+    const permitted = slug === paymentTestSlug
+      ? beat.gumroadProductId === paymentTestProduct && beat.privatePackagePath === paymentTestPackage
+      : beat.gumroadProductId !== paymentTestProduct && Boolean(await licenseTerms());
+    if (!permitted || !(await stat(resolvePrivateMedia(beat.privatePackagePath))).isFile())
+      throw new Error("Entrega no disponible.");
     await validateProduct(beat.gumroadProductId, beat.gumroadCheckoutUrl, true);
     return new Response(null, {
       status: 303,
