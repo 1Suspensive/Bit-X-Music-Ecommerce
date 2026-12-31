@@ -8,7 +8,7 @@ interface Props {
   email?: string;
 }
 
-const { title, description = "Panel de administración de BITX MUSIC.", email } =
+const { title, description = "Panel de administración de BITXMUSIC.", email } =
   Astro.props;
 ---
 
@@ -18,29 +18,29 @@ const { title, description = "Panel de administración de BITX MUSIC.", email } 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0A0A0F" />
-    <title>{title} · Admin BITX</title>
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>{title} · Admin BITXMUSIC</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
   </head>
   <body class="min-h-screen bg-bg font-body text-ink antialiased">
     <div class="grain" aria-hidden="true"></div>
     <a
       href="#admin-main"
-      class="fixed left-4 top-4 z-[100] -translate-y-24 rounded-md bg-lime px-4 py-3 font-medium text-bg transition-transform focus:translate-y-0"
+      class="fixed left-4 top-4 z-[100] -translate-y-24 rounded-md bg-ink px-4 py-3 font-medium text-bg transition-transform focus:translate-y-0"
       >Saltar al contenido</a
     >
 
     <header class="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-xl">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <div class="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 sm:px-8">
         <div class="flex items-center gap-3">
           <Logo />
           <span
-            class="rounded-full border border-violet/40 bg-violet/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-violet"
+            class="rounded-full border border-violet/40 bg-violet/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-accent"
             >Admin</span
           >
         </div>
-        <nav class="flex items-center gap-0.5" aria-label="Secciones del panel">
+        <nav class="flex flex-wrap items-center gap-0.5 pb-2 md:pb-0" aria-label="Secciones del panel">
           <a
             href="/admin"
             class="rounded-md px-2.5 py-2 text-sm text-muted transition-colors hover:text-ink sm:px-3"

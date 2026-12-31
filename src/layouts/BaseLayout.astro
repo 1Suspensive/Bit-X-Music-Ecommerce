@@ -1,8 +1,7 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
-import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
-import spaceGrotesk700 from "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url";
+import headingFont from "@fontsource/cormorant-unicase/files/cormorant-unicase-latin-700-normal.woff2?url";
 import SEO from "../components/SEO.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
@@ -19,7 +18,7 @@ interface Props {
 }
 
 const {
-  title = "BITX MUSIC — Tu beat, tu proyecto, tu control",
+  title = "BITXMUSIC — Tu beat, tu proyecto, tu control",
   description = "Beats exclusivos con proyecto FL Studio, WAV, sonidos y licencia comercial. Cada beat se vende una sola vez.",
   image,
   noindex = false,
@@ -32,24 +31,17 @@ const {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0A0A0F" />
+    <meta name="theme-color" content="#FFFFFF" />
     <ClientRouter />
     <script is:inline set:html={motionInitScript} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <link
       rel="preload"
-      href={spaceGrotesk700}
+      href={headingFont}
       as="font"
       type="font/woff2"
       crossorigin="anonymous"
       fetchpriority="high"
-    />
-    <link
-      rel="preload"
-      href={inter400}
-      as="font"
-      type="font/woff2"
-      crossorigin="anonymous"
     />
     <SEO
       title={title}
@@ -62,7 +54,7 @@ const {
   <body class="bg-bg font-body text-ink antialiased">
     <a
       href="#contenido"
-      class="fixed left-4 top-4 z-[100] -translate-y-24 rounded-md bg-lime px-4 py-3 font-medium text-bg transition-transform focus:translate-y-0"
+      class="fixed left-4 top-4 z-[100] -translate-y-24 rounded-md bg-ink px-4 py-3 font-medium text-bg transition-transform focus:translate-y-0"
       >Saltar al contenido</a
     >
     <div class="grain" aria-hidden="true"></div>

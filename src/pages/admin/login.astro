@@ -23,11 +23,11 @@ const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar ses
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0A0A0F" />
-    <title>Acceso · Admin BITX</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>Acceso · Admin BITXMUSIC</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
   </head>
-  <body class="flex min-h-screen items-center justify-center bg-bg px-5 py-12 font-body text-ink antialiased">
+  <body class="flex min-h-screen items-center justify-center paper px-5 py-12 font-body text-ink antialiased">
     <div class="grain" aria-hidden="true"></div>
 
     <main class="w-full max-w-sm">
@@ -37,7 +37,7 @@ const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar ses
 
       <div class="mt-10 rounded-2xl border border-line bg-surface p-7 sm:p-8">
         <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 items-center justify-center rounded-lg border border-violet/40 bg-violet/10 text-violet">
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg border border-violet/40 bg-violet/10 text-accent">
             <Lock size={18} stroke-width={1.5} aria-hidden="true" />
           </span>
           <div>
@@ -107,7 +107,7 @@ const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar ses
 
           <button
             type="submit"
-            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-[#d4ff70]"
+            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-ink"
           >
             Entrar
             <ArrowRight size={16} stroke-width={1.6} aria-hidden="true" />
@@ -116,7 +116,7 @@ const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar ses
       </div>
 
       <p class="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-        BITX MUSIC · Acceso interno
+        BITXMUSIC · Acceso interno
       </p>
     </main>
   </body>

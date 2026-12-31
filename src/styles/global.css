@@ -1,32 +1,31 @@
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/space-grotesk/latin-600.css";
-@import "@fontsource/space-grotesk/latin-700.css";
-@import "@fontsource/jetbrains-mono/latin-400.css";
-@import "@fontsource/jetbrains-mono/latin-500.css";
+@import "@fontsource/cormorant-unicase/latin-600.css";
+@import "@fontsource/cormorant-unicase/latin-700.css";
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0a0a0f;
-  --color-surface: #12121a;
-  --color-elevated: #1b1b27;
-  --color-line: #2a2a3a;
-  --color-ink: #f4f4f8;
-  --color-muted: #9a9ab0;
-  --color-lime: #c6ff3d;
-  --color-violet: #8b5cf6;
-  --color-magenta: #ec4899;
-  --color-sold: #ff4d6d;
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --color-bg: #fff;
+  --color-surface: #fff;
+  --color-ink: #000;
+  --color-muted: #414545;
+  --color-violet: #bd77f7;
+  --color-accent: color-mix(in srgb, var(--color-violet) 55%, black);
+  --color-line: color-mix(in srgb, var(--color-muted) 25%, white);
+  --color-elevated: color-mix(in srgb, var(--color-muted) 5%, white);
+  --color-sold: var(--color-muted);
+  --font-display: "Cormorant Unicase", Georgia, serif;
+  --font-body: Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-mono: var(--font-body);
 }
 
 :root {
-  color-scheme: dark;
-  --scroll-track: #0a0a0f;
-  --scroll-thumb: #2e2e42;
-  --scroll-thumb-hover: #8b5cf6;
+  color-scheme: light;
+  --scroll-track: var(--color-bg);
+  --scroll-thumb: var(--color-muted);
+  --scroll-thumb-hover: var(--color-violet);
+}
+
+.paper {
+  background: var(--color-bg) url("/brand/paper.webp") center / cover;
 }
 
 html {
@@ -45,8 +44,8 @@ body {
 }
 
 ::selection {
-  background: var(--color-lime);
-  color: var(--color-bg);
+  background: var(--color-violet);
+  color: var(--color-ink);
 }
 
 a,
@@ -60,7 +59,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-violet);
+  outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
 
@@ -182,7 +181,7 @@ textarea.admin-field {
 
 
 .site-header {
-  background: rgb(10 10 15 / 0.55);
+  background: rgb(255 255 255 / 0.93);
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
@@ -191,7 +190,7 @@ textarea.admin-field {
 
 .site-header.is-scrolled,
 .site-header:has([aria-expanded="true"]) {
-  background: rgb(10 10 15 / 0.9);
+  background: rgb(255 255 255 / 0.9);
   border-color: var(--color-line);
   backdrop-filter: blur(18px);
 }
@@ -306,11 +305,7 @@ details[open] .faq-chevron {
 
 @media (min-width: 1280px) {
   .home-shell {
-    padding-right: 11rem;
-  }
-
-  .home-shell .hero-title {
-    font-size: clamp(3.1rem, 5.6vw, 5.8rem);
+    padding-inline: clamp(0rem, (100vw - 80rem) / 2, 11rem) 11rem;
   }
 }
 
