@@ -194,7 +194,7 @@ El banner llega a ambos bordes de la pantalla. Solo el contenido interior reserv
 
 Los fondos claros usan papel y grafito (`/brand/paper.webp`). El modo oscuro y la llamada a explorar el catálogo usan la nebulosa morada (`/brand/galaxy.webp`). El pie y el reproductor conservan el fondo negro en ambos modos.
 
-**Tema**. `ThemeToggle.astro` alterna el modo claro y el oscuro en la tienda y el panel. El navegador guarda la elección en `localStorage` con la clave `bitx-theme`. El modo claro es el inicial. La raíz del documento recibe el tema antes de pintar y lo conserva durante las transiciones de Astro. El script inicial está autorizado mediante su hash en la política CSP.
+**Tema**. `ThemeToggle.astro` alterna el modo claro y el oscuro en la tienda y el panel. El navegador guarda la elección en `localStorage` con la clave `bitx-theme`. El modo oscuro es el inicial. La raíz del documento recibe el tema antes de pintar y lo conserva durante las transiciones de Astro. El script inicial está autorizado mediante su hash en la política CSP.
 
 El panel, pedidos y errores comparten los mismos tokens. El correo utiliza el logotipo PNG y una cabecera serif con Georgia por compatibilidad. La licencia PDF usa Times y Helvetica.
 

@@ -6,7 +6,7 @@ import { Moon, Sun } from "@lucide/astro";
   type="button"
   class="theme-toggle inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-violet hover:bg-elevated"
   aria-label="Modo oscuro"
-  aria-pressed="false"
+  aria-pressed="true"
   title="Alternar modo claro y oscuro"
 >
   <Moon class="moon" size={19} stroke-width={1.6} aria-hidden="true" />
@@ -44,7 +44,7 @@ import { Moon, Sun } from "@lucide/astro";
   });
 
   document.addEventListener("astro:before-swap", (event) => {
-    event.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme ?? "light";
+    event.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme ?? "dark";
   });
   document.addEventListener("astro:page-load", syncToggle);
   syncToggle();

@@ -4,8 +4,8 @@ export const motionInitScript =
   'if ("IntersectionObserver" in window) document.documentElement.classList.add("motion-ready");';
 
 export const themeInitScript = `try {
-  if (localStorage.getItem("bitx-theme") === "dark")
-    document.documentElement.dataset.theme = "dark";
+  if (localStorage.getItem("bitx-theme") === "light")
+    document.documentElement.dataset.theme = "light";
 } catch {}`;
 
 const themeScriptHash = createHash("sha256")
