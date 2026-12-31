@@ -9,6 +9,13 @@ import type { Beat, BeatStatus, Genre } from "../../data/beats";
 import type { BeatStatusFilter } from "../admin/validation";
 import { hasCatalogPaymentColumns } from "./payment-columns";
 
+// Keep custom genre colors and adapt the two original catalog defaults.
+export function genreAccent(color: string | null): string {
+  if (color?.toUpperCase() === "#EC4899") return "#414545";
+  if (!color || color.toUpperCase() === "#8B5CF6") return "#BD77F7";
+  return color;
+}
+
 function normalizeGenre(value: string): string {
   return value
     .toLowerCase()
@@ -61,7 +68,7 @@ function mapRow(row: BeatRow): Beat {
     privatePackage: row.privatePackagePath ?? "",
     description: row.description ?? "",
     durationSeconds: 0,
-    accentColor: row.accentColor ?? "#BD77F7",
+    accentColor: genreAccent(row.accentColor),
     samplesCleared: row.samplesCleared,
     checkoutConfigured: Boolean(row.gumroadProductId && row.gumroadCheckoutUrl &&
       row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000),
@@ -204,7 +211,7 @@ export async function getGenres(): Promise<Genre[]> {
       slug: row.slug,
       name: row.name,
       description: row.description ?? "",
-      accentColor: row.accentColor ?? "#BD77F7",
+      accentColor: genreAccent(row.accentColor),
     }));
   } catch {
     return [

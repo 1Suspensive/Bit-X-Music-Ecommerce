@@ -1,5 +1,6 @@
 import { and, count, eq, gte, isNotNull, sql, sum } from "drizzle-orm";
 import { db } from "../db/client";
+import { genreAccent } from "./queries";
 import {
   beats as beatsTable,
   downloadGrants,
@@ -121,7 +122,7 @@ export async function getCatalogStats(): Promise<CatalogStats> {
       .select({
         name: genresTable.name,
         slug: genresTable.slug,
-        accentColor: sql<string>`coalesce(${genresTable.accentColor}, '#BD77F7')`,
+        accentColor: genresTable.accentColor,
         total: count(beatsTable.id),
         available: sum(sql<number>`case when ${beatsTable.status} = 'available' then 1 else 0 end`),
         sold: sum(sql<number>`case when ${beatsTable.status} = 'sold' then 1 else 0 end`),
@@ -152,7 +153,7 @@ export async function getCatalogStats(): Promise<CatalogStats> {
       genreBreakdown: genreRows.map((row) => ({
         name: row.name,
         slug: row.slug,
-        accentColor: row.accentColor,
+        accentColor: genreAccent(row.accentColor),
         total: numeric(row.total),
         available: numeric(row.available),
         sold: numeric(row.sold),

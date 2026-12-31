@@ -5,6 +5,7 @@ import Flash from "../../../components/admin/Flash.astro";
 import BeatForm from "../../../components/admin/BeatForm.astro";
 import BeatAssets from "../../../components/admin/BeatAssets.astro";
 import { readSession } from "../../../lib/auth/session";
+import { beatStatusLabel } from "../../../lib/admin/validation";
 import { getAllBeats, getGenres } from "../../../lib/db/queries";
 
 export const prerender = false;
@@ -22,14 +23,6 @@ if (!beat) return Astro.redirect("/admin?error=beat", 303);
 const genres = await getGenres();
 const ok = Astro.url.searchParams.get("ok");
 const error = Astro.url.searchParams.get("error");
-
-const statusLabel: Record<string, string> = {
-  draft: "Borrador",
-  available: "Disponible",
-  reserved: "Reservado",
-  sold: "Vendido",
-  archived: "Archivado",
-};
 
 const actions: { status: string; label: string; icon: "Rocket" | "Archive" | "CircleArrowRight" }[] = [];
 if (beat.status === "draft" || beat.status === "archived") {
@@ -57,7 +50,7 @@ if (beat.status === "draft") {
       <div>
         <h1 class="font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{beat.title}</h1>
         <p class="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-          {beat.genre} · {beat.bpm} BPM · {beat.musicalKey} · <span class="text-ink">{statusLabel[beat.status]}</span>
+          {beat.genre} · {beat.bpm} BPM · {beat.musicalKey} · <span class="text-ink">{beatStatusLabel[beat.status]}</span>
         </p>
       </div>
     </div>

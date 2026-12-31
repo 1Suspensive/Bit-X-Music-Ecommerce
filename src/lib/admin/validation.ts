@@ -17,6 +17,14 @@ export const beatStatusFilters = [
 
 export type BeatStatusFilter = (typeof beatStatusFilters)[number];
 
+export const beatStatusLabel = {
+  draft: "Borrador",
+  available: "Disponible",
+  reserved: "Reservado",
+  sold: "Vendido",
+  archived: "Archivado",
+};
+
 export const beatStatusLabels: Record<string, string> = {
   all: "Todos",
   available: "Disponibles",
