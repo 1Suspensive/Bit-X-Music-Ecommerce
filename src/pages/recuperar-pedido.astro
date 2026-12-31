@@ -111,7 +111,7 @@ if (!verify && !trial && found.length === 1)
           </p>
           <input type="hidden" name="action" value="verify" />
           <input type="hidden" name="key" value={key} />
-          <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-ink">
+          <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-black">
             Confirmar acceso
           </button>
           <a class="block text-sm text-muted underline underline-offset-4" href="/recuperar-pedido" data-astro-reload>
@@ -122,7 +122,7 @@ if (!verify && !trial && found.length === 1)
         <section aria-label="Pedidos disponibles" class="space-y-4">
           {trial && (
             <div class="flex flex-wrap gap-3 rounded-xl border border-line bg-surface p-6">
-              <a class="rounded-md bg-ink px-5 py-3 font-medium text-bg transition-colors hover:bg-violet hover:text-ink" href="/api/descarga-prueba/paquete.zip" download data-astro-reload>Descargar ZIP</a>
+              <a class="rounded-md bg-ink px-5 py-3 font-medium text-bg transition-colors hover:bg-violet hover:text-black" href="/api/descarga-prueba/paquete.zip" download data-astro-reload>Descargar ZIP</a>
               <a class="rounded-md border border-line px-5 py-3 font-medium text-ink" href="/api/descarga-prueba/licencia.pdf" download data-astro-reload>Descargar licencia PDF</a>
             </div>
           )}
@@ -165,7 +165,7 @@ if (!verify && !trial && found.length === 1)
             required
             class="min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink"
           />
-          <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-ink">
+          <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-black">
             Enviar enlace
           </button>
         </form>

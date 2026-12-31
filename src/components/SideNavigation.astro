@@ -16,8 +16,6 @@ const { sections } = Astro.props;
   data-side-nav
   aria-label="Navegación por secciones del home"
 >
-  <p class="side-caption" aria-hidden="true">BITXMUSIC / TRACKLIST</p>
-
   <div class="side-links">
     {
       sections.map((section, index) => (
@@ -72,18 +70,6 @@ const { sections } = Astro.props;
       pointer-events: none;
     }
 
-    .side-caption {
-      position: absolute;
-      top: 3.5rem;
-      right: 4.5rem;
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: 8px;
-      letter-spacing: 0.16em;
-      color: var(--color-muted);
-      opacity: 0.65;
-    }
-
     .side-links {
       position: absolute;
       inset: 0;
@@ -108,7 +94,7 @@ const { sections } = Astro.props;
       text-transform: uppercase;
       white-space: nowrap;
       color: var(--color-muted);
-      opacity: 0.58;
+      opacity: 0.9;
       pointer-events: auto;
       transform: translate3d(0, var(--link-y), 0);
       transition:
@@ -202,8 +188,8 @@ const { sections } = Astro.props;
       inset: 0 0 0 auto;
       width: 3.5rem;
       overflow: hidden;
-      border-left: 1px solid rgb(65 69 69 / 0.22);
-      background: linear-gradient(to left, rgb(255 255 255 / 0.9), transparent);
+      border-left: 1px solid var(--color-line);
+      background: linear-gradient(to left, color-mix(in srgb, var(--color-bg) 90%, transparent), transparent);
     }
 
     .rail-ticks {
@@ -227,7 +213,7 @@ const { sections } = Astro.props;
       font-size: 8px;
       line-height: 1;
       color: var(--color-muted);
-      opacity: 0.48;
+      opacity: 0.76;
     }
 
     .scroll-fader {

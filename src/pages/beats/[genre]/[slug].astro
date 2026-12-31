@@ -8,6 +8,7 @@ import {
   FileCheck,
 } from "@lucide/astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { Image } from "astro:assets";
 import BeatCard from "../../../components/BeatCard.astro";
 import { getCatalogBeats, getBeatBySlug } from "../../../lib/db/queries";
 
@@ -115,11 +116,15 @@ const breadcrumbSchema = {
         <div class="motion-card">
           {
             beat.cover ? (
-              <img
+              <Image
                 src={beat.cover}
                 alt={`Portada del beat ${beat.title}`}
-                width="800"
-                height="800"
+                width={800}
+                height={800}
+                widths={[400, 600, 800]}
+                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 42vw, 90vw"
+                format="webp"
+                quality={78}
                 loading="eager"
                 fetchpriority="high"
                 decoding="async"
@@ -188,7 +193,7 @@ const breadcrumbSchema = {
                 data-src={beat.preview}
                 data-title={beat.title}
                 disabled={!available || !beat.preview}
-                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-ink px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                class="inline-flex min-h-12 items-center gap-2 rounded-md bg-ink px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={`Reproducir preview de ${beat.title}`}
               >
                 <Play

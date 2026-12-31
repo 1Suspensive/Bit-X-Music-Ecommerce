@@ -6,12 +6,14 @@ interface Props {
 const { dark = false } = Astro.props;
 ---
 
-<a href="/" class="inline-flex h-16 w-40 items-center" aria-label="BITXMUSIC, inicio">
-  <img
-    src={dark ? "/brand/wordmark-inverse.webp" : "/brand/wordmark.webp"}
-    alt="BITXMUSIC"
-    class="h-full w-full object-contain"
-    width="160"
-    height="64"
-  />
-</a>
+<a href="/" class:list={["wordmark inline-flex h-16 w-36 sm:w-40", { inverse: dark }]} aria-label="BITXMUSIC, inicio"></a>
+
+<style>
+  .wordmark {
+    background: url("/brand/wordmark.webp") center / contain no-repeat;
+  }
+  .inverse,
+  :global([data-theme="dark"]) .wordmark {
+    background-image: url("/brand/wordmark-inverse.webp");
+  }
+</style>

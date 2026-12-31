@@ -89,7 +89,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
     justify-content: center;
     border-radius: 9999px;
     border: 1px solid var(--color-line);
-    background: rgb(255 255 255 / 0.95);
+    background: color-mix(in srgb, var(--color-surface) 95%, transparent);
     color: var(--color-muted);
     backdrop-filter: blur(6px);
     transition:
@@ -239,7 +239,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
 
   .quickview-play:hover {
     background: var(--color-violet);
-    color: var(--color-ink);
+    color: black;
   }
 
   .quickview-detail {

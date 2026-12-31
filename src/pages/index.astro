@@ -17,7 +17,7 @@ import { faqs } from "../data/faqs";
 const catalog = await getCatalogBeats();
 const beats = catalog.filter((beat) => beat.status === "available");
 const genreRows = await getGenres();
-const genres = genreRows.map((genre) => genre.name);
+const genres = genreRows;
 
 const siteUrl = Astro.site ?? Astro.url.origin;
 const homeSchema = [
@@ -55,26 +55,9 @@ const homeSections = [
 >
   <SideNavigation sections={homeSections} />
 
+  <Hero genres={genres} />
+
   <div class="home-shell">
-    <Hero />
-
-    <div
-      class="border-y border-line bg-surface/30"
-      aria-label="Géneros del catálogo"
-    >
-      <div
-        class="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 sm:px-8 sm:justify-between"
-      >
-        {
-          genres.map((genre) => (
-            <span class="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-              {genre}
-            </span>
-          ))
-        }
-      </div>
-    </div>
-
     <section
       id="beats"
       class="reveal scroll-mt-24"

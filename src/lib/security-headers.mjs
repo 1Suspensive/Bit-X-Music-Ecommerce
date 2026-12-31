@@ -3,6 +3,15 @@ import { createHash } from "node:crypto";
 export const motionInitScript =
   'if ("IntersectionObserver" in window) document.documentElement.classList.add("motion-ready");';
 
+export const themeInitScript = `try {
+  if (localStorage.getItem("bitx-theme") === "dark")
+    document.documentElement.dataset.theme = "dark";
+} catch {}`;
+
+const themeScriptHash = createHash("sha256")
+  .update(themeInitScript)
+  .digest("base64");
+
 const motionScriptHash = createHash("sha256")
   .update(motionInitScript)
   .digest("base64");
@@ -14,7 +23,7 @@ export function securityHeaders(development = false) {
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self' mailto: https://gumroad.com https://*.gumroad.com",
-    `script-src 'self' 'sha256-${motionScriptHash}'`,
+    `script-src 'self' 'sha256-${motionScriptHash}' 'sha256-${themeScriptHash}'`,
     "script-src-attr 'none'",
     development ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
     "style-src-attr 'unsafe-inline'",

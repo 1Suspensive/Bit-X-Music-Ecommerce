@@ -173,7 +173,7 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
   .filter-console {
     border-radius: 0.75rem;
     border: 1px solid var(--color-line);
-    background: rgb(255 255 255 / 0.92);
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
     padding: 1.25rem 1.5rem;
   }
 

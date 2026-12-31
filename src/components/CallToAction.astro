@@ -10,14 +10,18 @@ const { id } = Astro.props;
 
 <section id={id} class="reveal px-5 py-20 sm:px-8 sm:py-24">
   <div
-    class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-sm bg-ink px-6 py-12 sm:px-12 sm:py-16"
+    class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-sm bg-black px-6 py-12 sm:px-12 sm:py-16"
   >
-    <div
-      class="pointer-events-none absolute inset-0 -z-10"
-      style="background: url(/brand/orbit-inverse.webp) right center / auto 150% no-repeat; opacity: 0.13;"
-      aria-hidden="true"
-    >
-    </div>
+    <img
+      class="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover"
+      src="/brand/galaxy.webp"
+      srcset="/brand/galaxy-small.webp 900w, /brand/galaxy.webp 1800w"
+      sizes="(min-width: 1280px) 1280px, 100vw"
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="absolute inset-0 -z-10 bg-linear-to-r from-black via-black/75 to-black/50" aria-hidden="true"></div>
     <div
       class="flex flex-col gap-8 md:flex-row md:items-end md:justify-between"
     >
@@ -38,7 +42,7 @@ const { id } = Astro.props;
       </div>
       <a
         href="/#beats"
-        class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-md bg-bg px-6 py-3 text-sm font-medium text-ink transition-colors duration-200 hover:bg-violet hover:text-ink"
+        class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-md bg-white px-6 py-3 text-sm font-medium text-black transition-colors duration-200 hover:bg-violet hover:text-black"
       >
         Explorar beats <ArrowRight
           size={18}

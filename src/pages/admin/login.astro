@@ -2,6 +2,8 @@
 import { Lock, Mail, ArrowRight } from "@lucide/astro";
 import "../../styles/global.css";
 import Logo from "../../components/Logo.astro";
+import ThemeToggle from "../../components/ThemeToggle.astro";
+import { themeInitScript } from "../../lib/security-headers.mjs";
 import { readSession } from "../../lib/auth/session";
 
 export const prerender = false;
@@ -24,11 +26,13 @@ const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar ses
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#FFFFFF" />
+    <script is:inline set:html={themeInitScript} />
     <title>Acceso · Admin BITXMUSIC</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
   </head>
   <body class="flex min-h-screen items-center justify-center paper px-5 py-12 font-body text-ink antialiased">
     <div class="grain" aria-hidden="true"></div>
+    <div class="absolute right-5 top-5"><ThemeToggle /></div>
 
     <main class="w-full max-w-sm">
       <div class="flex items-center justify-center">
@@ -107,7 +111,7 @@ const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar ses
 
           <button
             type="submit"
-            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-ink"
+            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-black"
           >
             Entrar
             <ArrowRight size={16} stroke-width={1.6} aria-hidden="true" />

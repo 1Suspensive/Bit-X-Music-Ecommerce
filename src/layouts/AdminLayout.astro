@@ -1,6 +1,8 @@
 ---
 import "../styles/global.css";
 import Logo from "../components/Logo.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import { themeInitScript } from "../lib/security-headers.mjs";
 
 interface Props {
   title: string;
@@ -19,6 +21,7 @@ const { title, description = "Panel de administración de BITXMUSIC.", email } =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#FFFFFF" />
+    <script is:inline set:html={themeInitScript} />
     <title>{title} · Admin BITXMUSIC</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -40,7 +43,7 @@ const { title, description = "Panel de administración de BITXMUSIC.", email } =
             >Admin</span
           >
         </div>
-        <nav class="flex flex-wrap items-center gap-0.5 pb-2 md:pb-0" aria-label="Secciones del panel">
+        <nav class="order-last flex flex-wrap items-center gap-0.5 pb-2 md:order-none md:pb-0" aria-label="Secciones del panel">
           <a
             href="/admin"
             class="rounded-md px-2.5 py-2 text-sm text-muted transition-colors hover:text-ink sm:px-3"
@@ -64,6 +67,7 @@ const { title, description = "Panel de administración de BITXMUSIC.", email } =
             >Ver sitio</a
           >
         </nav>
+        <ThemeToggle />
         {
           email && (
             <form method="POST" action="/api/admin/logout" class="flex items-center gap-3">

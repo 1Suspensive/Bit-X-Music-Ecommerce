@@ -19,13 +19,41 @@
 
 :root {
   color-scheme: light;
+  --paper-image: url("/brand/paper.webp");
+  --orbit-image: url("/brand/ink-orbit.webp");
   --scroll-track: var(--color-bg);
   --scroll-thumb: var(--color-muted);
   --scroll-thumb-hover: var(--color-violet);
 }
 
+@media (max-width: 700px) {
+  :root {
+    --orbit-image: url("/brand/ink-orbit-small.webp");
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #000;
+  --color-surface: color-mix(in srgb, #414545 18%, black);
+  --color-ink: #fff;
+  --color-muted: color-mix(in srgb, #414545 28%, white);
+  --color-accent: var(--color-violet);
+  --color-line: #414545;
+  --color-elevated: color-mix(in srgb, #414545 34%, black);
+  --paper-image: url("/brand/galaxy.webp");
+}
+
 .paper {
-  background: var(--color-bg) url("/brand/paper.webp") center / cover;
+  background: var(--color-bg) var(--paper-image) center / cover;
+}
+
+[data-theme="dark"] .paper {
+  background-image: linear-gradient(90deg, black, rgb(0 0 0 / 0.45)), var(--paper-image);
+}
+
+[data-theme="dark"] .grain {
+  opacity: 0.025;
 }
 
 html {
@@ -45,7 +73,7 @@ body {
 
 ::selection {
   background: var(--color-violet);
-  color: var(--color-ink);
+  color: black;
 }
 
 a,
@@ -181,7 +209,7 @@ textarea.admin-field {
 
 
 .site-header {
-  background: rgb(255 255 255 / 0.93);
+  background: color-mix(in srgb, var(--color-bg) 93%, transparent);
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
@@ -190,7 +218,7 @@ textarea.admin-field {
 
 .site-header.is-scrolled,
 .site-header:has([aria-expanded="true"]) {
-  background: rgb(255 255 255 / 0.9);
+  background: color-mix(in srgb, var(--color-bg) 90%, transparent);
   border-color: var(--color-line);
   backdrop-filter: blur(18px);
 }

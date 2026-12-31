@@ -1,6 +1,7 @@
 ---
 import { Menu, X } from "@lucide/astro";
 import Logo from "./Logo.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 
 const pathname = Astro.url.pathname;
 const links = [
@@ -43,21 +44,24 @@ const links = [
         })
       }
     </nav>
-    <button
-      id="menu-toggle"
-      type="button"
-      class="flex h-11 w-11 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-elevated lg:hidden"
-      aria-label="Abrir menú"
-      aria-expanded="false"
-      aria-controls="mobile-menu"
-    >
-      <span data-icon-open
-        ><Menu size={22} stroke-width={1.5} aria-hidden="true" /></span
+    <div class="flex items-center gap-2 sm:gap-3">
+      <ThemeToggle />
+      <button
+        id="menu-toggle"
+        type="button"
+        class="flex h-11 w-11 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-elevated lg:hidden"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
       >
-      <span data-icon-close class="hidden"
-        ><X size={22} stroke-width={1.5} aria-hidden="true" /></span
-      >
-    </button>
+        <span data-icon-open
+          ><Menu size={22} stroke-width={1.5} aria-hidden="true" /></span
+        >
+        <span data-icon-close class="hidden"
+          ><X size={22} stroke-width={1.5} aria-hidden="true" /></span
+        >
+      </button>
+    </div>
   </div>
   <nav
     id="mobile-menu"

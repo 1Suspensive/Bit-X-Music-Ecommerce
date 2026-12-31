@@ -11,7 +11,7 @@ const { eyebrow, title, description, id } = Astro.props;
 
 <div class="max-w-2xl">
   <p
-    class="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent"
+    class="section-kicker font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent"
   >
     {eyebrow}
   </p>
@@ -27,3 +27,21 @@ const { eyebrow, title, description, id } = Astro.props;
     )
   }
 </div>
+
+<style>
+  .section-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .section-kicker::after {
+    content: "";
+    width: 3.4rem;
+    height: 0.7rem;
+    border-top: 1.5px solid var(--color-ink);
+    border-right: 3px solid var(--color-ink);
+    border-radius: 100% 90% 100% 0;
+    transform: rotate(-12deg);
+  }
+</style>
