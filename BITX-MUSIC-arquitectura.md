@@ -172,7 +172,7 @@ bitx-music/
 
 - El logotipo une el nombre inclinado, la órbita y la estrella. Usar el archivo original, conservar sus proporciones y dejar espacio libre alrededor.
 - `Logo.astro` selecciona `/brand/wordmark.webp` para superficies claras y `/brand/wordmark-inverse.webp` para el pie negro. La variante monocromática conserva la silueta de la marca.
-- El isotipo `/brand/orbit.webp` protagoniza la portada. Su versión clara `/brand/orbit-inverse.webp` aparece sobre negro. El favicon `/favicon.png` utiliza el isotipo blanco sobre negro, como el avatar de la ficha.
+- La portada usa una ilustración de tinta del isotipo en `/brand/ink-orbit.webp`, con una versión ligera para móviles. La silueta se invierte en el tema oscuro. El favicon `/favicon.png` utiliza el isotipo blanco sobre negro, como el avatar de la ficha.
 - La imagen social `/og/bitx-music.webp` presenta el logotipo sobre textura clara. El PNG `/brand/mail.png` sirve para el correo y los datos estructurados.
 
 ### Paleta y tipografía
@@ -190,7 +190,11 @@ Los tokens de `src/styles/global.css` derivan los bordes y superficies del gris.
 
 ### Composición y texturas
 
-La portada y las cabeceras interiores usan la textura de papel y grafito `/brand/paper.webp`. Las líneas finas, el espacio en blanco y el grano discreto organizan el contenido. El pie, el reproductor y la llamada a explorar el catálogo usan fondo negro. La nebulosa morada de la ficha es una referencia para piezas oscuras de marca.
+El banner llega a ambos bordes de la pantalla. Solo el contenido interior reserva espacio para la navegación lateral. La cabecera reúne el nombre y los géneros del catálogo, y la firma enlaza al perfil de Instagram. El destello, la estrella y el trazo orbital acompañan la ilustración y los títulos.
+
+Los fondos claros usan papel y grafito (`/brand/paper.webp`). El modo oscuro y la llamada a explorar el catálogo usan la nebulosa morada (`/brand/galaxy.webp`). El pie y el reproductor conservan el fondo negro en ambos modos.
+
+**Tema**. `ThemeToggle.astro` alterna el modo claro y el oscuro en la tienda y el panel. El navegador guarda la elección en `localStorage` con la clave `bitx-theme`. El modo claro es el inicial. La raíz del documento recibe el tema antes de pintar y lo conserva durante las transiciones de Astro. El script inicial está autorizado mediante su hash en la política CSP.
 
 El panel, pedidos y errores comparten los mismos tokens. El correo utiliza el logotipo PNG y una cabecera serif con Georgia por compatibilidad. La licencia PDF usa Times y Helvetica.
 

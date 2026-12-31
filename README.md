@@ -6,7 +6,7 @@ El repositorio incluye el sitio público, el catálogo y el reproductor de previ
 
 ## Identidad visual
 
-El sistema de 2026 usa negro `#000000`, blanco `#FFFFFF`, gris `#414545` y morado `#BD77F7`. Cormorant Unicase se sirve localmente para títulos y Consolas se usa para texto y controles con alternativas monoespaciadas. La portada combina el lema en tres líneas, el isotipo y la onda animada.
+El sistema de 2026 usa negro `#000000`, blanco `#FFFFFF`, gris `#414545` y morado `#BD77F7`. Cormorant Unicase se sirve localmente para títulos y Consolas se usa para texto y controles con alternativas monoespaciadas. La portada combina el lema en tres líneas, la órbita de tinta y la onda animada sobre un fondo de ancho completo. El selector del encabezado guarda la elección de tema claro u oscuro en `localStorage` bajo la clave `bitx-theme`.
 
 Los recursos están en `public/brand/`, los tokens en `src/styles/global.css` y las variantes del logotipo en `src/components/Logo.astro`. Consulta la [sección 4.1 de la arquitectura](BITX-MUSIC-arquitectura.md#41-identidad-visual-y-diseño-definido) para los usos de marca y movimiento.
 
