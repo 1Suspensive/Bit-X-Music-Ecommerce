@@ -86,9 +86,9 @@ export async function sendAccessLink(
     email,
     purchase
       ? purchase.test
-        ? "Tu compra de prueba en BITX MUSIC"
-        : "Tu compra en BITX MUSIC"
-      : "Accede a tus pedidos de BITX MUSIC",
+        ? "Tu compra de prueba en BITXMUSIC"
+        : "Tu compra en BITXMUSIC"
+      : "Accede a tus pedidos de BITXMUSIC",
     text,
     `bitx-access-${tokenHash}`,
     html,

@@ -91,7 +91,7 @@ export async function seedPaymentTest(official = false) {
     zipSync({
       "beat-prueba.wav": wav,
       "LEEME.txt": strToU8(
-        "Audio sintético de BITX MUSIC para pruebas de checkout y entrega.",
+        "Audio sintético de BITXMUSIC para pruebas de checkout y entrega.",
       ),
     }),
   );

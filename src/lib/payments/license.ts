@@ -34,7 +34,7 @@ export async function saveLicense(
     size: "LETTER",
     margin: 60,
     lang: "es",
-    info: { Title: label, Author: "BITX MUSIC" },
+    info: { Title: label, Author: "BITXMUSIC" },
   });
   const written = pipeline(
     pdf,
@@ -44,9 +44,9 @@ export async function saveLicense(
     pdf
       .font("Helvetica-Bold")
       .fontSize(11)
-      .fillColor("#4e5322")
-      .text("BITX MUSIC");
-    pdf.moveDown().fontSize(25).fillColor("#181821").text(label);
+      .fillColor("#414545")
+      .text("BITXMUSIC");
+    pdf.moveDown().font("Times-Bold").fontSize(25).fillColor("#000000").text(label);
     pdf.moveDown().font("Helvetica").fontSize(11).text(`Beat: ${title}`);
     pdf.text(`Titular: ${order.buyerName}`);
     pdf.text(`Pedido: ${order.publicToken}`);

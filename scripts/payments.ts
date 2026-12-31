@@ -26,6 +26,7 @@ import {
 import { licenseTerms } from "../src/lib/payments/orders";
 import { runPaymentWorker } from "../src/lib/payments/worker";
 import { sendPurchaseMail } from "../src/lib/payments/mail";
+import { brandedEmail } from "../src/lib/payments/access-email";
 import { migrateExistingPayments } from "./migrate-live-payments";
 import { seedPaymentTest } from "./seed-payment-test";
 import type { RowDataPacket } from "mysql2";
@@ -94,11 +95,15 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
   }
   if (command === "work") return runPaymentWorker();
   if (command === "verify-mail" && arg) {
+    const subject = "Prueba de correo de BITXMUSIC";
+    const message = "Este mensaje comprueba el remitente de BITXMUSIC. No corresponde a una compra.";
     await sendPurchaseMail(
       emailInput.parse(arg),
-      "Prueba de correo de BITX MUSIC",
-      "Este mensaje comprueba el remitente de BITX MUSIC. No corresponde a una compra.",
+      subject,
+      message,
       "bitx-mail-test-" + token(),
+      brandedEmail(new URL(SITE_ORIGIN()), subject, message,
+        `<p style="margin:16px 0 20px;line-height:1.6;color:#414545">${message}</p>`),
     );
     console.log("El proveedor aceptó el correo de prueba.");
     return;
