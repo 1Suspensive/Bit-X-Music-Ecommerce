@@ -1,6 +1,17 @@
 import { readFile } from "node:fs/promises";
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../src/lib/db/client";
+import { hasGumroadSync } from "../src/lib/db/payment-columns";
+
+export async function migrateGumroadSync() {
+  if (await hasGumroadSync()) return;
+  const sql = await readFile(new URL("../drizzle/0003_gumroad_admin_sync.sql", import.meta.url), "utf8");
+  try {
+    await pool.query(sql);
+  } catch (error) {
+    if ((error as { code?: string }).code !== "ER_DUP_FIELDNAME") throw error;
+  }
+}
 
 const existingObjectErrors = new Set([
   "ER_TABLE_EXISTS_ERROR",

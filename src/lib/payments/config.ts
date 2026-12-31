@@ -67,3 +67,7 @@ export function purchaseEnabled(slug?: string) {
     )
   );
 }
+
+export function syncConfigured() {
+  return Boolean(readEnv("GUMROAD_ACCESS_TOKEN") && readEnv("GUMROAD_SELLER_ID") && readEnv("SITE_URL"));
+}

@@ -58,6 +58,12 @@ export const beats = mysqlTable(
     soldAt: datetime("sold_at", { mode: "date" }),
     gumroadProductId: varchar("gumroad_product_id", { length: 128 }).unique(),
     gumroadCheckoutUrl: varchar("gumroad_checkout_url", { length: 255 }),
+    gumroadSync: json("gumroad_sync").$type<{
+      key: string;
+      link?: string;
+      state: "pending" | "synced" | "error";
+      error?: string;
+    }>(),
     soldOrderId: int("sold_order_id").unique(),
     salesReconciledAt: datetime("sales_reconciled_at", { mode: "date" }),
   },

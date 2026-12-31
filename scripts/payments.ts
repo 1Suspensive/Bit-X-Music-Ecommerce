@@ -27,12 +27,16 @@ import { licenseTerms } from "../src/lib/payments/orders";
 import { runPaymentWorker } from "../src/lib/payments/worker";
 import { sendPurchaseMail } from "../src/lib/payments/mail";
 import { brandedEmail } from "../src/lib/payments/access-email";
-import { migrateExistingPayments } from "./migrate-live-payments";
+import { migrateExistingPayments, migrateGumroadSync } from "./migrate-live-payments";
 import { seedPaymentTest } from "./seed-payment-test";
 import type { RowDataPacket } from "mysql2";
 
 async function main([command, arg, id, url]: (string | undefined)[]) {
   if (command === "hostinger-work") {
+    if (readEnv("PAYMENTS_ENABLED") === "true" && readEnv("PAYMENTS_TEST_ONLY") !== "true") {
+      await migrateGumroadSync();
+      return runPaymentWorker();
+    }
     if (
       readEnv("PAYMENTS_TEST_ONLY") !== "true" ||
       readEnv("PAYMENTS_ENABLED") !== "true"
@@ -70,6 +74,7 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     } finally {
       connection.release();
     }
+    await migrateGumroadSync();
     await runPaymentWorker();
     return;
   }
@@ -93,7 +98,11 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     await main(["subscribe"]);
     return;
   }
-  if (command === "work") return runPaymentWorker();
+  if (command === "sync-schema") return migrateGumroadSync();
+  if (command === "work") {
+    await migrateGumroadSync();
+    return runPaymentWorker();
+  }
   if (command === "verify-mail" && arg) {
     const subject = "Prueba de correo de BITXMUSIC";
     const message = "Este mensaje comprueba el remitente de BITXMUSIC. No corresponde a una compra.";
@@ -252,7 +261,7 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
     return;
   }
   throw new Error(
-    "Comandos: prepare-official-test, hostinger-work, account, validate ID URL, bind SLUG ID URL, subscribe, verify-webhooks, verify-mail EMAIL, work, orders, resend ID, archive SLUG.",
+    "Comandos: prepare-official-test, hostinger-work, sync-schema, account, validate ID URL, bind SLUG ID URL, subscribe, verify-webhooks, verify-mail EMAIL, work, orders, resend ID, archive SLUG.",
   );
 }
 

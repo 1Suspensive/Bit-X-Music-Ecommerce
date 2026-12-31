@@ -77,6 +77,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     directory = await mkdtemp(join(tmpdir(), "bitx-phase4-"));
     vi.stubEnv("DATABASE_URL", dbUrl.toString());
     vi.stubEnv("PRIVATE_STORAGE_DIR", directory);
+    vi.stubEnv("PUBLIC_STORAGE_DIR", join(directory, "public"));
     vi.stubEnv("LICENSE_TERMS_PATH", join(directory, "terms.txt"));
     vi.stubEnv("SITE_URL", origin);
     vi.stubEnv("GUMROAD_SELLER_ID", seller);
@@ -183,6 +184,97 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     if (directory) await rm(directory, { recursive: true, force: true });
+  });
+
+  it("synchronizes one draft across lost responses, edits, publishing and withdrawal", async () => {
+    const { createBeat, changeBeatStatus, updateBeat } = await import("../src/lib/admin/mutations");
+    const { syncBeat, withBeatLock } = await import("../src/lib/admin/gumroad-sync");
+    const { POST: checkout } = await import("../src/pages/api/checkout");
+    const { db } = client;
+    const [genre] = await db.select().from(genres).limit(1);
+    const input = {
+      title: "Ensayo de sincronización", slug: "sync-" + suffix, genreId: genre.id,
+      bpm: 110, musicalKey: "C", tags: ["trap"], description: "Prueba", price: 6000,
+    };
+    const form = new FormData();
+    form.append("coverFile", new File([new Uint8Array([0x89, 80, 78, 71, 13, 10, 26, 10])], "cover.png"));
+    form.append("previewFile", new File(["ID3"], "preview.mp3"));
+    form.append("packageFile", new File([zipSync({ "beat.wav": strToU8("synthetic") })], "test.zip"));
+    const original = globalThis.fetch;
+    const remote = {
+      id: "sync-product", short_url: "", name: "", description: "", tags: [] as string[],
+      currency: "usd", price: 6000, max_purchase_count: 1, sales_count: 0,
+      customizable_price: false, published: false,
+    };
+    let creates = 0;
+    let owner = seller;
+    const mock = vi.fn(async (endpoint: URL | string, init?: RequestInit) => {
+      const path = new URL(endpoint).pathname;
+      if (path === "/v2/user") return Response.json({ success: true, user: { user_id: owner } });
+      if (path === "/v2/products" && init?.method === "GET")
+        return Response.json({ success: true, products: creates ? [remote] : [] });
+      if (path === "/v2/products" && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body));
+        expect(payload).toMatchObject({ draft: true, published: false, price: 6000, max_purchase_count: 1 });
+        expect(JSON.stringify(payload)).toContain(origin + "/recuperar-pedido");
+        expect(JSON.stringify(payload)).not.toContain(".zip");
+        creates++;
+        remote.short_url = "https://bitxmusic.gumroad.com/l/" + payload.custom_permalink;
+        throw new Error("Respuesta perdida después de la creación");
+      }
+      if (path === "/v2/products/" + remote.id && init?.method === "PUT") {
+        const change = JSON.parse(String(init.body));
+        expect(Object.keys(change).sort()).toEqual(["description", "name", "tags"]);
+        Object.assign(remote, change);
+      }
+      if (path === "/v2/products/" + remote.id + "/enable") remote.published = true;
+      if (path === "/v2/products/" + remote.id + "/disable") remote.published = false;
+      if (!path.startsWith("/v2/products/" + remote.id)) throw new Error("Ruta inesperada");
+      return Response.json({ success: true, product: remote });
+    });
+    vi.stubGlobal("fetch", mock);
+    try {
+      const id = await createBeat(input, form);
+      const row = async () => (await db.select().from(beats).where(eq(beats.id, id)))[0];
+      expect((await row()).gumroadSync?.state).toBe("error");
+      await withBeatLock(id, () => syncBeat(id));
+      expect(await row()).toMatchObject({ gumroadProductId: remote.id, status: "draft", gumroadSync: { state: "synced" } });
+      expect(creates).toBe(1);
+      const other = new FormData();
+      other.set("gumroadUrl", remote.short_url);
+      const second = await createBeat({ ...input, slug: "other-" + suffix }, other);
+      const [duplicate] = await db.select().from(beats).where(eq(beats.id, second));
+      expect(duplicate.gumroadProductId).toBeNull();
+      expect(duplicate.gumroadSync?.error).toContain("otro beat");
+      await db.delete(beats).where(eq(beats.id, second));
+      const edited = { ...input, title: "Ensayo editado", slug: "edited-" + suffix, tags: ["trap", "hip-hop"] };
+      await updateBeat(id, edited, new FormData());
+      expect(remote).toMatchObject({ name: edited.title, tags: edited.tags, published: false });
+      expect((await row()).gumroadCheckoutUrl).toBe(remote.short_url);
+      await expect(updateBeat(id, { ...edited, price: 100 }, new FormData())).rejects.toThrow();
+      owner = "different-seller";
+      await expect(changeBeatStatus(id, "available")).rejects.toThrow();
+      expect(remote.published).toBe(false);
+      owner = seller;
+      vi.stubEnv("PAYMENTS_TEST_ONLY", "true");
+      await expect(changeBeatStatus(id, "available")).rejects.toThrow();
+      vi.stubEnv("PAYMENTS_TEST_ONLY", "false");
+      await changeBeatStatus(id, "available");
+      expect(remote.published).toBe(true);
+      const target = new URL("/api/checkout", origin);
+      const response = await checkout({
+        request: new Request(target, { method: "POST", body: new URLSearchParams({ beat: edited.slug }) }),
+        url: target, clientAddress: "127.0.0.22",
+      } as APIContext);
+      expect(response.headers.get("location")).toBe(remote.short_url + "?wanted=true");
+      await changeBeatStatus(id, "archived");
+      expect(remote.published).toBe(false);
+      expect((await row()).status).toBe("archived");
+      expect(creates).toBe(1);
+      await db.delete(beats).where(eq(beats.id, id));
+    } finally {
+      vi.stubGlobal("fetch", original);
+    }
   });
 
   it("redirects, processes notices idempotently, and revokes verified downloads", async () => {

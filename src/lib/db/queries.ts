@@ -7,7 +7,7 @@ import {
 import { beats as fallbackBeats } from "../../data/beats";
 import type { Beat, BeatStatus, Genre } from "../../data/beats";
 import type { BeatStatusFilter } from "../admin/validation";
-import { hasCatalogPaymentColumns } from "./payment-columns";
+import { hasCatalogPaymentColumns, hasGumroadSync } from "./payment-columns";
 
 // Keep custom genre colors and adapt the two original catalog defaults.
 export function genreAccent(color: string | null): string {
@@ -45,6 +45,7 @@ type BeatRow = {
   samplesCleared: boolean;
   gumroadProductId: string | null;
   gumroadCheckoutUrl: string | null;
+  gumroadSync: (typeof beatsTable.$inferSelect)["gumroadSync"];
   soldOrderId: number | null;
 };
 
@@ -71,7 +72,8 @@ function mapRow(row: BeatRow): Beat {
     accentColor: genreAccent(row.accentColor),
     samplesCleared: row.samplesCleared,
     checkoutConfigured: Boolean(row.gumroadProductId && row.gumroadCheckoutUrl &&
-      row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000),
+      row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000 &&
+      (!row.gumroadSync || row.gumroadSync.state === "synced")),
   };
 }
 
@@ -103,6 +105,7 @@ async function beatSelectionForDatabase() {
     ...beatSelection,
     gumroadProductId: ready ? beatsTable.gumroadProductId : sql<null>`null`,
     gumroadCheckoutUrl: ready ? beatsTable.gumroadCheckoutUrl : sql<null>`null`,
+    gumroadSync: await hasGumroadSync() ? beatsTable.gumroadSync : sql<null>`null`,
     soldOrderId: ready ? beatsTable.soldOrderId : sql<null>`null`,
   };
 }

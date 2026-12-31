@@ -2,15 +2,18 @@
 import { Upload, Image as ImageIcon, Music, FileArchive, Waves } from "@lucide/astro";
 import type { Beat, Genre } from "../../data/beats";
 import { beatStatusLabel } from "../../lib/admin/validation";
+import { syncConfigured } from "../../lib/payments/config";
 
 interface Props {
   beat?: Beat;
   genres: Genre[];
   action: string;
   submitLabel: string;
+  linked?: boolean;
 }
 
-const { beat, genres, action, submitLabel } = Astro.props;
+const { beat, genres, action, submitLabel, linked = false } = Astro.props;
+const fixedPrice = linked || (!beat && syncConfigured());
 const tagsValue = beat?.tags?.join(", ") ?? "";
 ---
 
@@ -79,9 +82,10 @@ const tagsValue = beat?.tags?.join(", ") ?? "";
             step="0.01"
             required
             value={beat ? beat.price : 60}
+            readonly={fixedPrice}
             class="admin-field font-mono"
           />
-          <p class="admin-hint">En dólares, con decimales si aplica (ej: 60 o 59.99).</p>
+          <p class="admin-hint">{fixedPrice ? "Precio fijo de USD 60 en Gumroad." : "En dólares, con decimales si aplica."}</p>
         </div>
 
         <div class="sm:col-span-2">
@@ -149,11 +153,19 @@ const tagsValue = beat?.tags?.join(", ") ?? "";
 
   <aside class="space-y-5">
     <div class="admin-card">
-      <h2 class="admin-card-title">Publicar</h2>
+      <h2 class="admin-card-title">{beat ? "Guardar" : "Crear borrador"}</h2>
       <p class="mt-3 text-sm leading-6 text-muted">
-        El beat se guarda como borrador. Publícalo desde la página de detalle cuando
-        tengas portada y preview listos.
+        {fixedPrice
+          ? "Al guardar se sincronizan el título, la descripción y las etiquetas. Necesitas portada, preview y ZIP privado para publicar."
+          : "Sube una portada y un preview antes de publicar el beat."}
       </p>
+      {!beat && fixedPrice && (
+        <div class="mt-5">
+          <label class="admin-label" for="gumroadUrl">Producto existente en Gumroad</label>
+          <input type="url" class="admin-field" id="gumroadUrl" name="gumroadUrl" maxlength="255" placeholder="https://bitxmusic.gumroad.com/l/…" />
+          <p class="admin-hint">Déjalo vacío para crear un borrador nuevo en Gumroad.</p>
+        </div>
+      )}
       <button
         type="submit"
         class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-black"

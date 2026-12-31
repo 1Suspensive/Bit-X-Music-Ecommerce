@@ -83,7 +83,7 @@ export class GumroadError extends Error {
 async function api(
   route: string,
   method = "GET",
-  params: Record<string, string> = {},
+  params: Record<string, unknown> = {},
 ) {
   const url = new URL("/v2/" + route, "https://api.gumroad.com");
   const options: RequestInit = {
@@ -92,9 +92,14 @@ async function api(
     signal: AbortSignal.timeout(15_000),
     redirect: "error",
   };
-  const form = new URLSearchParams(params);
-  if (method === "GET") url.search = form.toString();
-  else options.body = form;
+  if (method === "GET") {
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
+  } else if (route === "products" || (method === "PUT" && /^products\/[^/]+$/.test(route))) {
+    options.headers = { ...options.headers, "Content-Type": "application/json" };
+    options.body = JSON.stringify(params);
+  } else {
+    options.body = new URLSearchParams(params as Record<string, string>);
+  }
 
   const response = await fetch(url, options);
   const body = z
@@ -141,12 +146,89 @@ async function product(productId: string) {
   return productSchema.parse(data.product);
 }
 
+export async function verifySeller() {
+  if ((await account()).user_id !== requiredEnv("GUMROAD_SELLER_ID"))
+    throw new Error("El token corresponde a otro vendedor.");
+}
+
+export async function findProductByLink(link: string, newTitle?: string) {
+  const expected = new URL(link);
+  const visited = new Set<string>();
+  let sameName = false;
+  let cursor = "";
+  do {
+    const result = await api("products", "GET", cursor ? { page_key: cursor } : {});
+    const page = z.object({
+      products: z.array(z.object({ id, short_url: z.string().url(), name: z.string().optional() })),
+      next_page_key: z.string().nullish(),
+      next_page_url: z.string().nullish(),
+    }).parse(result);
+    const match = page.products.find((item) => {
+      const url = new URL(item.short_url);
+      return url.pathname.replace(/\/$/, "") === expected.pathname.replace(/\/$/, "");
+    });
+    if (match) return product(match.id);
+    if (newTitle && page.products.some((item) => item.name?.trim().toLowerCase() === newTitle.trim().toLowerCase()))
+      sameName = true;
+    cursor = page.next_page_key ?? (page.next_page_url
+      ? new URL(page.next_page_url, "https://api.gumroad.com").searchParams.get("page_key")
+      : null) ?? "";
+    if (visited.has(cursor)) throw new Error("Gumroad devolvió un cursor repetido.");
+    visited.add(cursor);
+  } while (cursor);
+  if (sameName) return "same-name" as const;
+}
+
+export async function saveProduct(
+  fields: { name: string; description: string; tags: string[] },
+  productId?: string,
+  key?: string,
+) {
+  const result = productId
+    ? await api("products/" + encodeURIComponent(id.parse(productId)), "PUT", fields)
+    : await api("products", "POST", {
+        ...fields,
+        draft: true,
+        published: false,
+        native_type: "digital",
+        price: PRICE_CENTS,
+        price_currency_type: "usd",
+        customizable_price: false,
+        max_purchase_count: 1,
+        custom_permalink: key,
+        custom_receipt_text: "Accede a tus archivos en BITXMUSIC con el correo de tu compra.",
+        rich_content: [{
+          title: "Acceso a tu pedido",
+          description: { type: "doc", content: [{
+            type: "paragraph",
+            content: [{ type: "text", text: "Recuperar pedido en BITXMUSIC",
+              marks: [{ type: "link", attrs: { href: new URL("/recuperar-pedido", requiredEnv("SITE_URL")).href } }] }],
+          }] },
+        }],
+      });
+  return productSchema.parse(result.product);
+}
+
+export async function enableProduct(productId: string) {
+  await api("products/" + encodeURIComponent(id.parse(productId)) + "/enable", "PUT");
+}
+
 export async function validateProduct(
   productId: string,
   url: string,
   requirePublished: boolean,
 ) {
   const remote = await product(productId);
+  checkProduct(remote, productId, url, requirePublished);
+  return remote;
+}
+
+export function checkProduct(
+  remote: z.infer<typeof productSchema>,
+  productId: string,
+  url: string,
+  requirePublished: boolean,
+) {
   if (
     remote.id !== productId ||
     checkoutUrl(remote.short_url) !== checkoutUrl(url) ||
@@ -167,7 +249,6 @@ export async function validateProduct(
       "Gumroad debe confirmar el enlace, el precio fijo de USD 60 y una unidad disponible.",
     );
   }
-  return remote;
 }
 
 export async function* successfulSales(

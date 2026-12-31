@@ -7,6 +7,8 @@ import BeatAssets from "../../../components/admin/BeatAssets.astro";
 import { readSession } from "../../../lib/auth/session";
 import { beatStatusLabel } from "../../../lib/admin/validation";
 import { getAllBeats, getGenres } from "../../../lib/db/queries";
+import { adminSyncStatus } from "../../../lib/admin/gumroad-sync";
+import { purchaseEnabled, syncConfigured } from "../../../lib/payments/config";
 
 export const prerender = false;
 
@@ -21,12 +23,17 @@ const beat = all.find((item) => item.id === id);
 if (!beat) return Astro.redirect("/admin?error=beat", 303);
 
 const genres = await getGenres();
+const gumroad = await adminSyncStatus(id);
+const linked = Boolean(gumroad?.productId || gumroad?.sync);
+const needsLink = !linked || gumroad?.sync?.link !== undefined;
+const canPublish = !linked || purchaseEnabled(beat.slug);
+const canSync = Boolean(gumroad && syncConfigured() && beat.status !== "sold");
 const ok = Astro.url.searchParams.get("ok");
 const error = Astro.url.searchParams.get("error");
 
 const actions: { status: string; label: string; icon: "Rocket" | "Archive" | "CircleArrowRight" }[] = [];
 if (beat.status === "draft" || beat.status === "archived") {
-  actions.push({ status: "available", label: "Publicar", icon: "Rocket" });
+  actions.push({ status: "available", label: linked ? "Publicar en BITXMUSIC y Gumroad" : "Publicar", icon: "Rocket" });
 }
 if (beat.status === "available") {
   actions.push({ status: "draft", label: "Pasar a borrador", icon: "CircleArrowRight" });
@@ -64,6 +71,36 @@ if (beat.status === "draft") {
     }
 
     {
+      gumroad && (linked || canSync) && (
+        <section class="admin-card mt-6 space-y-3" aria-label="Sincronización con Gumroad">
+          <h2 class="admin-card-title">Gumroad</h2>
+          <p class="text-sm text-ink">
+            {gumroad.sync?.state === "synced" ? "Sincronizado"
+              : gumroad.sync?.state === "error" ? "Error de sincronización"
+              : gumroad.sync ? "Sincronización pendiente"
+              : linked ? "Vinculado" : "Sin vincular"}
+          </p>
+          {gumroad.url && <a class="text-sm text-accent underline" href={gumroad.url} target="_blank" rel="noopener noreferrer">Ver producto en Gumroad</a>}
+          {gumroad.sync?.error && <p class="text-sm text-muted" role="alert">{gumroad.sync.error}</p>}
+          {!canPublish && <p class="text-sm text-muted">La configuración de pagos limita la publicación de este beat.</p>}
+          {canSync && (
+            <form method="POST" action={`/api/admin/beats/${id}/sync`} class="flex flex-wrap items-end gap-3">
+              {needsLink && (
+                <label class="admin-label flex-auto">
+                  Enlace del producto existente
+                  <input class="admin-field" type="url" name="gumroadUrl" maxlength="255" required value={gumroad.sync?.link} placeholder="https://bitxmusic.gumroad.com/l/…" />
+                </label>
+              )}
+              <button class="min-h-11 rounded-md border border-line px-4 text-sm hover:border-violet" type="submit">
+                {!linked ? "Vincular producto" : gumroad.sync && gumroad.sync.state !== "synced" ? "Reintentar" : "Sincronizar ahora"}
+              </button>
+            </form>
+          )}
+        </section>
+      )
+    }
+
+    {
       beat.status !== "sold" && (
         <div class="mt-8 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-5 py-4">
           <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Estado:</span>
@@ -72,8 +109,9 @@ if (beat.status === "draft") {
               <input type="hidden" name="status" value={action.status} />
               <button
                 type="submit"
+                disabled={action.status === "available" && !canPublish}
                 class:list={[
-                  "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors",
+                  "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors disabled:opacity-50",
                   action.status === "available"
                     ? "bg-ink text-bg hover:bg-violet hover:text-black"
                     : "border border-line text-muted hover:border-violet hover:text-ink",
@@ -87,7 +125,7 @@ if (beat.status === "draft") {
             </form>
           ))}
           {
-            beat.status === "draft" && (
+            beat.status === "draft" && !linked && (
               <form method="POST" action={`/api/admin/beats/${beat.id}/delete`} class="ml-auto">
                 <button
                   type="submit"
@@ -110,7 +148,7 @@ if (beat.status === "draft") {
         </p>
       ) : (
         <div class="mt-8">
-          <BeatForm beat={beat} genres={genres} action={`/api/admin/beats/${beat.id}`} submitLabel="Guardar cambios" />
+          <BeatForm beat={beat} genres={genres} linked={linked} action={`/api/admin/beats/${beat.id}`} submitLabel="Guardar cambios" />
         </div>
       )
     }

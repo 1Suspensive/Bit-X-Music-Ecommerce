@@ -3,7 +3,7 @@ import mysql from "mysql2/promise";
 import * as schema from "./schema";
 
 const viteEnv = import.meta.env as { DATABASE_URL?: string } | undefined;
-const databaseUrl = viteEnv?.DATABASE_URL ?? process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL ?? viteEnv?.DATABASE_URL;
 
 if (!databaseUrl) {
   throw new Error(

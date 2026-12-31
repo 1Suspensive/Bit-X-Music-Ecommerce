@@ -29,6 +29,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   if (
     !beat?.gumroadProductId ||
     !beat.gumroadCheckoutUrl ||
+    (beat.gumroadSync && beat.gumroadSync.state !== "synced") ||
     beat.soldOrderId ||
     !beat.privatePackagePath ||
     beat.priceUsdCents !== PRICE_CENTS
