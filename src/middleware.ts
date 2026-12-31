@@ -1,10 +1,20 @@
-import { defineMiddleware } from "astro:middleware";
+import { defineMiddleware, sequence } from "astro:middleware";
 
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 const gumroadWebhookPath =
   /^\/api\/webhooks\/payments\/[A-Za-z0-9_-]{43}\/(?:sale|refund|dispute|dispute_won)\/?$/;
 
-export const onRequest = defineMiddleware(({ request, url, isPrerendered, rewrite }, next) => {
+const adminPrivacy = defineMiddleware(async ({ url }, next) => {
+  const response = await next();
+  // A cached login redirect can send an authenticated admin back to the login page.
+  if (/^\/(?:api\/)?admin(?:\/|$)/.test(url.pathname)) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.append("Vary", "Cookie");
+  }
+  return response;
+});
+
+const handleRequest = defineMiddleware(({ request, url, isPrerendered, rewrite }, next) => {
   if (isPrerendered || safeMethods.has(request.method)) return next();
   const origin = request.headers.get("origin");
   if (origin === url.origin) return next();
@@ -19,3 +29,5 @@ export const onRequest = defineMiddleware(({ request, url, isPrerendered, rewrit
     return rewrite(new Request(new URL("/403", url)));
   return new Response(null, { status: 403 });
 });
+
+export const onRequest = sequence(adminPrivacy, handleRequest);

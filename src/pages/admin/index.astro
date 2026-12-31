@@ -12,7 +12,6 @@ export const prerender = false;
 
 const email = readSession(Astro.cookies);
 if (!email) return Astro.redirect("/admin/login", 303);
-Astro.response.headers.set("Cache-Control", "private, no-store");
 const trial = await testStatus().catch(() => undefined);
 
 const requested = Astro.url.searchParams.get("status") ?? "all";
