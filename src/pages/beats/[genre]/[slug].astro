@@ -21,9 +21,11 @@ const beat = await getBeatBySlug(slug);
 if (!beat) return Astro.rewrite("/404");
 
 const catalog = await getCatalogBeats();
-import { purchaseEnabled } from "../../../lib/payments/config";
+import { contractHash } from "../../../lib/payments/contract";
+import { paymentTestSlug, purchaseEnabled } from "../../../lib/payments/config";
 
 const available = beat.status === "available";
+const trial = beat.slug === paymentTestSlug;
 const checkoutAvailable = available && beat.checkoutConfigured && purchaseEnabled(beat.slug);
 const related = catalog
   .filter(
@@ -229,12 +231,27 @@ const breadcrumbSchema = {
                     ${beat.price} <span class="text-sm text-muted">USD</span>
                   </p>
                   {checkoutAvailable ? (
-                    <form method="post" action="/api/checkout" data-astro-reload class="mt-5" data-payment>
+                    <form method="post" action="/api/checkout" data-astro-reload class="mt-5 space-y-4" data-payment>
+                      {!trial && (
+                        <div class="space-y-3 text-sm text-ink">
+                          <label class="block">Nombre completo
+                            <input name="name" autocomplete="name" required minlength="2" maxlength="160" class="mt-1 min-h-12 w-full rounded-md border border-line bg-bg px-3" />
+                          </label>
+                          <label class="block">Correo para la compra
+                            <input name="email" type="email" autocomplete="email" required maxlength="160" class="mt-1 min-h-12 w-full rounded-md border border-line bg-bg px-3" />
+                          </label>
+                          <p class="text-xs leading-5 text-muted">Usa estos mismos datos en Gumroad para recibir tus archivos automáticamente.</p>
+                          <label class="flex gap-3 leading-6">
+                            <input name="agreement" type="checkbox" required value={contractHash} class="mt-1 size-4 shrink-0 accent-violet" />
+                            <span>Acepto el <a href="/licencia" target="_blank" rel="noopener" class="underline underline-offset-4">contrato de cesión exclusiva</a> para una canción y sus versiones.</span>
+                          </label>
+                        </div>
+                      )}
                       <input type="hidden" name="beat" value={beat.slug} />
                       <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg sm:w-auto">
                         <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Pagar en Gumroad
                       </button>
-                      <p class="mt-3 text-xs leading-5 text-muted" role="status">Tras la confirmación recibirás un enlace privado para descargar el ZIP y la licencia PDF.</p>
+                      <p class="mt-3 text-xs leading-5 text-muted" role="status">Tras la confirmación recibirás un enlace privado para acceder a tu pedido.</p>
                       <a href="/recuperar-pedido" class="mt-3 hidden text-sm text-accent underline" data-return>Recuperar pedido</a>
                     </form>
                   ) : (
@@ -285,7 +302,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> Licencia comercial en PDF
+                /> {trial ? "Licencia de prueba en PDF" : "Contrato de cesión en PDF"}
               </li>
               <li class="flex gap-3">
                 <Check
@@ -293,7 +310,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> 100 % de las regalías para ti
+                /> {trial ? "Compra de prueba" : "100 % de las regalías de BITXMUSIC para ti"}
               </li>
             </ul>
           </div>

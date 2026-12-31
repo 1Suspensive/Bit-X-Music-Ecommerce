@@ -7,22 +7,22 @@ export const faqs: FaqItem[] = [
   {
     question: "¿Qué incluye la compra?",
     answer:
-      "Recibes el beat masterizado en WAV, el proyecto editable de FL Studio (.FLP), los stems, samples y presets utilizados, y una licencia comercial completa en PDF generada para tu compra.",
+      "Recibes el beat masterizado en WAV, el proyecto editable de FL Studio (.FLP), los stems, samples y presets utilizados, y un contrato de cesión exclusiva en PDF generado para tu compra.",
   },
   {
     question: "¿Si compro un beat, lo vuelven a vender?",
     answer:
-      "No. Cada beat es un producto único y exclusivo. Cuando el pago se confirma, el beat se marca como vendido y se retira del catálogo para siempre.",
+      "No. Cada beat es exclusivo para una canción y sus versiones. Cuando el pago se confirma, el beat se marca como vendido y se retira del catálogo para siempre.",
   },
   {
     question: "¿Puedo publicar en Spotify, Apple Music, YouTube y TikTok?",
     answer:
-      "Sí. La licencia comercial permite lanzar y monetizar tu canción en plataformas digitales, dentro de los alcances y restricciones descritos en la licencia definitiva.",
+      "Sí. Puedes publicar y monetizar una canción y sus versiones en plataformas digitales según el contrato de cesión exclusiva.",
   },
   {
     question: "¿Me quedo con el 100 % de las regalías?",
     answer:
-      "Sí, conservas el 100 % de las regalías de tu grabación según los términos de la licencia. BITXMUSIC no te cobra una participación adicional por tus lanzamientos.",
+      "Sí. Recibes el 100 % de las regalías de BITXMUSIC por la composición y la grabación del beat. Si colaboras con otros autores, acuerda con ellos el reparto de sus aportes.",
   },
   {
     question: "¿Puedo modificar el beat y la estructura?",
