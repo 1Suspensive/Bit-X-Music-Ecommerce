@@ -129,7 +129,7 @@ Antes de habilitar la escucha pública con tráfico real, confirma con Hostinger
 
 1. En una base vacía, usa `npm run db:migrate` con `DATABASE_URL` del entorno. Si la base ya tiene las migraciones 0000 y 0001 aplicadas mediante phpMyAdmin y carece del historial de Drizzle, respáldala y aplica únicamente [0002_gumroad_payments.sql](drizzle/0002_gumroad_payments.sql) desde el mismo panel. Antes de migrar una base con pedidos existentes, comprueba que cada combinación de proveedor y referencia es única.
 2. Define `SITE_URL` con el origen HTTPS y `PRIVATE_STORAGE_DIR` con almacenamiento persistente fuera de la carpeta pública. Guarda allí el texto definitivo de la licencia revisada y apunta `LICENSE_TERMS_PATH` a ese archivo UTF-8. Usa una plantilla marcada como prueba en desarrollo y guarda copias de seguridad de MySQL, los ZIP y los PDF.
-3. Guarda el token de la aplicación en `GUMROAD_ACCESS_TOKEN` como variable privada. Obtén el ID del vendedor con `npm run payments -- account` y ponlo en `GUMROAD_SELLER_ID`. Para hallar un producto por enlace, consulta `GET /v2/products` con el token del servidor y compara `short_url` con la URL de **Share → Copy URL**. [API de Gumroad](https://gumroad.com/api)
+3. Guarda el token de la aplicación en `GUMROAD_ACCESS_TOKEN` como variable privada. Para sincronizar el catálogo necesita permisos de lectura y `edit_products`. Obtén el ID del vendedor con `npm run payments -- account` y ponlo en `GUMROAD_SELLER_ID`. Para hallar un producto por enlace, consulta `GET /v2/products` con el token del servidor y compara `short_url` con la URL de **Share → Copy URL**. [API de Gumroad](https://gumroad.com/api)
 4. Genera un secreto distinto por entorno con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` e introdúcelo como `GUMROAD_WEBHOOK_PATH_SECRET`. Configura `MAIL_PROVIDER=resend`, `MAIL_FROM` con un remitente del dominio verificado y `RESEND_API_KEY`. Para usar SMTP de Hostinger, configura `MAIL_PROVIDER=smtp` y las variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS`.
 5. Mantén `PAYMENTS_ENABLED=false` durante la preparación. Excluye los enlaces de recuperación y descarga, el endpoint de avisos y su clave de registros públicos, analítica y caché compartida. Los avisos con la marca `test` se registran como prueba y no generan pedidos.
 
@@ -154,7 +154,14 @@ Para las pruebas automatizadas, apunta `BITX_TEST_MYSQL_URL` a una base local de
 
 ### Activación y operación
 
-Tras verificar el checkout y la entrega desde HTTPS y la recepción real de correo, repite la configuración con la base, las credenciales, la licencia aprobada y los productos propios de producción. Para cada beat, usa `npm run payments -- bind SLUG PRODUCT_ID URL` antes de publicar su ficha. Confirma con Gumroad que el método de pruebas cubre el inventario concurrente y el acceso directo al producto antes de habilitar ventas exclusivas al público.
+Tras verificar el checkout y la entrega desde HTTPS y la recepción real de correo, repite la configuración con la base, las credenciales y la licencia aprobada. Confirma con Gumroad que el método de pruebas cubre el inventario concurrente y el acceso directo al producto antes de habilitar ventas exclusivas al público.
+
+### Sincronización desde el panel
+
+1. Aplica `0003_gumroad_admin_sync.sql` con `npm run payments -- sync-schema` sobre el esquema de pagos existente. El cron de Hostinger con pagos habilitados y el comando `work` también aplican esta migración aditiva si falta.
+2. En **Nuevo beat**, guardar crea un borrador digital en Gumroad con precio fijo de USD 60, una unidad y el enlace a Recuperar pedido. Para reutilizar una oferta, pega su URL base. Las fichas previas se vinculan desde su editor. La CLI `npm run payments -- bind SLUG PRODUCT_ID URL` sigue disponible.
+3. **Guardar cambios** sincroniza título, descripción y etiquetas por ID. El slug es local. El ZIP y la licencia se entregan desde BITXMUSIC. Si se pierde una respuesta, **Reintentar** busca la referencia estable de creación antes de enviar otra solicitud. Un producto solo puede pertenecer a una ficha.
+4. **Publicar en BITXMUSIC y Gumroad** verifica los archivos, la licencia, el vendedor, el precio y el inventario. Requiere `PAYMENTS_ENABLED=true` y, para productos comerciales, `PAYMENTS_TEST_ONLY=false`. En modo de prueba se pueden preparar borradores, pero solo `fimiyn` tiene checkout habilitado. Pasar a borrador o archivar retira la oferta.
 
 - `npm run payments -- orders` muestra pagos y casos en revisión. `npm run payments -- resend ID` envía acceso al correo del pedido vigente.
 - Para retirar la oferta, usa el panel o `npm run payments -- archive SLUG`. Antes de tramitar un reembolso manual, confirma que el producto esté despublicado en Gumroad. Tras el reembolso, verifica que el pedido figure como `refunded` y el acceso se haya revocado. Un pedido vendido conserva su ZIP y PDF en almacenamiento privado.

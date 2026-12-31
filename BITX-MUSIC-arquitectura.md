@@ -343,7 +343,9 @@ admin_users   (id, email, password_hash, created_at)        -- o auth por variab
 - Login para el panel web en la fase 3.
 - Crear/editar beat: título, género, BPM, tono, mood, tags, descripción, portada, subir `package.zip` (WAV + FLP + sonidos) y WAV master; el sistema genera preview/waveform.
 - En la fase 3, cambiar el estado del catálogo (borrador, disponible o archivado). Si se elige CLI, usar un script como `npm run beat:add -- --wav … --package …` para dar de alta beats.
-- En la fase 4, asociar el producto de Gumroad, consultar órdenes y reenviar el acceso desde el panel o la CLI. Al archivar, despublicar en Gumroad para cerrar también el enlace directo. Tramitar reembolsos en Gumroad y sincronizar su estado en BITX.
+- El panel crea un borrador de Gumroad al guardar un beat nuevo o vincula una oferta existente mediante su URL. La asociación usa el ID único del producto. El slug local puede cambiar sin alterar ese vínculo. La columna `beats.gumroad_sync` conserva la referencia de creación y el estado pendiente, sincronizado o con error.
+- Los cambios de título, descripción y etiquetas se envían por API con permiso `edit_products`. El panel bloquea el checkout mientras hay una sincronización pendiente o fallida. La publicación comprueba los archivos, la licencia, los USD 60 fijos y la unidad disponible. El modo de prueba limita las ventas a `fimiyn`.
+- Al archivar o pasar a borrador, despublicar en Gumroad para cerrar también el enlace directo. Consultar pedidos y reenviar accesos desde la CLI. Tramitar reembolsos en Gumroad y sincronizar su estado en BITX.
 
 ---
 
