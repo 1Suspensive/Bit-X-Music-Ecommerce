@@ -1,0 +1,9 @@
+---
+import ErrorPage from "../components/ErrorPage.astro";
+export const prerender = false;
+Astro.response.status = 404;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("Referrer-Policy", "no-referrer");
+---
+
+<ErrorPage status={404} />

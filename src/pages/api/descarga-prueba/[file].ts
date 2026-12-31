@@ -8,7 +8,7 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ cookies, params }) => {
   const unavailable = () =>
-    new Response(null, { status: 404, headers: privateHeaders });
+    new Response(null, { status: 404, headers: { ...privateHeaders, "X-Astro-Reroute": "no" } });
   const file = params.file;
   if (file !== "paquete.zip" && file !== "licencia.pdf") return unavailable();
   const email = await buyerEmail(cookies);

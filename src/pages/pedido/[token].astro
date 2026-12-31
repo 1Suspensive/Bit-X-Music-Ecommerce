@@ -20,7 +20,7 @@ const email = await buyerEmail(Astro.cookies);
 if (!email) return Astro.redirect("/recuperar-pedido", 303);
 const publicToken = Astro.params.token ?? "";
 const data = await buyerOrder(email, publicToken);
-if (!data) Astro.response.status = 404;
+if (!data) return Astro.rewrite("/404");
 let message = "";
 if (data && Astro.request.method === "POST") {
   if (!sameOrigin(Astro.request, Astro.url))

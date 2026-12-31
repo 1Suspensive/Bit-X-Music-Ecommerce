@@ -4,12 +4,14 @@ import { createHmac } from "node:crypto";
 import { db } from "../db/client";
 import { buyerTokens } from "../db/schema";
 import { duration, hash, requiredEnv, SITE_ORIGIN, token } from "./config";
+import { accessEmail } from "./access-email";
 
 export async function sendPurchaseMail(
   to: string,
   subject: string,
   text: string,
   key: string,
+  html?: string,
 ) {
   const from = requiredEnv("MAIL_FROM");
   const provider = readEnv("MAIL_PROVIDER") ?? "resend";
@@ -30,6 +32,7 @@ export async function sendPurchaseMail(
       to,
       subject,
       text,
+      html,
       messageId: `<${key}@${new URL(SITE_ORIGIN()).hostname}>`,
     });
     return;
@@ -43,7 +46,7 @@ export async function sendPurchaseMail(
       "Content-Type": "application/json",
       "Idempotency-Key": key,
     },
-    body: JSON.stringify({ from, to, subject, text }),
+    body: JSON.stringify({ from, to, subject, text, html }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`Resend devolvió HTTP ${response.status}.`);
@@ -72,9 +75,13 @@ export async function sendAccessLink(
       expiresAt: new Date(Date.now() + minutes * 60_000),
     })
     .onDuplicateKeyUpdate({ set: { tokenHash } });
-  const intro = purchase
-    ? `${purchase.test ? "Compra de prueba" : "Compra confirmada"} de «${purchase.title}». Confirma el acceso para descargar tu ZIP y la licencia PDF${purchase.test ? " de prueba" : ""}.`
-    : "Confirma el acceso a tus pedidos.";
+  const { text, html } = accessEmail({
+    title: purchase?.title,
+    test: purchase?.test,
+    link: url,
+    recovery: new URL("/recuperar-pedido", SITE_ORIGIN()),
+    lifetime,
+  });
   await sendPurchaseMail(
     email,
     purchase
@@ -82,7 +89,8 @@ export async function sendAccessLink(
         ? "Tu compra de prueba en BITX MUSIC"
         : "Tu compra en BITX MUSIC"
       : "Accede a tus pedidos de BITX MUSIC",
-    `${intro}\n\n${url}\n\nEl enlace caduca en ${lifetime} y se usa una sola vez. Puedes pedir otro en ${new URL("/recuperar-pedido", SITE_ORIGIN())}.`,
+    text,
     `bitx-access-${tokenHash}`,
+    html,
   );
 }

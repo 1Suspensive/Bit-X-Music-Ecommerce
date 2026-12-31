@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ params, request }) => {
     !matchesSecret(params.key, secret) ||
     !events.some((event) => event === params.event)
   ) {
-    return new Response(null, { status: 404 });
+    return new Response(null, { status: 404, headers: { "X-Astro-Reroute": "no" } });
   }
   const notice = await gumroad.readNotice(request).catch(() => undefined);
   if (!notice) return new Response(null, { status: 400 });

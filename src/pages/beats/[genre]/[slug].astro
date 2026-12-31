@@ -17,12 +17,7 @@ const { slug } = Astro.params;
 if (!slug) return Astro.redirect("/beats", 302);
 
 const beat = await getBeatBySlug(slug);
-if (!beat) {
-  return new Response("Beat no encontrado", {
-    status: 404,
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
-}
+if (!beat) return Astro.rewrite("/404");
 
 const catalog = await getCatalogBeats();
 import { purchaseEnabled } from "../../../lib/payments/config";

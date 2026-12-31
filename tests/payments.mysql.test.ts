@@ -57,6 +57,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
   let beatId: number;
   let published = true;
   const receiptMessages: string[] = [];
+  const receiptHtml: string[] = [];
   const money = new Map([[id, sale]]);
   const listed = new Set([id]);
 
@@ -91,7 +92,9 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       vi.fn(async (endpoint: URL | string, init?: RequestInit) => {
         const url = new URL(endpoint);
         if (url.hostname === "api.resend.com") {
-          receiptMessages.push(JSON.parse(String(init?.body)).text);
+          const message = JSON.parse(String(init?.body));
+          receiptMessages.push(message.text);
+          receiptHtml.push(message.html);
           return Response.json({ id: "fake-message-id" });
         }
         if (url.hostname !== "api.gumroad.com")
@@ -250,7 +253,10 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     ).toHaveLength(3);
     expect(receiptMessages).toHaveLength(1);
     expect(receiptMessages[0]).toContain("caduca en 24 horas");
+    expect(receiptHtml[0]).toContain("Acceder a mis archivos");
+    expect(receiptHtml[0]).toContain("caduca en 24 horas");
     const initialLink = new URL(receiptMessages[0].match(/https:\/\/\S+/)![0]);
+    expect(receiptHtml[0]).toContain(`href="${initialLink.href}"`);
     const [initial] = await db.select().from(buyerTokens)
       .where(eq(buyerTokens.tokenHash, hash(initialLink.searchParams.get("clave")!)));
     expect(initial.expiresAt.getTime() - Date.now()).toBeGreaterThan(86_390_000);
@@ -474,6 +480,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       .where(eq(paymentEvents.provider, "gumroad"));
     await requestRecovery(testSale.purchase_email);
     expect(receiptMessages[before + 1]).toContain("caduca en 15 minutos");
+    expect(receiptHtml[before + 1]).toContain("caduca en 15 minutos");
     const renewed = new URL(receiptMessages[before + 1].match(/https:\/\/\S+/)![0]);
     expect(await consumeRecovery(renewed.searchParams.get("clave")!, cookies, true)).toBe(true);
     expect((await get("paquete.zip")).status).toBe(200);

@@ -1,0 +1,51 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  status: 403 | 404;
+}
+
+const { status } = Astro.props;
+const forbidden = status === 403;
+const title = forbidden ? "Acceso denegado" : "Página no encontrada";
+const description = forbidden
+  ? "No pudimos validar el acceso a esta página. Si vienes de una compra, pide un enlace nuevo con el correo que usaste en Gumroad."
+  : "El enlace puede haber cambiado o el beat ya no está disponible. Explora el catálogo o recupera una compra anterior.";
+---
+
+<BaseLayout title={title} description={description} noindex>
+  <section class="relative isolate grid min-h-[68svh] place-items-center overflow-hidden border-b border-line px-5 py-16 text-center">
+    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,#251946,transparent_65%)]" aria-hidden="true"></div>
+    <div class="max-w-xl">
+      <div class="flex items-center justify-center gap-5">
+        <span class="signal" aria-hidden="true"></span>
+        <span class="font-display text-[clamp(5rem,15vw,9rem)] font-bold leading-none tracking-[-0.08em] text-lime">{status}</span>
+        <span class="signal rotate-180" aria-hidden="true"></span>
+      </div>
+      <h1 class="mt-6 text-balance font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">{title}</h1>
+      <p class="mx-auto mt-5 max-w-md text-pretty leading-7 text-muted">{description}</p>
+      <div class="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-7">
+        <a href={forbidden ? "/recuperar-pedido" : "/beats"} data-astro-reload
+          class="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-lime px-6 font-medium text-bg hover:bg-[#d4ff70]">
+          {forbidden ? "Recuperar pedido" : "Explorar beats"}
+          <ArrowRight size={18} aria-hidden="true" />
+        </a>
+        <a href={forbidden ? "/" : "/recuperar-pedido"} data-astro-reload
+          class="inline-flex min-h-12 items-center text-sm font-medium text-ink underline underline-offset-4 hover:text-lime">
+          {forbidden ? "Ir al inicio" : "Recuperar pedido"}
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .signal {
+    width: clamp(2.5rem, 14vw, 8rem);
+    height: 5rem;
+    background: linear-gradient(90deg, transparent, var(--color-violet));
+    mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 7px);
+    clip-path: polygon(0 49%, 20% 42%, 32% 47%, 45% 25%, 53% 39%, 61% 7%, 70% 35%, 80% 23%, 91% 44%, 100% 49%, 100% 51%, 91% 56%, 80% 77%, 70% 65%, 61% 93%, 53% 61%, 45% 75%, 32% 53%, 20% 58%, 0 51%);
+  }
+</style>

@@ -38,7 +38,7 @@ export function parseRange(header: string | null, size: number) {
 export const GET: APIRoute = async ({ params, request }) => {
   const key = params.file;
   const notFound = () =>
-    new Response(null, { status: 404, headers: privateHeaders });
+    new Response(null, { status: 404, headers: { ...privateHeaders, "X-Astro-Reroute": "no" } });
   if (
     !params.token ||
     !tokenPattern.test(params.token) ||

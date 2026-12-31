@@ -13,12 +13,7 @@ const { genre: genreParam } = Astro.params;
 if (!genreParam) return Astro.redirect("/beats", 302);
 
 const genre = await getGenreBySlug(genreParam);
-if (!genre) {
-  return new Response("Género no encontrado", {
-    status: 404,
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
-}
+if (!genre) return Astro.rewrite("/404");
 
 const catalog = await getCatalogBeats();
 const beats = catalog.filter(
