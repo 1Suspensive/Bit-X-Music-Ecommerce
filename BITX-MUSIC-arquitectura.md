@@ -1,4 +1,4 @@
-# BITX MUSIC — Arquitectura e instrucciones iniciales para el agente
+# BITXMUSIC — Arquitectura e instrucciones iniciales para el agente
 
 > Documento de arranque. Léelo completo antes de escribir código. Donde diga **[DECISIÓN ABIERTA]**, no asumas: pregunta al dueño del proyecto o deja la opción configurable detrás de una interfaz.
 
@@ -6,7 +6,7 @@
 
 ## 1. Contexto del negocio
 
-**BITX MUSIC** vende beats musicales como **producto único y exclusivo**: cada beat se vende **una sola vez** a **$60 USD** y, tras la compra, **se elimina del catálogo**.
+**BITXMUSIC** vende beats musicales como **producto único y exclusivo**: cada beat se vende **una sola vez** a **$60 USD** y, tras la compra, **se elimina del catálogo**.
 
 Cada compra entrega:
 
@@ -166,70 +166,33 @@ bitx-music/
 
 ## 4.1 Identidad visual y diseño (definido)
 
-**Dirección:** *minimalista y urbano, tema oscuro*. Estética de "estudio de noche": casi negro, mucho espacio vacío, tipografía fuerte, texturas sutiles y un único acento eléctrico (lima ácido) reservado para la acción de compra. Menos adornos, más contraste y jerarquía. Debe sentirse como una tienda de beats, no como un SaaS genérico.
+**BITXMUSIC** es una marca de producción musical y tienda de beats. La identidad de 2026 combina composición editorial, textura analógica y motivos espaciales. El lema es **Tu beat, tu proyecto, tu control.**
 
-**Principios**
+### Marca y recursos
 
-1. **Una sola acción destacada por pantalla:** el lima ácido se usa únicamente en el botón de compra, el precio y el estado "Disponible". No usarlo como decoración.
-2. **Mucho aire, pocos elementos:** rejillas limpias, bordes de 1px en lugar de sombras pesadas.
-3. **Textura sutil, no ruido visual:** grano y degradados suaves de fondo, nunca sobre el texto en detrimento de la legibilidad.
-4. **El audio es el protagonista:** la waveform y el reproductor son el elemento gráfico central.
-5. **Rendimiento primero:** ninguna animación o textura puede perjudicar Core Web Vitals (ver sección 7).
+- El logotipo une el nombre inclinado, la órbita y la estrella. Usar el archivo original, conservar sus proporciones y dejar espacio libre alrededor.
+- `Logo.astro` selecciona `/brand/wordmark.webp` para superficies claras y `/brand/wordmark-inverse.webp` para el pie negro. La variante monocromática conserva la silueta de la marca.
+- El isotipo `/brand/orbit.webp` protagoniza la portada. Su versión clara `/brand/orbit-inverse.webp` aparece sobre negro. El favicon `/favicon.png` utiliza el isotipo blanco sobre negro, como el avatar de la ficha.
+- La imagen social `/og/bitx-music.webp` presenta el logotipo sobre textura clara. El PNG `/brand/mail.png` sirve para el correo y los datos estructurados.
 
-**Logo:** aún no existe. Usar un **wordmark provisional** en texto (`BITX` en la fuente de títulos, peso alto, con `MUSIC` en mono y tamaño menor), implementado como componente `Logo.astro` con SVG/texto para sustituirlo en un solo lugar cuando haya logo definitivo. Favicon provisional: la "B" sobre fondo `#0A0A0F` con acento lima. **[DECISIÓN ABIERTA]** logo definitivo.
+### Paleta y tipografía
 
-### Paleta (tokens)
-
-| Rol | Valor | Uso |
+| Color | Valor | Uso |
 |---|---|---|
-| `bg` | `#0A0A0F` | Fondo base |
-| `surface` | `#12121A` | Tarjetas y secciones |
-| `elevated` | `#1B1B27` | Hover, modales, reproductor |
-| `line` | `#2A2A3A` | Bordes de 1px |
-| `ink` | `#F4F4F8` | Texto principal |
-| `muted` | `#9A9AB0` | Texto secundario |
-| `lime` | `#C6FF3D` | **Acento principal: compra, precio, "Disponible"** |
-| `violet` | `#8B5CF6` | Acento secundario: brillos, hover, scrollbar |
-| `magenta` | `#EC4899` | Solo en degradados puntuales con `violet` |
-| `sold` | `#FF4D6D` | Estado "Vendido" |
+| Negro | `#000000` | Títulos, botones principales, pie y reproductor |
+| Blanco | `#FFFFFF` | Fondo, tarjetas y texto sobre negro |
+| Gris | `#414545` | Descripciones, metadatos y estados secundarios |
+| Morado | `#BD77F7` | Destellos, progreso, bordes activos y hover |
 
-- Texto sobre `lime`: usar `#0A0A0F` (contraste AA). Verificar contraste AA en todos los pares texto/fondo.
-- Cada género puede tener un **tono propio** (por ejemplo trap violeta, reggaetón magenta, drill cian, boom bap ámbar) usado solo como brillo de borde/hover en tarjetas y como acento de su landing. Definirlos como variables `--genre-color` por género (campo `accent_color` en la tabla `genres`).
+Los tokens de `src/styles/global.css` derivan los bordes y superficies del gris. El texto de acento sobre blanco utiliza una mezcla de 55 % de morado con negro para mejorar el contraste. Los colores configurables de los géneros se muestran en el panel.
 
-```css
-/* src/styles/global.css (Tailwind 4) */
-@import "tailwindcss";
+**Cormorant Unicase** en pesos 600 y 700 para títulos y nombres de beats. Se sirve localmente desde Fontsource, con Georgia como alternativa. **Consolas** para cuerpo, controles y datos técnicos, con Liberation Mono, Courier New y la fuente monoespaciada del sistema como alternativas. El lema de la portada sigue la composición del banner de referencia, en mayúsculas monoespaciadas con espaciado amplio.
 
-@theme {
-  --color-bg: #0A0A0F;
-  --color-surface: #12121A;
-  --color-elevated: #1B1B27;
-  --color-line: #2A2A3A;
-  --color-ink: #F4F4F8;
-  --color-muted: #9A9AB0;
-  --color-lime: #C6FF3D;
-  --color-violet: #8B5CF6;
-  --color-magenta: #EC4899;
-  --color-sold: #FF4D6D;
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-}
-```
+### Composición y texturas
 
-### Tipografía
+La portada y las cabeceras interiores usan la textura de papel y grafito `/brand/paper.webp`. Las líneas finas, el espacio en blanco y el grano discreto organizan el contenido. El pie, el reproductor y la llamada a explorar el catálogo usan fondo negro. La nebulosa morada de la ficha es una referencia para piezas oscuras de marca.
 
-- **Títulos:** Space Grotesk (peso 600–700), grandes y con `tracking` ajustado.
-- **Cuerpo:** Inter (400–500).
-- **Datos técnicos (BPM, tono, precio, etiquetas):** JetBrains Mono.
-- Autoalojadas con Fontsource, solo los pesos necesarios, `font-display: swap`, precarga de la fuente de títulos.
-
-### Texturas y fondos
-
-- **Grano:** overlay fijo con ruido SVG o PNG pequeño en mosaico, opacidad 4–6 %, `pointer-events: none`.
-- **Degradados difuminados** muy tenues (violeta/magenta al 10–15 % de opacidad) detrás del hero y de secciones clave; no más de uno por pantalla.
-- **Cuadrícula/línea fina** opcional de fondo en el hero, a baja opacidad.
-- Bordes de 1px (`line`); en hover, borde con el color del género o `violet`.
+El panel, pedidos y errores comparten los mismos tokens. El correo utiliza el logotipo PNG y una cabecera serif con Georgia por compatibilidad. La licencia PDF usa Times y Helvetica.
 
 ### Animaciones (ligeras, con propósito)
 
@@ -237,57 +200,30 @@ bitx-music/
 |---|---|
 | Aparición de secciones | Fade + desplazamiento de 8–12px al entrar en viewport (`IntersectionObserver` o CSS `animation-timeline: view()`) |
 | Tarjeta de beat | Hover: leve elevación, brillo de borde, la portada hace zoom suave (≤ 1.03) |
-| Waveform | Se anima solo mientras el beat suena; en reposo es estática |
+| Onda de portada | 42 barras a 142 BPM mientras la onda está visible. El isotipo se desplaza suavemente al hacer scroll |
 | Botón de compra | Transición de brillo/relleno en hover; sin rebotes |
-| Franja de géneros | Marquee lento y opcional en home, se pausa en hover |
+| Franja de géneros | Lista estática de géneros del catálogo |
 | Cambio de página | View Transitions de Astro (fade corto); el reproductor persiste |
 
 **Reglas:** duración 150–400 ms, easing suave, animar solo `transform` y `opacity`, y **respetar siempre `prefers-reduced-motion`** (desactivar marquee y movimientos). Sin librerías de animación pesadas: CSS y JS mínimo.
 
 ### Barra de desplazamiento personalizada
 
-Fina, oscura y con acento violeta al pasar el cursor. Incluir ambas sintaxis (estándar y WebKit):
-
-```css
-:root {
-  --scroll-track: #0A0A0F;
-  --scroll-thumb: #2E2E42;
-  --scroll-thumb-hover: #8B5CF6;
-}
-
-/* Estándar: Firefox y Chrome moderno */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
-}
-
-/* WebKit: Safari y Chrome anterior */
-::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-track { background: var(--scroll-track); }
-::-webkit-scrollbar-thumb {
-  background: var(--scroll-thumb);
-  border-radius: 999px;
-  border: 3px solid var(--scroll-track);
-}
-::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
-```
-
-- No bajar de ~10px de ancho en escritorio (usabilidad). En móvil el sistema ignora gran parte de la personalización; es esperado.
-- **Opcional (mejora progresiva):** barra de progreso de lectura fija en la parte superior con degradado `violet → magenta`, hecha con CSS puro (`animation-timeline: scroll()`); si el navegador no lo soporta, simplemente no se muestra.
+Pista blanca, control gris y morado al pasar el cursor. Se conserva el desplazamiento nativo y la preferencia de movimiento reducido.
 
 ### Componentes clave a diseñar primero
 
-1. **Header:** wordmark a la izquierda, navegación centrada o a la derecha, fondo translúcido con `backdrop-blur` al hacer scroll.
-2. **Hero (home):** frase *TU BEAT, TU PROYECTO, TU CONTROL.* en tipografía enorme, subtítulo corto, botón lima "Explorar beats" y un mini reproductor/waveform decorativo.
-3. **BeatCard:** portada cuadrada, botón ▶ superpuesto, nombre, chips de género/BPM/tono en mono, precio en lima, estado (Disponible / Vendido).
+1. **Header:** logotipo a la izquierda, navegación centrada o a la derecha, fondo translúcido con `backdrop-blur` al hacer scroll.
+2. **Hero (home):** frase *TU BEAT, TU PROYECTO, TU CONTROL.* en tres líneas, texto de apoyo, botón negro «Explorar beats», isotipo y onda animada.
+3. **BeatCard:** portada cuadrada, botón ▶ superpuesto, nombre, chips de género/BPM/tono en mono, precio en morado oscuro, estado (Disponible / Vendido).
 4. **Bloque "Qué incluye":** cuadrícula de 6 ítems (FLP, WAV, sonidos, licencia, regalías 100 %, libertad de edición) con iconos de línea simple (usar un set tipo Lucide; **evitar emojis** como iconos en la UI final).
 5. **Reproductor fijo (glass):** portada mini, título, ▶/⏸, waveform con progreso, tiempo, volumen; oculto hasta que se reproduce algo.
 6. **Pasos de compra:** los 5 pasos como línea de tiempo horizontal en escritorio y vertical en móvil.
-7. **Footer:** enlaces legales, «Recuperar mi pedido», redes y wordmark.
+7. **Footer:** enlaces legales, «Recuperar mi pedido», redes y logotipo invertido.
 
 ### Accesibilidad y rendimiento del diseño
 
-- Contraste AA mínimo, foco visible (anillo lima o violeta), navegación por teclado completa y `aria-label` en controles del reproductor.
+- Contraste AA mínimo, foco visible (anillo morado oscuro), navegación por teclado completa y `aria-label` en controles del reproductor.
 - Tamaños de toque ≥ 44px en móvil; diseño **mobile-first**.
 - Imágenes de portada en WebP/AVIF con dimensiones fijas para evitar CLS.
 - Las texturas deben ser archivos ligeros (< 20 KB) o CSS/SVG inline.
@@ -324,7 +260,7 @@ admin_users   (id, email, password_hash, created_at)        -- o auth por variab
 
 ### 6.1 Checkout e inventario en Gumroad
 
-1. BITX MUSIC conserva el catálogo, los previews, el resumen de compra, la licencia y las descargas. En la ficha se muestra el precio base de **$60 USD**, qué se entrega y que el pago se completa en Gumroad. `POST /api/checkout` valida que el beat siga disponible y abre su URL de Gumroad con `wanted=true`. El cobro y la captura de datos de tarjeta ocurren en Gumroad. Gumroad puede aplicar impuestos o mostrar el cargo en moneda local donde esté habilitado. [Checkout en sitios externos](https://gumroad.com/help/article/44-build-gumroad-into-your-website) · [Parámetros de checkout](https://gumroad.com/help/article/270-url-parameters) · [Monedas](https://gumroad.com/help/article/46-what-currency-does-gumroad-use)
+1. BITXMUSIC conserva el catálogo, los previews, el resumen de compra, la licencia y las descargas. En la ficha se muestra el precio base de **$60 USD**, qué se entrega y que el pago se completa en Gumroad. `POST /api/checkout` valida que el beat siga disponible y abre su URL de Gumroad con `wanted=true`. El cobro y la captura de datos de tarjeta ocurren en Gumroad. Gumroad puede aplicar impuestos o mostrar el cargo en moneda local donde esté habilitado. [Checkout en sitios externos](https://gumroad.com/help/article/44-build-gumroad-into-your-website) · [Parámetros de checkout](https://gumroad.com/help/article/270-url-parameters) · [Monedas](https://gumroad.com/help/article/46-what-currency-does-gumroad-use)
 2. Crear **un producto digital de pago único por beat**, con precio fijo y tope total de **una unidad** en Gumroad (`max_purchase_count=1`). Deshabilitar Discover, precio variable, descuentos (incluida la paridad de poder adquisitivo) y selección de cantidad para estos productos. Validar que el precio, la unidad disponible y la asociación `product_id` coincidan antes de publicar el beat en BITX. Gumroad controla el inventario del checkout, incluido el acceso directo por URL. Una reserva local con temporizador dejaría activos los enlaces ya abiertos. Tras confirmar la venta, despublicar también el producto en Gumroad y reintentar si falla. [Control de inventario en Gumroad](https://github.com/antiwork/gumroad/blob/main/app/models/link.rb) · [Discover](https://gumroad.com/help/article/79-gumroad-discover) · [Descuentos por país](https://gumroad.com/help/article/327-purchasing-power-parity) · [Despublicación](https://gumroad.com/help/article/248-delete-a-product)
 3. Configurar el contenido de Gumroad con instrucciones y un enlace fijo a `/recuperar-pedido`. Gumroad envía su recibo y BITX envía el correo con acceso al pedido. La entrega funciona aunque el comprador cierre Gumroad. El retorno al sitio solo muestra instrucciones o solicita verificación por correo. El ZIP y el PDF se sirven desde BITX. [Recibos de Gumroad](https://gumroad.com/help/article/282-how-do-purchases-work-for-my-customers) · [Contenido del producto](https://gumroad.com/help/article/149-adding-a-product)
 4. La compra y el acceso se asocian al correo del comprador. Desactivar la opción de regalo en la configuración de checkout de la cuenta vendedora de Gumroad. Verificar el checkout desde BITX y por el enlace directo del producto. [Configuración de regalos en el código de Gumroad](https://github.com/antiwork/gumroad/blob/main/app/models/link.rb)
@@ -339,7 +275,7 @@ admin_users   (id, email, password_hash, created_at)        -- o auth por variab
 - En esa transacción registrar tareas persistentes para generar el PDF, preparar el acceso, enviar el correo y despublicar con `PUT /v2/products/{product_id}/disable` (`edit_products`). Ejecutar con reintentos por cron. Conciliar ventas nuevas con ventanas solapadas y paginación. Revisar periódicamente por ID las compras registradas para detectar también reembolsos o disputas de ventas antiguas. Procesar cambios de una misma venta en serie a partir del estado vigente del proveedor. El correo fallido deja el pedido pagado y visible para el comprador cuando verifique su correo. [Rutas de Gumroad](https://github.com/antiwork/gumroad/blob/main/config/routes.rb) · [Cron para Node.js en Hostinger](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/)
 - Un reembolso total revoca los accesos y una disputa abierta los suspende. Restaurar el acceso tras una resolución favorable solo si Gumroad confirma que la compra sigue vigente. Enviar reembolsos parciales o estados ambiguos a revisión. Despublicar el producto antes de iniciar un reembolso manual y mantenerlo retirado tras cualquier reembolso o disputa. Las notificaciones atrasadas deben conservar el estado vigente. [Contracargos en Gumroad](https://gumroad.com/help/article/134-how-does-gumroad-handle-chargebacks)
 
-### 6.3 Correos de BITX MUSIC
+### 6.3 Correos de BITXMUSIC
 
 - **Resend Free** es el proveedor de salida inicial. Ofrece **3.000 correos al mes y 100 al día**, con API HTTPS e idempotencia. Verificar el dominio remitente y mantener un solo proveedor activo para que cada reintento salga por un canal. [Precios de Resend](https://resend.com/pricing) · [Idempotencia de Resend](https://resend.com/docs/dashboard/emails/idempotency-keys)
 - **SMTP de Hostinger** queda disponible como alternativa si hay un buzón activo. Hostinger Unlimited ofrece correo profesional con **100 envíos en 24 horas por buzón de prueba**. La guía indica **un año con facturación anual o superior**, o **un mes con facturación mensual**. Si se activa esta alternativa, confirmar cuota y vigencia en hPanel y usar `smtp.hostinger.com:465` con TLS. [Correo incluido en Unlimited](https://www.hostinger.com/support/10717644-new-web-and-cloud-hosting-limits-at-hostinger/) · [Límites de correo](https://www.hostinger.com/support/4625828-parameters-and-limits-of-hostinger-email/) · [Configuración SMTP](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/)
@@ -441,7 +377,7 @@ admin_users   (id, email, password_hash, created_at)        -- o auth por variab
 - Verificar documentación vigente de Hostinger (Node, MySQL, despliegue) y proponer el método de deploy.
 
 ### Fase 1 — Base visual y contenido estático
-- Layout, header/footer y sistema de diseño siguiendo **estrictamente la sección 4.1** (tokens de color, tipografías autoalojadas, grano, scrollbar personalizada, animaciones ligeras con `prefers-reduced-motion`, wordmark provisional `Logo.astro`).
+- Layout, header/footer y sistema de diseño siguiendo **estrictamente la sección 4.1** (tokens de color, Cormorant Unicase local y Consolas del sistema, grano, scrollbar personalizada, animaciones ligeras con `prefers-reduced-motion`, logotipo definitivo `Logo.astro`).
 - Construir primero los componentes base: Header, Hero, BeatCard (con datos de ejemplo), bloque "Qué incluye", Footer.
 - Home, Cómo funciona, Licencia (placeholder de texto), FAQ (con JSON-LD `FAQPage`), Contacto, legales (placeholders).
 - Componente `SEO.astro` (title, description, canonical, OG, JSON-LD).
@@ -534,7 +470,7 @@ GUMROAD_ACCESS_TOKEN=
 GUMROAD_SELLER_ID=
 GUMROAD_WEBHOOK_PATH_SECRET=
 MAIL_PROVIDER=resend
-MAIL_FROM="BITX MUSIC <hola@tu-dominio.com>"
+MAIL_FROM="BITXMUSIC <hola@tu-dominio.com>"
 RESEND_API_KEY=
 SMTP_HOST=smtp.hostinger.com
 SMTP_PORT=465
@@ -559,7 +495,7 @@ SESSION_SECRET=
 4. Política de URLs de beats vendidos a largo plazo.
 5. Almacenamiento de archivos: disco del servidor ahora vs. R2/B2 más adelante.
 6. ¿Panel admin web o CLI en la fase 3?
-7. Logo definitivo (hay wordmark provisional) y tag de voz para los previews. La paleta, tipografía y estilo ya están definidos en la sección 4.1.
+7. Tag de voz para los previews.
 8. Idiomas: ¿solo español o también inglés (mercado de productores internacionales)?
 
 ---

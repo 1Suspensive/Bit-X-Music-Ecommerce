@@ -1,8 +1,14 @@
-# BITX MUSIC
+# BITXMUSIC
 
 Tienda de beats exclusivos. Cada beat tiene un precio base de $60 USD y se vende una sola vez. El proyecto usa Astro, Tailwind, MySQL y Drizzle.
 
 El repositorio incluye el sitio público, el catálogo y el reproductor de previews. El plan de trabajo y las decisiones técnicas están en [BITX-MUSIC-arquitectura.md](BITX-MUSIC-arquitectura.md).
+
+## Identidad visual
+
+El sistema de 2026 usa negro `#000000`, blanco `#FFFFFF`, gris `#414545` y morado `#BD77F7`. Cormorant Unicase se sirve localmente para títulos y Consolas se usa para texto y controles con alternativas monoespaciadas. La portada combina el lema en tres líneas, el isotipo y la onda animada.
+
+Los recursos están en `public/brand/`, los tokens en `src/styles/global.css` y las variantes del logotipo en `src/components/Logo.astro`. Consulta la [sección 4.1 de la arquitectura](BITX-MUSIC-arquitectura.md#41-identidad-visual-y-diseño-definido) para los usos de marca y movimiento.
 
 ## Desarrollo local
 
