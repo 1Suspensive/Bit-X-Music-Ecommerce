@@ -1,5 +1,6 @@
 ---
 import { ArrowRight } from "@lucide/astro";
+import { instagramUrl, instagramUser } from "../data/social";
 
 interface Props {
   genres: { name: string; slug: string }[];
@@ -108,7 +109,13 @@ const bars = Array.from({ length: 42 }, (_, index) => {
       </div>
       <div class="signature">
         <span class="star" aria-hidden="true"></span>
-        <a class="text-xs tracking-[0.17em] hover:text-accent" href="https://www.instagram.com/xt_records/" aria-label="BITXMUSIC en Instagram">@xt_records</a>
+        <a
+          class="text-xs tracking-[0.17em] hover:text-accent"
+          href={instagramUrl}
+          aria-label={`@${instagramUser} en Instagram`}
+        >
+          @{instagramUser}
+        </a>
       </div>
     </div>
   </div>
