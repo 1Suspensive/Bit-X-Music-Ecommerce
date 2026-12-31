@@ -22,7 +22,8 @@ import {
   tokenPattern,
 } from "./config";
 import { sendAccessLink } from "./mail";
-import { acceptedContract, requiresAcceptance } from "./contract";
+import { acceptedContract, contractSnapshot, englishContractSnapshot, requiresAcceptance } from "./contract";
+import type { Language } from "../locale";
 import { testDelivery } from "./test-delivery";
 
 const buyerCookie = "bitx_buyer";
@@ -105,7 +106,7 @@ export async function activeBuyerOrders(email: string) {
     .orderBy(desc(orders.paidAt));
 }
 
-export async function requestRecovery(email: string) {
+export async function requestRecovery(email: string, language: Language = "es") {
   const [existing] = await db
     .select({ id: orders.id })
     .from(orders)
@@ -122,7 +123,7 @@ export async function requestRecovery(email: string) {
     )
     .limit(1);
   if (!existing && !(await testDelivery(email))) return;
-  await sendAccessLink(email);
+  await sendAccessLink(email, undefined, language);
 }
 
 export async function consumeRecovery(
@@ -213,12 +214,15 @@ export async function acceptOrderContract(orderId: number, email: string, name: 
       eq(orders.status, "paid"),
       eq(orders.provider, providerName),
     )).for("update");
-    if (!order?.licenseTerms || !requiresAcceptance(order.licenseTerms) ||
-        hash(order.licenseTerms) !== version || order.licensePdfPath) return false;
+    if (!order?.licenseTerms || !requiresAcceptance(order.licenseTerms) || order.licensePdfPath) return false;
+    const snapshot = order.licenseTerms === contractSnapshot && version === hash(englishContractSnapshot)
+      ? englishContractSnapshot
+      : order.licenseTerms;
+    if (hash(snapshot) !== version) return false;
     const now = queueTimestamp();
     await tx.update(orders).set({
       buyerName: name,
-      licenseTerms: acceptedContract(order.licenseTerms, name, now, "pedido"),
+      licenseTerms: acceptedContract(snapshot, name, now, "pedido"),
     }).where(eq(orders.id, orderId));
     await tx.update(orderJobs).set({ nextAttemptAt: now }).where(and(
       eq(orderJobs.orderId, orderId),

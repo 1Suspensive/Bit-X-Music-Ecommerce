@@ -4,8 +4,8 @@ import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
 import PDFDocument from "pdfkit";
 import { resolvePrivateMedia } from "../storage";
-import { token } from "./config";
-import { contractPrefix, requiresAcceptance } from "./contract";
+import { SITE_ORIGIN, token } from "./config";
+import { contractLanguage, contractPrefix, requiresAcceptance } from "./contract";
 
 export async function saveLicense(
   order: {
@@ -18,7 +18,9 @@ export async function saveLicense(
   title: string,
 ) {
   if (requiresAcceptance(order.licenseTerms)) throw new Error("Falta la aceptación del contrato.");
-  const label = order.test
+  const language = contractLanguage(order.licenseTerms);
+  const english = language === "en";
+  const label = english ? "Exclusive rights agreement" : order.test
     ? "Licencia de prueba"
     : order.licenseTerms.startsWith(contractPrefix)
       ? "Contrato de cesión exclusiva"
@@ -37,7 +39,7 @@ export async function saveLicense(
   const pdf = new PDFDocument({
     size: "LETTER",
     margin: 60,
-    lang: "es",
+    lang: language,
     info: { Title: label, Author: "BITXMUSIC" },
   });
   const written = pipeline(
@@ -52,9 +54,14 @@ export async function saveLicense(
       .text("BITXMUSIC");
     pdf.moveDown().font("Times-Bold").fontSize(25).fillColor("#000000").text(label);
     pdf.moveDown().font("Helvetica").fontSize(11).text(`Beat: ${title}`);
-    pdf.text(`Titular: ${order.buyerName}`);
-    pdf.text(`Pedido: ${order.publicToken}`);
-    pdf.text(`Fecha de compra: ${order.paidAt.toISOString().slice(0, 10)}`);
+    pdf.text(`${english ? "Buyer" : "Titular"}: ${order.buyerName}`);
+    pdf.text(`${english ? "Order" : "Pedido"}: ${order.publicToken}`);
+    pdf.text(`${english ? "Purchase date" : "Fecha de compra"}: ${order.paidAt.toISOString().slice(0, 10)}`);
+    if (english) {
+      pdf.moveDown(0.5).fontSize(10).text("English translation for reference. Original agreement in Spanish.", {
+        link: new URL("/licencia", SITE_ORIGIN()).href, underline: true,
+      }).fontSize(11);
+    }
     pdf.moveDown();
     for (const paragraph of order.licenseTerms.split("\n\n")) {
       const [heading, ...lines] = paragraph.split("\n");

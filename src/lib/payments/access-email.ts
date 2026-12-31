@@ -1,3 +1,5 @@
+import { locale, type Language } from "../locale";
+
 const entities: Record<string, string> = {
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 };
@@ -7,8 +9,9 @@ function escapeHtml(value: string) {
 }
 
 export function accessEmail({
-  title, test, link, recovery, lifetime, pendingContract,
+  title, test, link, recovery, lifetime, pendingContract, language = "es",
 }: {
+  language?: Language;
   title?: string;
   test?: boolean;
   pendingContract?: boolean;
@@ -16,19 +19,36 @@ export function accessEmail({
   recovery: URL;
   lifetime: string;
 }) {
-  const heading = test ? "Tu compra de prueba está lista"
-    : pendingContract ? "Confirma tu contrato" : title ? "Tu compra está lista" : "Recupera tus pedidos";
-  const files = test ? "ZIP del beat y licencia PDF de prueba" : "ZIP del beat y contrato PDF";
+  const { t } = locale(language === "en" ? "/en" : "/");
+  const heading = test
+    ? t("Tu compra de prueba está lista", "Your test purchase is ready")
+    : pendingContract
+      ? t("Confirma tu contrato", "Confirm your agreement")
+      : title
+        ? t("Tu compra está lista", "Your purchase is ready")
+        : t("Recupera tus pedidos", "Recover your orders");
+  const agreement = test
+    ? t("Licencia de prueba", "Test license")
+    : t("Contrato de cesión", "Rights agreement");
+  const files = test
+    ? t("ZIP del beat y licencia PDF de prueba", "Beat ZIP and test license PDF")
+    : t("ZIP del beat y contrato PDF", "Beat ZIP and rights agreement PDF");
   const intro = pendingContract
-    ? `Confirma tu identidad y acepta el contrato de «${title}» para descargar el ZIP y el PDF.`
+    ? t(`Confirma tu identidad y acepta el contrato de «${title}» para descargar el ZIP y el PDF.`,
+        `Confirm your identity and accept the agreement for “${title}” to download the ZIP and PDF.`)
     : title
-    ? `Confirma el acceso para descargar los archivos de «${title}».`
-    : "Confirma el acceso para ver tus pedidos y descargar tus archivos.";
-  const expiry = `El enlace caduca en ${lifetime} y se usa una sola vez.`;
+      ? t(`Confirma el acceso para descargar los archivos de «${title}».`,
+          `Confirm access to download your files for “${title}”.`)
+      : t("Confirma el acceso para ver tus pedidos y descargar tus archivos.",
+          "Confirm access to view your orders and download your files.");
+  const expiry = t(`El enlace caduca en ${lifetime} y se usa una sola vez.`,
+                   `This single-use link expires in ${lifetime}.`);
+  const windowText = t("Después de confirmar, tendrás 30 minutos para descargar tus archivos.",
+                       "After confirming access, you’ll have 30 minutes to download your files.");
+  const action = pendingContract ? t("Revisar mi pedido", "Review my order") : t("Acceder a mis archivos", "Access my files");
   const text = [
-    "BITXMUSIC", heading, intro, files, link.href, expiry,
-    "Después de confirmar, tendrás 30 minutos para descargar tus archivos.",
-    "Si el enlace vence o ya lo usaste, solicita uno nuevo en " + recovery.href,
+    "BITXMUSIC", heading, intro, files, link.href, expiry, windowText,
+    t("Si el enlace vence o ya lo usaste, solicita uno nuevo en ", "If the link expires or you’ve already used it, request a new one at ") + recovery.href,
   ].join("\n\n");
   const html = brandedEmail(
     recovery,
@@ -37,30 +57,31 @@ export function accessEmail({
     `<p style="margin:16px 0 24px;font-size:16px;line-height:1.6;color:#414545">${escapeHtml(intro)}</p>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f6;border-radius:10px">
             <tr><td style="padding:18px 20px;color:#000000;font-size:15px;line-height:1.5">
-              <strong style="color:#000000">ZIP</strong> &nbsp; Paquete del beat
+              <strong style="color:#000000">ZIP</strong> &nbsp; ${t("Paquete del beat", "Beat package")}
             </td></tr>
             <tr><td style="padding:18px 20px;border-top:1px solid #d0d1d1;color:#000000;font-size:15px;line-height:1.5">
-              <strong style="color:#000000">PDF</strong> &nbsp; ${test ? "Licencia de prueba" : "Contrato de cesión"}
+              <strong style="color:#000000">PDF</strong> &nbsp; ${agreement}
             </td></tr>
           </table>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px">
             <tr><td align="center" bgcolor="#000000" style="border-radius:8px">
-              <a href="${escapeHtml(link.href)}" style="display:block;padding:17px 12px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold">${pendingContract ? "Revisar mi pedido" : "Acceder a mis archivos"}</a>
+              <a href="${escapeHtml(link.href)}" style="display:block;padding:17px 12px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold">${action}</a>
             </td></tr>
           </table>
           <p style="margin:20px 0;font-size:14px;line-height:1.6;color:#414545">
-            ${expiry} Después de confirmar, tendrás 30 minutos para descargar tus archivos.
+            ${expiry} ${windowText}
           </p>
         </td></tr>
         <tr><td style="border-top:1px solid #d0d1d1;padding:22px 28px;color:#414545;font-size:14px;line-height:1.6">
-          ¿El enlace venció o ya lo usaste? <a href="${escapeHtml(recovery.href)}" style="color:#000000;text-decoration:underline">Solicita uno nuevo</a>.`,
+          ${t("¿El enlace venció o ya lo usaste?", "Has your link expired or already been used?")} <a href="${escapeHtml(recovery.href)}" style="color:#000000;text-decoration:underline">${t("Solicita uno nuevo", "Request a new link")}</a>.`,
+    language,
   );
   return { text, html };
 }
 
-export function brandedEmail(site: URL, heading: string, preview: string, content: string) {
+export function brandedEmail(site: URL, heading: string, preview: string, content: string, language: Language = "es") {
   return `<!doctype html>
-<html lang="es">
+<html lang="${language}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${heading} | BITXMUSIC</title></head>
 <body style="margin:0;background:#f5f6f6;color:#000000;font-family:Consolas,monospace">

@@ -17,7 +17,7 @@ import { gumroad, saleId, successfulSales } from "./gumroad";
 import { saveLicense } from "./license";
 import { sendAccessLink } from "./mail";
 import { processTestDeliveries } from "./test-delivery";
-import { requiresAcceptance } from "./contract";
+import { contractLanguage, requiresAcceptance } from "./contract";
 import { applyVerifiedSale } from "./orders";
 
 const payload = z.object({ saleId, test: z.boolean().optional() });
@@ -221,7 +221,7 @@ async function processJobs() {
             title: beat.title,
             reference: order.publicToken,
             pendingContract,
-          });
+          }, contractLanguage(order.licenseTerms));
         }
       }
       await db

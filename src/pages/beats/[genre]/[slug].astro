@@ -24,7 +24,7 @@ const beat = await getBeatBySlug(slug);
 if (!beat) return Astro.rewrite(href("/404"));
 
 const catalog = await getCatalogBeats();
-import { contractHash } from "../../../lib/payments/contract";
+import { contractHash, englishContractHash } from "../../../lib/payments/contract";
 import { paymentTestSlug, purchaseEnabled } from "../../../lib/payments/config";
 
 const description = beatDescription(beat, en);
@@ -247,7 +247,7 @@ const breadcrumbSchema = {
                           </label>
                           <p class="text-xs leading-5 text-muted">{t("Usa estos mismos datos en Gumroad para recibir tus archivos automáticamente.", "Use the same details on Gumroad to receive your files automatically.")}</p>
                           <label class="flex gap-3 leading-6">
-                            <input name="agreement" type="checkbox" required value={contractHash} class="mt-1 size-4 shrink-0 accent-violet" />
+                            <input name="agreement" type="checkbox" required value={en ? englishContractHash : contractHash} class="mt-1 size-4 shrink-0 accent-violet" />
                             <span>{t("Acepto el", "I agree to the")} <a href={href("/licencia")} target="_blank" rel="noopener" class="underline underline-offset-4">{t("contrato de cesión exclusiva", "exclusive rights agreement")}</a> {t("para una canción y sus versiones.", "for one song and its versions.")}</span>
                           </label>
                         </div>

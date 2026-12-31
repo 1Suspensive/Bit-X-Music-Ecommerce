@@ -24,7 +24,7 @@ import {
   paymentTestSlug,
 } from "../src/lib/payments/config";
 
-import { contractHash, contractText } from "../src/lib/payments/contract";
+import { contractHash, contractText, englishContractHash, englishContractSnapshot } from "../src/lib/payments/contract";
 
 const database = process.env.BITX_TEST_MYSQL_URL;
 const suffix = token().slice(0, 12).toLowerCase().replace(/[_-]/g, "a");
@@ -122,24 +122,24 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
           );
         }
         if (
-          route === "products/" + product + "/disable" &&
+          [product, product + "-en"].some(key => route === "products/" + key + "/disable") &&
           init?.method === "PUT"
         ) {
           published = false;
           return Response.json({ success: true });
         }
-        if (route === "products/" + product)
+        if (route === "products/" + product || route === "products/" + product + "-en")
           return Response.json({
             success: true,
             product: {
-              id: product,
-              short_url: productUrl,
+              id: route.slice("products/".length),
+              short_url: route.endsWith("-en") ? productUrl + "-en" : productUrl,
               price: 6000,
               currency: "usd",
               max_purchase_count: 1,
               customizable_price: false,
               sales_count: 0,
-              published,
+              published: route.endsWith("-en") || published,
             },
           });
         throw new Error("Ruta de fixture inesperada.");
@@ -612,6 +612,50 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     expect((await get("licencia.pdf")).status).toBe(404);
   });
 
+  it("keeps the English checkout language in the order, PDF and purchase email", async () => {
+    const { POST: checkout } = await import("../src/pages/api/checkout");
+    const { applyVerifiedSale } = await import("../src/lib/payments/orders");
+    const { runPaymentWorker } = await import("../src/lib/payments/worker");
+    const { db } = client;
+    const [fixture] = await db.select().from(beats).where(eq(beats.id, beatId));
+    const slug = fixture.slug + "-en";
+    const [insert] = await db.insert(beats).values({
+      slug, genreId: fixture.genreId, title: "English beat", bpm: 120, musicalKey: "A minor",
+      status: "available", priceUsdCents: 6000, privatePackagePath: "source.zip",
+      samplesCleared: true, gumroadProductId: product + "-en", gumroadCheckoutUrl: productUrl + "-en",
+      createdAt: new Date(),
+    });
+    const url = new URL("/api/checkout", origin);
+    const response = await checkout({
+      request: new Request(url, {
+        method: "POST",
+        body: new URLSearchParams({
+          beat: slug, name: sale.full_name, email: sale.email, agreement: englishContractHash,
+        }),
+      }),
+      url, clientAddress: "127.0.0.23",
+    } as APIContext);
+    expect(response.status).toBe(303);
+    const purchase = {
+      ...sale, product_id: product + "-en", id: id + "-en", currency: "USD",
+      created_at: new Date().toISOString(),
+    };
+    const before = receiptMessages.length;
+    await applyVerifiedSale(purchase);
+    await runPaymentWorker();
+    await applyVerifiedSale(purchase);
+    await runPaymentWorker();
+    const [order] = await db.select().from(orders).where(eq(orders.beatId, insert.insertId));
+    expect(order.licenseTerms).toContain(englishContractSnapshot);
+    expect(order.licenseTerms).toContain("Buyer acceptance");
+    expect(order.licensePdfPath).toMatch(/\.pdf$/);
+    expect(receiptMessages).toHaveLength(before + 1);
+    expect(receiptMessages[before]).toContain("expires in 24 hours");
+    expect(receiptMessages[before]).toContain("/en/recuperar-pedido?clave=");
+    expect(receiptHtml[before]).toContain('lang="en"');
+    expect(receiptHtml[before]).toContain("Access my files");
+  });
+
   it("assigns one owner when two verified payments race for an unsold beat", async () => {
     const { applyVerifiedSale } = await import("../src/lib/payments/orders");
     const { db } = client;
@@ -659,11 +703,14 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     const paid = rows.find((order) => order.status === "paid")!;
     const { acceptOrderContract, issueGrant } = await import("../src/lib/payments/access");
     expect(await issueGrant(paid.id, paid.buyerEmail)).toBeUndefined();
-    const version = hash(paid.licenseTerms!);
+    const version = hash(englishContractSnapshot);
     expect(await acceptOrderContract(paid.id, paid.buyerEmail, sale.full_name, "wrong")).toBe(false);
     expect(await acceptOrderContract(paid.id, "other@example.test", sale.full_name, version)).toBe(false);
     expect(await acceptOrderContract(paid.id, paid.buyerEmail, sale.full_name, version)).toBe(true);
     expect(await acceptOrderContract(paid.id, paid.buyerEmail, sale.full_name, version)).toBe(false);
+    const [signed] = await db.select().from(orders).where(eq(orders.id, paid.id));
+    expect(signed.licenseTerms).toContain(englishContractSnapshot);
+    expect(signed.licenseTerms).toContain("Order with verified email");
     const review = rows.find((order) => order.status === "review")!;
     const jobs = await db
       .select()

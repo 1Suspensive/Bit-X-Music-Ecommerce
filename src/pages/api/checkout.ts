@@ -5,7 +5,7 @@ import { beats, checkoutAcceptances } from "../../lib/db/schema";
 import { buyerNameInput, emailInput, privateHeaders, sameOrigin, withinLimit } from "../../lib/payments/access";
 import { paymentTestSlug, paymentTestProduct, paymentTestPackage, PRICE_CENTS, purchaseEnabled, queueTimestamp } from "../../lib/payments/config";
 import { deliveryReady } from "../../lib/payments/checkout-status";
-import { buyerKey, contractHash } from "../../lib/payments/contract";
+import { buyerKey, contractHash, englishContractHash } from "../../lib/payments/contract";
 import { resolvePrivateMedia } from "../../lib/storage";
 import { stat } from "node:fs/promises";
 import { gumroad, validateProduct } from "../../lib/payments/gumroad";
@@ -59,11 +59,12 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     if (slug !== paymentTestSlug) {
       const name = buyerNameInput.safeParse(form.get("name"));
       const email = emailInput.safeParse(form.get("email"));
-      if (!name.success || !email.success || form.get("agreement") !== contractHash)
+      const agreement = form.get("agreement");
+      if (!name.success || !email.success || (agreement !== contractHash && agreement !== englishContractHash))
         return new Response("Revisa tus datos y acepta el contrato vigente antes de continuar.", {
           status: 400, headers: privateHeaders,
         });
-      const acceptance = { buyerName: name.data, contractHash, acceptedAt: queueTimestamp() };
+      const acceptance = { buyerName: name.data, contractHash: agreement, acceptedAt: queueTimestamp() };
       await db.insert(checkoutAcceptances)
         .values({ beatId: beat.id, emailHash: buyerKey(email.data), ...acceptance })
         .onDuplicateKeyUpdate({ set: acceptance });

@@ -5,8 +5,7 @@ export const prerender = false;
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { hash } from "../../lib/payments/config";
-import { englishContract } from "../../data/english-contract";
-import { contractSnapshot, requiresAcceptance } from "../../lib/payments/contract";
+import { contractLanguage, contractSnapshot, englishContractSnapshot, requiresAcceptance } from "../../lib/payments/contract";
 import PageHero from "../../components/PageHero.astro";
 import {
   acceptOrderContract,
@@ -28,6 +27,9 @@ const publicToken = Astro.params.token ?? "";
 const data = await buyerOrder(email, publicToken);
 if (!data) return Astro.rewrite(href("/404"));
 const pending = requiresAcceptance(data.order.licenseTerms);
+const agreement = en && data.order.licenseTerms === contractSnapshot
+  ? englishContractSnapshot
+  : data.order.licenseTerms;
 let message = "";
 if (data && Astro.request.method === "POST") {
   if (!sameOrigin(Astro.request, Astro.url))
@@ -76,23 +78,25 @@ if (data && Astro.request.method === "POST") {
     }
     {
       data &&
-        (pending && data.order.licenseTerms ? (
+        (pending && agreement ? (
           <form method="post" data-astro-reload class="space-y-5 rounded-xl border border-line bg-surface p-6">
             <input type="hidden" name="action" value="accept" />
             <h2 class="font-display text-2xl text-ink">{t("Confirma la cesión de derechos", "Confirm the rights assignment")}</h2>
             <p class="text-sm text-muted">{t("El pago está confirmado. Revisa el contrato y firma con tu nombre para recibir el ZIP y el PDF.", "Payment is confirmed. Review the agreement and sign with your name to receive the ZIP and PDF.")}</p>
             <details class="text-sm leading-7 text-ink">
               <summary class="cursor-pointer underline">{t("Leer el contrato completo", "Read the full agreement")}</summary>
-              {en && data.order.licenseTerms === contractSnapshot && (
-                <p class="mt-4 whitespace-pre-line">English translation for reference. The original agreement follows in Spanish.{"\n\n"}{englishContract}</p>
+              {contractLanguage(agreement) === "en" && (
+                <p lang="en" class="mt-4 whitespace-pre-line">English translation for reference. The original agreement is in Spanish.{"\n\n"}{agreement}</p>
               )}
-              <p lang="es" class="mt-4 whitespace-pre-line">{data.order.licenseTerms}</p>
+              {contractLanguage(data.order.licenseTerms) === "es" && (
+                <p lang="es" class="mt-4 whitespace-pre-line">{data.order.licenseTerms}</p>
+              )}
             </details>
             <label class="block text-sm text-ink">{t("Nombre completo", "Full name")}
               <input name="name" value={data.order.buyerName ?? ""} autocomplete="name" required minlength="2" maxlength="160" class="mt-2 min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink" />
             </label>
             <label class="flex gap-3 text-sm leading-6 text-ink">
-              <input class="mt-1 size-4 shrink-0 accent-violet" type="checkbox" required name="agreement" value={hash(data.order.licenseTerms)} />
+              <input class="mt-1 size-4 shrink-0 accent-violet" type="checkbox" required name="agreement" value={hash(agreement)} />
               {t("Acepto la cesión exclusiva de derechos para una canción y sus versiones.", "I accept the exclusive assignment of rights for one song and its versions.")}
             </label>
             <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg">{t("Firmar y preparar mis archivos", "Sign and prepare my files")}</button>

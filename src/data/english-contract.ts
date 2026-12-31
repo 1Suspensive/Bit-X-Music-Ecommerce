@@ -1,4 +1,4 @@
-// Reference translation of BITXMUSIC-2026-12-31-v2. The signed snapshot is in Spanish.
+// Reference translation of the approved Spanish agreement BITXMUSIC-2026-12-31-v2.
 export const englishContract = `1. Parties and subject matter
 Juan Pablo Rendon, trading as BITXMUSIC, is the assignor. The buyer identified in the order is the assignee. The beat comprises the instrumental composition and original recording identified in the purchase listing. The assignor states that he is authorized to transfer the rights described here and has granted no rights incompatible with this assignment.
 

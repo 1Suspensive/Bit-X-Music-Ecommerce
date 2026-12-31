@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { englishContract } from "../../data/english-contract";
 import { hash, requiredEnv } from "./config";
 
 export function buyerKey(email: string) {
@@ -38,15 +39,29 @@ Ante un incumplimiento grave, la parte afectada notificará por escrito los hech
 10. Aceptación y registro del contrato
 BITXMUSIC facilitará estas condiciones antes del pago. Ambas partes dejarán constancia escrita de su aceptación y conservarán una copia vinculada al pedido. Cooperarán en la inscripción del contrato ante la Dirección Nacional de Derecho de Autor de Colombia. Se aplicará la ley colombiana, sin perjuicio de las normas imperativas que protejan al consumidor.`;
 export const contractHash = hash(contractText);
+export const englishContractHash = hash(contractHash + "\n" + englishContract);
 
 // Keep the full agreement on the order so subsequent revisions cannot change it.
 export const contractPrefix = "Cesión exclusiva de derechos · ";
 export const contractSnapshot = contractPrefix + contractVersion + "\n\n" + contractText;
+const englishPrefix = "Exclusive assignment of rights · ";
+export const englishContractSnapshot = englishPrefix + contractVersion + "\n\n" + englishContract;
+
+export function contractLanguage(terms: string | null): "en" | "es" {
+  return terms?.startsWith(englishPrefix) ? "en" : "es";
+}
+
 export function requiresAcceptance(terms: string | null) {
+  if (terms?.startsWith(englishPrefix)) return !terms.includes("\n\nBuyer acceptance\n");
   return !!terms?.startsWith(contractPrefix) && !terms.includes("\n\nAceptación del comprador\n");
 }
 
 export function acceptedContract(snapshot: string, name: string, date: Date, source: "checkout" | "pedido") {
+  if (contractLanguage(snapshot) === "en") {
+    return snapshot + "\n\nBuyer acceptance\n" +
+      `${name} · ${date.toISOString()} · ${source === "checkout" ? "BITXMUSIC checkout" : "Order with verified email"}\n` +
+      "I accept the exclusive assignment of rights for one song and its versions.";
+  }
   return snapshot + "\n\nAceptación del comprador\n" +
     `${name} · ${date.toISOString()} · ${source === "checkout" ? "Checkout de BITXMUSIC" : "Pedido con correo verificado"}\n` +
     "Acepto la cesión exclusiva de derechos para una canción y sus versiones.";

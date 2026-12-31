@@ -1,5 +1,8 @@
 import { and, eq, gte, inArray, lte, isNull, ne } from "drizzle-orm";
-import { acceptedContract, buyerKey, contractHash, contractSnapshot } from "./contract";
+import {
+  acceptedContract, buyerKey, contractHash, contractSnapshot,
+  englishContractHash, englishContractSnapshot,
+} from "./contract";
 import { db } from "../db/client";
 import { beats, checkoutAcceptances, downloadGrants, orderJobs, orders } from "../db/schema";
 import { readEnv } from "../env";
@@ -131,10 +134,11 @@ export async function applyVerifiedSale(sale: GumroadSale) {
         .where(and(
           eq(checkoutAcceptances.beatId, beat.id),
           eq(checkoutAcceptances.emailHash, buyerKey(sale.email)),
-          eq(checkoutAcceptances.contractHash, contractHash),
+          inArray(checkoutAcceptances.contractHash, [contractHash, englishContractHash]),
           gte(checkoutAcceptances.acceptedAt, new Date(paidAt.getTime() - 86_400_000)),
           lte(checkoutAcceptances.acceptedAt, paidAt),
         )).for("update");
+      if (acceptance?.contractHash === englishContractHash) terms = englishContractSnapshot;
       if (acceptance && sale.full_name && acceptance.buyerName === sale.full_name) {
         terms = acceptedContract(terms, acceptance.buyerName, acceptance.acceptedAt, "checkout");
       }

@@ -1,6 +1,6 @@
 ---
 import { locale } from "../lib/locale";
-const { t, href } = locale(Astro.url.pathname);
+const { t, href, lang } = locale(Astro.url.pathname);
 export const prerender = false;
 
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -59,7 +59,7 @@ if (!available) {
         allowedIp &&
         (await withinLimit("recover-email", parsed.data, 3, 900))
       ) {
-        await requestRecovery(parsed.data).catch(() =>
+        await requestRecovery(parsed.data, lang).catch(() =>
           console.error("Error al enviar el acceso de recuperación."),
         );
       }

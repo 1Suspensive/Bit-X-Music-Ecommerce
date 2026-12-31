@@ -5,6 +5,7 @@ import { db } from "../db/client";
 import { buyerTokens } from "../db/schema";
 import { duration, hash, requiredEnv, SITE_ORIGIN, token } from "./config";
 import { accessEmail } from "./access-email";
+import { locale, type Language } from "../locale";
 
 export async function sendPurchaseMail(
   to: string,
@@ -55,7 +56,9 @@ export async function sendPurchaseMail(
 export async function sendAccessLink(
   email: string,
   purchase?: { title: string; reference: string; test?: boolean; pendingContract?: boolean },
+  language: Language = "es",
 ) {
+  const { t, href } = locale(language === "en" ? "/en" : "/");
   const value = purchase
     ? createHmac("sha256", requiredEnv("SESSION_SECRET"))
         .update(`bitx:purchase:${purchase.reference}:${email}`)
@@ -63,8 +66,9 @@ export async function sendAccessLink(
     : token();
   const tokenHash = hash(value);
   const minutes = purchase ? 24 * 60 : duration("RECOVERY_TOKEN_TTL_MINUTES", 15, 1, 60);
-  const lifetime = purchase ? "24 horas" : `${minutes} minutos`;
-  const url = new URL("/recuperar-pedido", SITE_ORIGIN());
+  const lifetime = purchase ? t("24 horas", "24 hours") : `${minutes} ${t("minutos", "minutes")}`;
+  const recovery = new URL(href("/recuperar-pedido"), SITE_ORIGIN());
+  const url = new URL(recovery);
   url.searchParams.set("clave", value);
   await db
     .insert(buyerTokens)
@@ -80,16 +84,17 @@ export async function sendAccessLink(
     test: purchase?.test,
     pendingContract: purchase?.pendingContract,
     link: url,
-    recovery: new URL("/recuperar-pedido", SITE_ORIGIN()),
+    recovery,
+    language,
     lifetime,
   });
   await sendPurchaseMail(
     email,
     purchase
       ? purchase.test
-        ? "Tu compra de prueba en BITXMUSIC"
-        : "Tu compra en BITXMUSIC"
-      : "Accede a tus pedidos de BITXMUSIC",
+        ? t("Tu compra de prueba en BITXMUSIC", "Your BITXMUSIC test purchase")
+        : t("Tu compra en BITXMUSIC", "Your BITXMUSIC purchase")
+      : t("Accede a tus pedidos de BITXMUSIC", "Access your BITXMUSIC orders"),
     text,
     `bitx-access-${tokenHash}`,
     html,
