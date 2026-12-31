@@ -1,16 +1,20 @@
 ---
-export const prerender = true;
-
+import { locale } from "../lib/locale";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
 import FaqList from "../components/FaqList.astro";
 import CallToAction from "../components/CallToAction.astro";
-import { faqs } from "../data/faqs";
+import { faqs, englishFaqs } from "../data/faqs";
+
+const { t, href, en } = locale(Astro.url.pathname);
+const questions = en ? englishFaqs : faqs;
+export const prerender = true;
+
 
 const faqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: faqs.map((faq) => ({
+  mainEntity: questions.map((faq) => ({
     "@type": "Question",
     name: faq.question,
     acceptedAnswer: {
@@ -22,23 +26,23 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Preguntas frecuentes"
-  description="Resuelve tus dudas sobre beats exclusivos, licencia comercial, regalías, FL Studio, pagos y descargas en BITXMUSIC."
+  title={t("Preguntas frecuentes", "Frequently asked questions")}
+  description={t("Resuelve tus dudas sobre beats exclusivos, licencia comercial, regalías, FL Studio, pagos y descargas en BITXMUSIC.", "Answers about exclusive beats, commercial rights, royalties, FL Studio, payment and downloads at BITXMUSIC.")}
   jsonLd={faqSchema}
 >
   <PageHero
-    eyebrow="Preguntas frecuentes"
-    title="Lo que necesitas saber antes de comprar."
-    description="Archivos, exclusividad, publicación y soporte. Si tu duda no está aquí, escríbenos desde contacto."
+    eyebrow={t("Preguntas frecuentes", "Frequently asked questions")}
+    title={t("Lo que necesitas saber antes de comprar.", "What to know before you buy.")}
+    description={t("Archivos, exclusividad, publicación y soporte. Si tu duda no está aquí, escríbenos desde contacto.", "Files, exclusivity, publishing and support. If you still have questions, get in touch.")}
   />
   <section>
     <div class="mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-20">
-      <FaqList items={faqs} />
+      <FaqList items={questions} />
       <p class="mt-10 text-sm leading-7 text-muted">
-        ¿Necesitas ayuda con un pedido? <a
-          href="/contacto"
+        {t("¿Necesitas ayuda con un pedido?", "Need help with an order?")} <a
+          href={href("/contacto")}
           class="font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet"
-          >Habla con soporte</a
+          >{t("Habla con soporte", "Contact support")}</a
         >.
       </p>
     </div>

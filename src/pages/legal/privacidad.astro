@@ -1,48 +1,50 @@
 ---
-export const prerender = true;
-
+import { locale } from "../../lib/locale";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
 
+const { t } = locale(Astro.url.pathname);
+export const prerender = true;
+
+
 const sections = [
   {
-    title: "1. Datos que se recopilan",
-    text: "Para procesar una compra se solicitarán únicamente los datos necesarios, como nombre y correo electrónico. La información de pago será tratada por la pasarela correspondiente, no almacenada directamente por BITXMUSIC.",
+    title: t("1. Datos que se recopilan", "1. Information collected"),
+    text: t("Para procesar una compra se solicitarán únicamente los datos necesarios, como nombre y correo electrónico. La información de pago será tratada por la pasarela correspondiente, no almacenada directamente por BITXMUSIC.", "We request only the information needed to process a purchase, such as your name and email. The payment provider handles payment information. BITXMUSIC does not store it directly."),
   },
   {
-    title: "2. Finalidad",
-    text: "Los datos se utilizarán para gestionar pedidos, entregar archivos y licencias, enviar comunicaciones transaccionales y atender solicitudes de soporte.",
+    title: t("2. Finalidad", "2. Purpose"),
+    text: t("Los datos se utilizarán para gestionar pedidos, entregar archivos y licencias, enviar comunicaciones transaccionales y atender solicitudes de soporte.", "We use your information to manage orders, deliver files and licenses, send transactional emails and handle support requests."),
   },
   {
-    title: "3. Seguridad y conservación",
-    text: "Se aplicarán medidas razonables para limitar el acceso a la información. Las direcciones IP de seguridad se almacenarán como hash y los plazos de conservación deberán fijarse en la política definitiva.",
+    title: t("3. Seguridad y conservación", "3. Security and retention"),
+    text: t("Se aplicarán medidas razonables para limitar el acceso a la información. Las direcciones IP de seguridad se almacenarán como hash y los plazos de conservación deberán fijarse en la política definitiva.", "Reasonable safeguards will limit access to information. IP addresses used for security will be stored as hashes. The final policy will specify retention periods."),
   },
   {
-    title: "4. Cookies y analítica",
-    text: "Si se incorpora analítica, se informará su finalidad y, cuando sea necesario, se solicitará consentimiento antes de activar tecnologías no esenciales.",
+    title: t("4. Cookies y analítica", "4. Cookies and analytics"),
+    text: t("Si se incorpora analítica, se informará su finalidad y, cuando sea necesario, se solicitará consentimiento antes de activar tecnologías no esenciales.", "If analytics are introduced, we will explain their purpose and request consent where required before enabling nonessential technologies."),
   },
   {
-    title: "5. Derechos y contacto",
-    text: "La versión final incluirá el procedimiento para solicitar acceso, corrección o eliminación de datos, así como el responsable y canal de contacto aplicables.",
+    title: t("5. Derechos y contacto", "5. Rights and contact"),
+    text: t("La versión final incluirá el procedimiento para solicitar acceso, corrección o eliminación de datos, así como el responsable y canal de contacto aplicables.", "The final policy will describe how to request access, correction or deletion of your data and identify the responsible party and contact method."),
   },
 ];
 ---
 
 <BaseLayout
-  title="Política de privacidad"
-  description="Política provisional sobre datos personales, pagos, cookies y seguridad en BITXMUSIC."
+  title={t("Política de privacidad", "Privacy policy")}
+  description={t("Política provisional sobre datos personales, pagos, cookies y seguridad en BITXMUSIC.", "Draft policy on personal information, payments, cookies and security at BITXMUSIC.")}
 >
   <PageHero
     eyebrow="Legal"
-    title="Política de privacidad."
-    description="Cómo se tratarán tus datos personales y qué medidas se aplicarán para protegerlos."
+    title={t("Política de privacidad.", "Privacy policy.")}
+    description={t("Cómo se tratarán tus datos personales y qué medidas se aplicarán para protegerlos.", "How we handle and protect your personal information.")}
   />
   <div class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
     <div
       class="mb-10 rounded-lg border border-violet/30 bg-violet/10 p-4 text-sm leading-7 text-muted"
     >
-      Documento provisional pendiente de revisión legal. Debe ser aprobado antes
-      de habilitar ventas reales. Última actualización: 19 de noviembre de 2026.
+      {t("Documento provisional pendiente de revisión legal. Debe ser aprobado antes de habilitar ventas reales. Última actualización: 19 de noviembre de 2026.", "Draft pending legal review. Approval is required before live sales. Last updated November 19, 2026.")}
     </div>
     <div class="space-y-10">
       {

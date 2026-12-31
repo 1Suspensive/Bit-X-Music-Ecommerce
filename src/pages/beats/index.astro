@@ -1,10 +1,14 @@
 ---
+import { locale } from "../../lib/locale";
+import { beatKey, beatMood } from "../../data/english-beats";
 import { ArrowRight, ChevronDown } from "@lucide/astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
 import BeatCard from "../../components/BeatCard.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
 import { getCatalogBeats } from "../../lib/db/queries";
+
+const { t, href, en } = locale(Astro.url.pathname);
 
 export const prerender = false;
 
@@ -18,33 +22,33 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
 ---
 
 <BaseLayout
-  title="Catálogo de beats"
-  description="Explora beats exclusivos de reggaetón y trap. Escucha el preview y compra con WAV, proyecto FL Studio, stems y licencia comercial."
+  title={t("Catálogo de beats", "Beat catalog")}
+  description={t("Explora beats exclusivos de reggaetón y trap. Escucha el preview y compra con WAV, proyecto FL Studio, stems y licencia comercial.", "Explore exclusive reggaeton and trap beats. Preview and buy with WAV, FL Studio project, stems and commercial rights.")}
 >
   <PageHero
-    eyebrow="Catálogo"
-    title="Encuentra tu próximo sonido."
-    description="Filtra por género, tempo, tono y mood. Cada beat es único y desaparece al venderse."
+    eyebrow={t("Catálogo", "Catalog")}
+    title={t("Encuentra tu próximo sonido.", "Find your next sound.")}
+    description={t("Filtra por género, tempo, tono y mood. Cada beat es único y desaparece al venderse.", "Filter by genre, tempo, key and mood. Each beat is unique and leaves the catalog once sold.")}
   />
 
   <section aria-labelledby="catalog-title">
     <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
       <SectionHeading
-        eyebrow="Beats disponibles"
-        title="Filtra y encuentra tu match."
-        description="Haz click en cualquier card para ver los detalles. El reproductor sigue contigo mientras navegas."
+        eyebrow={t("Beats disponibles", "Available beats")}
+        title={t("Filtra y encuentra tu match.", "Find your sound.")}
+        description={t("Haz click en cualquier card para ver los detalles. El reproductor sigue contigo mientras navegas.", "Select a beat for details. The player keeps going as you browse.")}
         id="catalog-title"
       />
 
       <div class="filter-console mt-10" data-catalog-filters>
         <div class="filter-row">
-          <span class="filter-label">Género</span>
-          <div class="genre-pills" role="group" aria-label="Filtrar por género">
+          <span class="filter-label">{t("Género", "Genre")}</span>
+          <div class="genre-pills" role="group" aria-label={t("Filtrar por género", "Filter by genre")}>
             <button
               type="button"
               data-genre-pill
               data-value=""
-              class="genre-pill is-active">Todos</button
+              class="genre-pill is-active">{t("Todos", "All")}</button
             >
             {
               genres.map((genre) => (
@@ -65,15 +69,15 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
         </div>
 
         <div class="filter-row filter-row-selects">
-          <span class="filter-label">Filtros</span>
+          <span class="filter-label">{t("Filtros", "Filters")}</span>
           <div class="filter-selects">
             <div class="filter-field">
               <label for="filter-bpm" class="sr-only">Tempo</label>
               <select id="filter-bpm" data-filter="bpm" class="filter-select">
-                <option value="">Tempo · Todos</option>
-                <option value="slow">Lento · ≤ 100 BPM</option>
-                <option value="mid">Medio · 101–140</option>
-                <option value="fast">Rápido · &gt; 140</option>
+                <option value="">Tempo · {t("Todos", "All")}</option>
+                <option value="slow">{t("Lento · ≤ 100 BPM", "Slow · ≤ 100 BPM")}</option>
+                <option value="mid">{t("Medio · 101–140", "Medium · 101–140")}</option>
+                <option value="fast">{t("Rápido · > 140", "Fast · > 140")}</option>
               </select>
               <ChevronDown
                 size={13}
@@ -83,10 +87,10 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
               />
             </div>
             <div class="filter-field">
-              <label for="filter-key" class="sr-only">Tono</label>
+              <label for="filter-key" class="sr-only">{t("Tono", "Key")}</label>
               <select id="filter-key" data-filter="key" class="filter-select">
-                <option value="">Tono · Todos</option>
-                {keys.map((key) => <option value={key}>{key}</option>)}
+                <option value="">{t("Tono", "Key")} · {t("Todos", "All")}</option>
+                {keys.map((key) => <option value={key}>{beatKey(key, en)}</option>)}
               </select>
               <ChevronDown
                 size={13}
@@ -98,8 +102,8 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
             <div class="filter-field">
               <label for="filter-mood" class="sr-only">Mood</label>
               <select id="filter-mood" data-filter="mood" class="filter-select">
-                <option value="">Mood · Todos</option>
-                {moods.map((mood) => <option value={mood}>{mood}</option>)}
+                <option value="">Mood · {t("Todos", "All")}</option>
+                {moods.map((mood) => <option value={mood}>{beatMood(mood, en)}</option>)}
               </select>
               <ChevronDown
                 size={13}
@@ -109,7 +113,7 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
               />
             </div>
             <button type="button" data-filter-clear class="filter-clear"
-              >Limpiar</button
+              >{t("Limpiar", "Clear filters")}</button
             >
           </div>
         </div>
@@ -138,10 +142,10 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
         beats.length === 0 && (
           <div class="mt-10 rounded-xl border border-line bg-surface px-6 py-14 text-center">
             <p class="font-display text-xl font-semibold text-ink">
-              No hay beats disponibles ahora mismo.
+              {t("No hay beats disponibles ahora mismo.", "No beats available right now.")}
             </p>
             <p class="mt-3 text-sm leading-6 text-muted">
-              Todos los beats activos ya se vendieron. Vuelve pronto para nuevos drops.
+              {t("Todos los beats activos ya se vendieron. Vuelve pronto para nuevos drops.", "All beats have sold. Check back soon for new releases.")}
             </p>
           </div>
         )
@@ -151,15 +155,14 @@ const moods = [...new Set(beats.map((beat) => beat.mood).filter(Boolean))].sort(
         id="catalog-empty"
         class="mt-12 hidden rounded-xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted"
       >
-        No hay beats que coincidan con esos filtros. Prueba con otra
-        combinación.
+        {t("No hay beats que coincidan con esos filtros. Prueba con otra combinación.", "No beats match these filters. Try another combination.")}
       </p>
 
       <a
-        href="/como-funciona"
+        href={href("/como-funciona")}
         class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-accent"
       >
-        Ver cómo funciona <ArrowRight
+        {t("Ver cómo funciona", "See how it works")} <ArrowRight
           size={17}
           stroke-width={1.5}
           aria-hidden="true"

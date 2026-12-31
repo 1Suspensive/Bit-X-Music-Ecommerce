@@ -1,4 +1,7 @@
 ---
+import { locale } from "../lib/locale";
+
+const { t } = locale(Astro.url.pathname);
 interface TrackSection {
   id: string;
   label: string;
@@ -14,7 +17,7 @@ const { sections } = Astro.props;
 <nav
   class="side-navigation"
   data-side-nav
-  aria-label="Navegación por secciones del home"
+  aria-label={t("Navegación por secciones del home", "Home page sections")}
 >
   <div class="side-links">
     {

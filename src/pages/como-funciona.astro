@@ -1,6 +1,5 @@
 ---
-export const prerender = true;
-
+import { locale } from "../lib/locale";
 import { CreditCard, Download, ShieldCheck } from "@lucide/astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
@@ -9,41 +8,45 @@ import PurchaseSteps from "../components/PurchaseSteps.astro";
 import Includes from "../components/Includes.astro";
 import CallToAction from "../components/CallToAction.astro";
 
+const { t } = locale(Astro.url.pathname);
+export const prerender = true;
+
+
 const safeguards = [
   {
     icon: CreditCard,
-    title: "Pago con tarjeta",
-    text: "El pago se completa en Gumroad. Allí verás el total y los medios de pago disponibles.",
+    title: t("Pago con tarjeta", "Card payment"),
+    text: t("El pago se completa en Gumroad. Allí verás el total y los medios de pago disponibles.", "Gumroad handles payment and shows the total and available payment methods."),
   },
   {
     icon: ShieldCheck,
-    title: "Una compra, un dueño",
-    text: "Cada beat tiene una sola unidad en Gumroad. BITXMUSIC marca el beat como vendido al verificar el pago.",
+    title: t("Una compra, un dueño", "One purchase, one owner"),
+    text: t("Cada beat tiene una sola unidad en Gumroad. BITXMUSIC marca el beat como vendido al verificar el pago.", "Each beat has a single copy available on Gumroad. BITXMUSIC marks it as sold once payment is verified."),
   },
   {
     icon: Download,
-    title: "Entrega protegida",
-    text: "Recibe tu enlace privado por correo. Si compraste directamente en Gumroad, confirma el contrato desde tu pedido. Descarga el ZIP y el contrato en PDF.",
+    title: t("Entrega protegida", "Secure delivery"),
+    text: t("Recibe tu enlace privado por correo. Si compraste directamente en Gumroad, confirma el contrato desde tu pedido. Descarga el ZIP y el contrato en PDF.", "Get your private link by email. If you bought directly on Gumroad, confirm the agreement in your order. Download the ZIP and PDF agreement."),
   },
 ];
 ---
 
 <BaseLayout
-  title="Cómo funciona"
-  description="Escucha, compra y descarga tu beat exclusivo en cinco pasos. WAV, proyecto FL Studio, sonidos y licencia comercial incluidos."
+  title={t("Cómo funciona", "How it works")}
+  description={t("Escucha, compra y descarga tu beat exclusivo en cinco pasos. WAV, proyecto FL Studio, sonidos y licencia comercial incluidos.", "Preview, buy and download your exclusive beat in five steps. Includes the WAV, FL Studio project, sounds and commercial rights.")}
 >
   <PageHero
-    eyebrow="Proceso de compra"
-    title="Del primer play a tu próxima canción."
-    description="Sin cuentas complicadas ni archivos incompletos. Compra tu beat y recibe todo lo necesario para trabajar con libertad."
+    eyebrow={t("Proceso de compra", "Buying a beat")}
+    title={t("Del primer play a tu próxima canción.", "From the first listen to your next song.")}
+    description={t("Sin cuentas complicadas ni archivos incompletos. Compra tu beat y recibe todo lo necesario para trabajar con libertad.", "Buy your beat and get all the files you need to start producing.")}
   />
 
   <section aria-labelledby="process-title">
     <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
       <SectionHeading
-        eyebrow="Paso a paso"
-        title="Simple para ti. Seguro para ambos."
-        description="Abre el checkout de Gumroad desde la ficha y vuelve a BITXMUSIC para descargar tus archivos."
+        eyebrow={t("Paso a paso", "Step by step")}
+        title={t("Simple para ti. Seguro para ambos.", "A simple, secure purchase.")}
+        description={t("Abre el checkout de Gumroad desde la ficha y vuelve a BITXMUSIC para descargar tus archivos.", "Open Gumroad checkout from the beat page and return to BITXMUSIC to download your files.")}
         id="process-title"
       />
       <PurchaseSteps />
@@ -56,8 +59,8 @@ const safeguards = [
   >
     <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
       <SectionHeading
-        eyebrow="Compra protegida"
-        title="Tu pago y tus archivos, bajo control."
+        eyebrow={t("Compra protegida", "Secure checkout")}
+        title={t("Tu pago y tus archivos, bajo control.", "Your payment and files are protected.")}
         id="safe-title"
       />
       <div class="mt-12 grid gap-5 md:grid-cols-3">

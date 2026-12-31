@@ -26,6 +26,23 @@ const allowedDomain = {
 
 export default defineConfig({
   site,
+  integrations: [{
+    name: "bitx-english-pages",
+    hooks: {
+      "astro:config:setup": ({ injectRoute }) => {
+        const pages = [
+          "index", "beats/index", "beats/[genre]/index", "beats/[genre]/[slug]",
+          "como-funciona", "licencia", "contacto", "preguntas-frecuentes",
+          "legal/privacidad", "legal/reembolsos", "legal/terminos",
+          "recuperar-pedido", "pedido/[token]", "403", "404",
+        ];
+        for (const page of pages) {
+          const path = page.replace(/(^|\/)index$/, "");
+          injectRoute({ pattern: "/en/" + path, entrypoint: "./src/pages/" + page + ".astro" });
+        }
+      },
+    },
+  }],
   output: "server",
   adapter: node({
     mode: "standalone",

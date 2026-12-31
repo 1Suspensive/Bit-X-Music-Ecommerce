@@ -1,4 +1,7 @@
 ---
+import { locale } from "../lib/locale";
+
+const { t, spanish, english } = locale(Astro.url.pathname);
 interface Props {
   title: string;
   description: string;
@@ -28,9 +31,13 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />
+{!noindex && <>
+  <link rel="alternate" hreflang="es" href={new URL(spanish, site)} />
+  <link rel="alternate" hreflang="en" href={new URL(english, site)} />
+</>}
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 <meta property="og:site_name" content="BITXMUSIC" />
-<meta property="og:locale" content="es_CO" />
+<meta property="og:locale" content={t("es_CO", "en_US")} />
 <meta property="og:type" content={type} />
 <meta property="og:title" content={fullTitle} />
 <meta property="og:description" content={description} />
@@ -40,7 +47,7 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 <meta property="og:image:height" content="630" />
 <meta
   property="og:image:alt"
-  content="BITXMUSIC — Tu beat, tu proyecto, tu control"
+  content={t("BITXMUSIC — Tu beat, tu proyecto, tu control", "BITXMUSIC — Your beat, your project, your control")}
 />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />

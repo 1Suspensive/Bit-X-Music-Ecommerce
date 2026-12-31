@@ -1,22 +1,25 @@
 ---
-export const prerender = true;
-
+import { locale } from "../lib/locale";
 import { Clock3, Mail, MessageSquareText, Send } from "@lucide/astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
+
+const { t } = locale(Astro.url.pathname);
+export const prerender = true;
+
 
 const contactEmail =
   import.meta.env.PUBLIC_CONTACT_EMAIL ?? "hola@bitxmusic.com";
 ---
 
 <BaseLayout
-  title="Contacto y soporte"
-  description="Contacta a BITXMUSIC para soporte de pedidos, descargas, beats personalizados, mezcla y masterización."
+  title={t("Contacto y soporte", "Contact and support")}
+  description={t("Contacta a BITXMUSIC para soporte de pedidos, descargas, beats personalizados, mezcla y masterización.", "Contact BITXMUSIC for help with orders, downloads, custom beats, mixing and mastering.")}
 >
   <PageHero
-    eyebrow="Contacto / Soporte"
-    title="Hablemos de tu próximo proyecto."
-    description="Soporte de compras, dudas sobre archivos o ideas personalizadas. Cuéntanos qué necesitas y te responderemos por correo."
+    eyebrow={t("Contacto / Soporte", "Contact / Support")}
+    title={t("Hablemos de tu próximo proyecto.", "Let’s talk about your next project.")}
+    description={t("Soporte de compras, dudas sobre archivos o ideas personalizadas. Cuéntanos qué necesitas y te responderemos por correo.", "Need help with an order, a file or a custom project? Tell us what you need and we’ll reply by email.")}
   />
 
   <div
@@ -24,7 +27,7 @@ const contactEmail =
   >
     <div>
       <h2 class="font-display text-2xl font-semibold text-ink">
-        Estamos para ayudarte.
+        {t("Estamos para ayudarte.", "We’re here to help.")}
       </h2>
       <div class="mt-8 space-y-7">
         <div class="flex gap-4">
@@ -35,7 +38,7 @@ const contactEmail =
             aria-hidden="true"
           />
           <div>
-            <h3 class="text-sm font-medium text-ink">Correo directo</h3>
+            <h3 class="text-sm font-medium text-ink">{t("Correo directo", "Email us")}</h3>
             <a
               href={`mailto:${contactEmail}`}
               class="mt-2 inline-block break-all text-sm text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-violet"
@@ -51,10 +54,9 @@ const contactEmail =
             aria-hidden="true"
           />
           <div>
-            <h3 class="text-sm font-medium text-ink">Soporte de pedidos</h3>
+            <h3 class="text-sm font-medium text-ink">{t("Soporte de pedidos", "Order support")}</h3>
             <p class="mt-2 text-sm leading-6 text-muted">
-              Incluye tu correo de compra y código de pedido. Nunca envíes datos
-              completos de tu tarjeta.
+              {t("Incluye tu correo de compra y código de pedido. Nunca envíes datos completos de tu tarjeta.", "Include your purchase email and order reference. Never send your full card details.")}
             </p>
           </div>
         </div>
@@ -66,10 +68,9 @@ const contactEmail =
             aria-hidden="true"
           />
           <div>
-            <h3 class="text-sm font-medium text-ink">Trabajo personalizado</h3>
+            <h3 class="text-sm font-medium text-ink">{t("Trabajo personalizado", "Custom work")}</h3>
             <p class="mt-2 text-sm leading-6 text-muted">
-              Comparte referencias, género, BPM y el alcance de tu idea para
-              evaluarla.
+              {t("Comparte referencias, género, BPM y el alcance de tu idea para evaluarla.", "Share your references, genre, BPM and project brief.")}
             </p>
           </div>
         </div>
@@ -83,14 +84,13 @@ const contactEmail =
       class="rounded-xl border border-line bg-surface p-6 sm:p-8"
     >
       <h2 class="font-display text-2xl font-semibold text-ink">
-        Envía tu mensaje
+        {t("Envía tu mensaje", "Send a message")}
       </h2>
       <p class="mt-2 text-sm leading-6 text-muted">
-        Al enviar, se abrirá tu aplicación de correo con los datos del
-        formulario.
+        {t("Al enviar, se abrirá tu aplicación de correo con los datos del formulario.", "Submitting this form opens your email app with your message ready to send.")}
       </p>
       <div class="hidden" aria-hidden="true">
-        <label for="website">No completar</label>
+        <label for="website">{t("No completar", "Leave blank")}</label>
         <input
           id="website"
           name="website"
@@ -102,7 +102,7 @@ const contactEmail =
       <div class="mt-7 grid gap-5 sm:grid-cols-2">
         <div>
           <label for="name" class="mb-2 block text-sm font-medium text-ink"
-            >Nombre</label
+            >{t("Nombre", "Name")}</label
           >
           <input
             id="name"
@@ -116,7 +116,7 @@ const contactEmail =
         </div>
         <div>
           <label for="email" class="mb-2 block text-sm font-medium text-ink"
-            >Correo</label
+            >{t("Correo", "Email")}</label
           >
           <input
             id="email"
@@ -125,29 +125,29 @@ const contactEmail =
             autocomplete="email"
             required
             class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors placeholder:text-muted/60 hover:border-muted focus:border-violet focus:outline-none"
-            placeholder="tu@correo.com"
+            placeholder={t("tu@correo.com", "you@example.com")}
           />
         </div>
       </div>
       <div class="mt-5">
         <label for="subject" class="mb-2 block text-sm font-medium text-ink"
-          >Asunto</label
+          >{t("Asunto", "Subject")}</label
         >
         <select
           id="subject"
           name="subject"
           class="min-h-12 w-full rounded-md border border-line bg-bg px-4 text-base text-ink transition-colors hover:border-muted focus:border-violet focus:outline-none"
         >
-          <option>Soporte de un pedido</option>
-          <option>Problema con una descarga</option>
-          <option>Beat personalizado</option>
-          <option>Mezcla o masterización</option>
-          <option>Otra consulta</option>
+          <option>{t("Soporte de un pedido", "Order support")}</option>
+          <option>{t("Problema con una descarga", "Download issue")}</option>
+          <option>{t("Beat personalizado", "Custom beat")}</option>
+          <option>{t("Mezcla o masterización", "Mixing or mastering")}</option>
+          <option>{t("Otra consulta", "Other inquiry")}</option>
         </select>
       </div>
       <div class="mt-5">
         <label for="message" class="mb-2 block text-sm font-medium text-ink"
-          >Mensaje</label
+          >{t("Mensaje", "Message")}</label
         >
         <textarea
           id="message"
@@ -156,13 +156,13 @@ const contactEmail =
           minlength="10"
           rows={6}
           class="w-full resize-y rounded-md border border-line bg-bg px-4 py-3 text-base leading-7 text-ink transition-colors placeholder:text-muted/60 hover:border-muted focus:border-violet focus:outline-none"
-          placeholder="Cuéntanos los detalles..."></textarea>
+          placeholder={t("Cuéntanos los detalles...", "Tell us more...")}></textarea>
       </div>
       <button
         type="submit"
         class="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-violet bg-ink px-6 py-3 text-sm font-medium text-bg transition-colors duration-200 hover:bg-violet hover:text-black sm:w-auto"
       >
-        Preparar correo <Send size={17} stroke-width={1.6} aria-hidden="true" />
+        {t("Preparar correo", "Prepare email")} <Send size={17} stroke-width={1.6} aria-hidden="true" />
       </button>
     </form>
   </div>

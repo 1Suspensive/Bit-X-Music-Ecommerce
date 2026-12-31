@@ -1,24 +1,27 @@
 ---
+import { locale } from "../lib/locale";
+
+const { t } = locale(Astro.url.pathname);
 const steps = [
   {
-    title: "Escucha",
-    text: "Prueba el preview con calma y encuentra el beat que conecta con tu idea.",
+    title: t("Escucha", "Listen"),
+    text: t("Prueba el preview con calma y encuentra el beat que conecta con tu idea.", "Preview the beats and find one that fits your idea."),
   },
   {
-    title: "Elige",
-    text: "Revisa género, BPM, tono, mood y todo lo que incluye la compra.",
+    title: t("Elige", "Choose"),
+    text: t("Revisa género, BPM, tono, mood y todo lo que incluye la compra.", "Check the genre, tempo, key, mood and included files."),
   },
   {
-    title: "Compra",
-    text: "Completa el pago en Gumroad con el correo que usarás para recuperar tu pedido.",
+    title: t("Compra", "Buy"),
+    text: t("Completa el pago en Gumroad con el correo que usarás para recuperar tu pedido.", "Pay on Gumroad using the email you’ll use to recover your order."),
   },
   {
-    title: "Confirmación",
-    text: "Validamos el pago directamente con la pasarela antes de habilitar la entrega.",
+    title: t("Confirmación", "Confirmation"),
+    text: t("Validamos el pago directamente con la pasarela antes de habilitar la entrega.", "We verify your payment with Gumroad before releasing the files."),
   },
   {
-    title: "Descarga",
-    text: "Accede a tu enlace privado con el WAV, FLP, stems, sonidos y licencia.",
+    title: t("Descarga", "Download"),
+    text: t("Accede a tu enlace privado con el WAV, FLP, stems, sonidos y licencia.", "Use your private link to access the WAV, FLP, stems, sounds and agreement."),
   },
 ];
 ---

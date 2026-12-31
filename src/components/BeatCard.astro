@@ -1,7 +1,11 @@
 ---
+import { locale } from "../lib/locale";
+import { beatKey, beatMood, beatDescription } from "../data/english-beats";
 import { ArrowUpRight, Play } from "@lucide/astro";
 import { Image } from "astro:assets";
 import type { Beat } from "../data/beats";
+
+const { t, href, en } = locale(Astro.url.pathname);
 
 interface Props {
   beat: Beat;
@@ -10,7 +14,7 @@ interface Props {
 const { beat } = Astro.props;
 const available = beat.status === "available";
 const coverSrc = beat.cover;
-const detailHref = `/beats/${beat.genreSlug}/${beat.slug}`;
+const detailHref = href(`/beats/${beat.genreSlug}/${beat.slug}`);
 const hasCover = Boolean(beat.cover);
 ---
 
@@ -20,9 +24,9 @@ const hasCover = Boolean(beat.cover);
   data-title={beat.title}
   data-genre={beat.genre}
   data-bpm={beat.bpm}
-  data-key={beat.musicalKey}
-  data-mood={beat.mood}
-  data-description={beat.description}
+  data-key={beatKey(beat.musicalKey, en)}
+  data-mood={beatMood(beat.mood, en)}
+  data-description={beatDescription(beat, en)}
   data-cover={beat.cover}
   data-price={beat.price}
   data-status={beat.status}
@@ -33,9 +37,9 @@ const hasCover = Boolean(beat.cover);
     href={detailHref}
     data-quickview-open
     class="absolute inset-0 z-10"
-    aria-label={`Ver detalles de ${beat.title}`}
+    aria-label={`${t("Ver detalles de", "View details for")} ${beat.title}`}
   >
-    <span class="sr-only">Ver detalles de {beat.title}</span>
+    <span class="sr-only">{t("Ver detalles de", "View details for")} {beat.title}</span>
   </a>
 
   <div class="relative overflow-hidden border-b border-line">
@@ -43,7 +47,7 @@ const hasCover = Boolean(beat.cover);
       hasCover ? (
         <Image
           src={coverSrc}
-          alt={`Portada del beat ${beat.title}`}
+          alt={`${t("Portada del beat", "Cover art for")} ${beat.title}`}
           widths={[320, 480, 640]}
           sizes="(min-width: 1280px) 25vw, (min-width: 640px) 45vw, 90vw"
           width={800}
@@ -59,7 +63,7 @@ const hasCover = Boolean(beat.cover);
           class="flex aspect-square w-full items-center justify-center bg-elevated font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
           aria-hidden="true"
         >
-          Sin portada
+          {t("Sin portada", "No cover")}
         </div>
       )
     }
@@ -76,7 +80,7 @@ const hasCover = Boolean(beat.cover);
           : "border-sold/40 bg-bg/95 text-sold",
       ]}
     >
-      {available ? "Disponible" : "Vendido"}
+      {available ? t("Disponible", "Available") : t("Vendido", "Sold")}
     </span>
     <button
       type="button"
@@ -85,7 +89,7 @@ const hasCover = Boolean(beat.cover);
       data-title={beat.title}
       disabled={!available || !beat.preview}
       class="absolute bottom-4 left-4 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-bg/95 text-ink backdrop-blur-md transition-colors hover:border-violet hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-      aria-label={`Reproducir preview de ${beat.title}`}
+      aria-label={`${t("Reproducir preview de", "Play preview of")} ${beat.title}`}
     >
       <Play
         size={18}
@@ -111,11 +115,11 @@ const hasCover = Boolean(beat.cover);
       class="mt-4 flex flex-wrap gap-2 font-mono text-[10px] uppercase text-muted"
     >
       <span class="rounded border border-line px-2 py-1">{beat.bpm} BPM</span>
-      <span class="rounded border border-line px-2 py-1">{beat.musicalKey}</span
+      <span class="rounded border border-line px-2 py-1">{beatKey(beat.musicalKey, en)}</span
       >
       {
         beat.mood && (
-          <span class="rounded border border-line px-2 py-1">{beat.mood}</span>
+          <span class="rounded border border-line px-2 py-1">{beatMood(beat.mood, en)}</span>
         )
       }
     </div>
@@ -134,7 +138,7 @@ const hasCover = Boolean(beat.cover);
       <span
         class="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted transition-colors duration-200 group-hover:text-ink"
       >
-        Ver detalles
+        {t("Ver detalles", "View details")}
         <ArrowUpRight
           size={14}
           stroke-width={1.5}

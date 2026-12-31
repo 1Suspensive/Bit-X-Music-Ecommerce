@@ -1,4 +1,6 @@
 ---
+import { locale } from "../lib/locale";
+const { t, href } = locale(Astro.url.pathname);
 export const prerender = false;
 
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -24,7 +26,7 @@ const key = Astro.url.searchParams.get("clave") ?? "";
 const available = await hasCatalogPaymentColumns().catch(() => false);
 let message = "";
 if (!available) {
-  message = "La recuperación de pedidos aún no está disponible.";
+  message = t("La recuperación de pedidos aún no está disponible.", "Order recovery is temporarily unavailable.");
   if (Astro.request.method === "POST") Astro.response.status = 503;
 } else if (Astro.request.method === "POST") {
   if (!sameOrigin(Astro.request, Astro.url))
@@ -39,13 +41,13 @@ if (!available) {
         Astro.url.protocol === "https:",
       ))
     ) {
-      return Astro.redirect("/recuperar-pedido", 303);
+      return Astro.redirect(href("/recuperar-pedido"), 303);
     }
-    message = "El enlace ya se usó o caducó. Solicita uno nuevo.";
+    message = t("El enlace ya se usó o caducó. Solicita uno nuevo.", "This link has expired or already been used. Request a new one.");
   } else {
     const parsed = emailInput.safeParse(data.get("email"));
     if (!parsed.success) {
-      message = "Escribe un correo electrónico válido.";
+      message = t("Escribe un correo electrónico válido.", "Enter a valid email address.");
     } else {
       const allowedIp = await withinLimit(
         "recover-ip",
@@ -62,7 +64,7 @@ if (!available) {
         );
       }
       message =
-        "Si hay pedidos vigentes para ese correo, recibirás un enlace de acceso.";
+        t("Si hay pedidos vigentes para ese correo, recibirás un enlace de acceso.", "If there are active orders for that email, you’ll receive an access link.");
     }
   }
 }
@@ -75,24 +77,24 @@ const confirmed = !verify && !email && available && await deliveryReady(
   Number(Astro.url.searchParams.get("since")),
 );
 if (!verify && !trial && found.length === 1)
-  return Astro.redirect(`/pedido/${found[0].order.publicToken}`, 303);
+  return Astro.redirect(href(`/pedido/${found[0].order.publicToken}`), 303);
 ---
 
 <BaseLayout
-  title={trial ? "Compra de prueba" : "Recuperar pedido"}
+  title={trial ? t("Compra de prueba", "Test purchase") : t("Recuperar pedido", "Recover order")}
   noindex
-  description="Accede a tus compras de BITXMUSIC mediante tu correo."
+  description={t("Accede a tus compras de BITXMUSIC mediante tu correo.", "Access your BITXMUSIC purchases using your email.")}
 >
   <PageHero
-    eyebrow="Compras"
-    title={trial && !verify ? "Compra de prueba confirmada" : confirmed ? "Pedido confirmado" : "Tu pedido"}
+    eyebrow={t("Compras", "Purchases")}
+    title={trial && !verify ? t("Compra de prueba confirmada", "Test purchase confirmed") : confirmed ? t("Pedido confirmado", "Order confirmed") : t("Tu pedido", "Your order")}
     description={trial && !verify
-      ? "BITX — Beat de prueba. El ZIP incluye audio sintético y el PDF es una licencia de prueba sin validez comercial."
+      ? t("BITX — Beat de prueba. El ZIP incluye audio sintético y el PDF es una licencia de prueba sin validez comercial.", "BITX — Test beat. The ZIP contains synthetic audio and the PDF is a sample license with no commercial validity.")
       : verify
-        ? "Confirma el acceso para ver tus archivos."
+        ? t("Confirma el acceso para ver tus archivos.", "Confirm access to view your files.")
         : confirmed
-          ? "Revisa el correo de tu compra. El enlace privado de 24 horas te permite acceder al pedido, revisar el contrato y descargar tus archivos."
-          : "Usa el correo de tu compra en Gumroad. Si ya está confirmada, recibirás un enlace privado."}
+          ? t("Revisa el correo de tu compra. El enlace privado de 24 horas te permite acceder al pedido, revisar el contrato y descargar tus archivos.", "Check your purchase email. Your private link is valid for 24 hours and lets you review the agreement and download your files.")
+          : t("Usa el correo de tu compra en Gumroad. Si ya está confirmada, recibirás un enlace privado.", "Use the email you paid with on Gumroad. Once your purchase is confirmed, you’ll receive a private link.")}
   />
   <div class="mx-auto max-w-2xl space-y-6 px-5 py-12">
     {
@@ -110,27 +112,27 @@ if (!verify && !trial && found.length === 1)
         <form
           method="post"
           data-astro-reload
-          action="/recuperar-pedido"
+          action={href("/recuperar-pedido")}
           class="space-y-4 rounded-xl border border-line bg-surface p-6"
         >
           <p class="text-sm text-muted">
-            El enlace es de un solo uso. Al confirmar, tendrás 30 minutos para descargar tus archivos.
+            {t("El enlace es de un solo uso. Al confirmar, tendrás 30 minutos para descargar tus archivos.", "This link can only be used once. After confirmation, you’ll have 30 minutes to download your files.")}
           </p>
           <input type="hidden" name="action" value="verify" />
           <input type="hidden" name="key" value={key} />
           <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-black">
-            Confirmar acceso
+            {t("Confirmar acceso", "Confirm access")}
           </button>
-          <a class="block text-sm text-muted underline underline-offset-4" href="/recuperar-pedido" data-astro-reload>
-            Solicitar un enlace nuevo
+          <a class="block text-sm text-muted underline underline-offset-4" href={href("/recuperar-pedido")} data-astro-reload>
+            {t("Solicitar un enlace nuevo", "Request a new link")}
           </a>
         </form>
       ) : email ? (
-        <section aria-label="Pedidos disponibles" class="space-y-4">
+        <section aria-label={t("Pedidos disponibles", "Available orders")} class="space-y-4">
           {trial && (
             <div class="flex flex-wrap gap-3 rounded-xl border border-line bg-surface p-6">
-              <a class="rounded-md bg-ink px-5 py-3 font-medium text-bg transition-colors hover:bg-violet hover:text-black" href="/api/descarga-prueba/paquete.zip" download data-astro-reload>Descargar ZIP</a>
-              <a class="rounded-md border border-line px-5 py-3 font-medium text-ink" href="/api/descarga-prueba/licencia.pdf" download data-astro-reload>Descargar licencia PDF</a>
+              <a class="rounded-md bg-ink px-5 py-3 font-medium text-bg transition-colors hover:bg-violet hover:text-black" href="/api/descarga-prueba/paquete.zip" download data-astro-reload>{t("Descargar ZIP", "Download ZIP")}</a>
+              <a class="rounded-md border border-line px-5 py-3 font-medium text-ink" href="/api/descarga-prueba/licencia.pdf" download data-astro-reload>{t("Descargar licencia PDF", "Download license PDF")}</a>
             </div>
           )}
           {found.length ? (
@@ -139,7 +141,7 @@ if (!verify && !trial && found.length === 1)
                 <li>
                   <a
                     class="block rounded-md border border-line bg-surface p-4 text-ink underline-offset-4 hover:underline"
-                    href={`/pedido/${order.publicToken}`}
+                    href={href(`/pedido/${order.publicToken}`)}
                   >
                     {title}
                   </a>
@@ -147,21 +149,21 @@ if (!verify && !trial && found.length === 1)
               ))}
             </ul>
           ) : !trial && (
-            <p class="text-muted">No hay pedidos vigentes para esta sesión.</p>
+            <p class="text-muted">{t("No hay pedidos vigentes para esta sesión.", "No active orders for this session.")}</p>
           )}
         </section>
       ) : (
         <form
           method="post"
           data-astro-reload
-          action="/recuperar-pedido"
+          action={href("/recuperar-pedido")}
           class="space-y-4 rounded-xl border border-line bg-surface p-6"
         >
           <label
             for="purchase-email"
             class="block text-sm font-medium text-ink"
           >
-            Correo de compra
+            {t("Correo de compra", "Purchase email")}
           </label>
           <input
             id="purchase-email"
@@ -173,7 +175,7 @@ if (!verify && !trial && found.length === 1)
             class="min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink"
           />
           <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-black">
-            Enviar enlace
+            {t("Enviar enlace", "Send link")}
           </button>
         </form>
       )

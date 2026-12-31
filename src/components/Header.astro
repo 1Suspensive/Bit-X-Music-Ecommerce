@@ -1,16 +1,19 @@
 ---
+import { locale } from "../lib/locale";
 import { Menu, X } from "@lucide/astro";
 import Logo from "./Logo.astro";
 import ThemeToggle from "./ThemeToggle.astro";
 
-const pathname = Astro.url.pathname;
+const { t, href, en, spanish, english } = locale(Astro.url.pathname);
+
+const pathname = spanish;
 const links = [
-  { href: "/", label: "Inicio" },
-  { href: "/beats", label: "Catálogo" },
-  { href: "/como-funciona", label: "Cómo funciona" },
-  { href: "/licencia", label: "Licencia" },
+  { href: "/", label: t("Inicio", "Home") },
+  { href: "/beats", label: t("Catálogo", "Catalog") },
+  { href: "/como-funciona", label: t("Cómo funciona", "How it works") },
+  { href: "/licencia", label: t("Licencia", "License") },
   { href: "/preguntas-frecuentes", label: "FAQ" },
-  { href: "/contacto", label: "Contacto" },
+  { href: "/contacto", label: t("Contacto", "Contact") },
 ];
 ---
 
@@ -19,19 +22,19 @@ const links = [
   class="site-header sticky top-0 z-50 border-b border-line"
 >
   <div
-    class="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8"
+    class="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-8"
   >
     <Logo />
     <nav
       class="hidden items-center gap-1 lg:flex"
-      aria-label="Navegación principal"
+      aria-label={t("Navegación principal", "Main navigation")}
     >
       {
         links.map((link) => {
           const current = !link.href.includes("#") && pathname === link.href;
           return (
             <a
-              href={link.href}
+              href={href(link.href)}
               aria-current={current ? "page" : undefined}
               class:list={[
                 "rounded-md px-3 py-2.5 text-sm transition-colors duration-200 hover:text-accent",
@@ -45,12 +48,21 @@ const links = [
       }
     </nav>
     <div class="flex items-center gap-2 sm:gap-3">
+      <a
+        class="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-line font-mono text-sm font-semibold text-ink transition-colors hover:border-violet hover:bg-elevated"
+        href={(en ? spanish : english) + Astro.url.search}
+        hreflang={en ? "es" : "en"}
+        lang={en ? "es" : "en"}
+        aria-label={en ? "Cambiar a español" : "Switch to English"}
+        title={en ? "Español" : "English"}
+        data-astro-reload={spanish.startsWith("/pedido/") || spanish === "/recuperar-pedido" ? true : undefined}
+      >{en ? "ES" : "EN"}</a>
       <ThemeToggle />
       <button
         id="menu-toggle"
         type="button"
         class="flex h-11 w-11 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-elevated lg:hidden"
-        aria-label="Abrir menú"
+        aria-label={t("Abrir menú", "Open menu")}
         aria-expanded="false"
         aria-controls="mobile-menu"
       >
@@ -66,7 +78,7 @@ const links = [
   <nav
     id="mobile-menu"
     class="absolute left-0 right-0 top-full hidden border-b border-line bg-bg/95 px-5 py-4 backdrop-blur-xl lg:hidden"
-    aria-label="Navegación móvil"
+    aria-label={t("Navegación móvil", "Mobile navigation")}
   >
     <div class="mx-auto flex max-w-7xl flex-col">
       {
@@ -74,7 +86,7 @@ const links = [
           const current = !link.href.includes("#") && pathname === link.href;
           return (
             <a
-              href={link.href}
+              href={href(link.href)}
               aria-current={current ? "page" : undefined}
               class:list={[
                 "flex min-h-12 items-center border-b border-line/60 px-2 text-base last:border-0",
@@ -103,7 +115,7 @@ const links = [
     const setMenu = (open: boolean) => {
       if (!toggle || !menu) return;
       toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+      toggle.setAttribute("aria-label", document.documentElement.lang === "en" ? (open ? "Close menu" : "Open menu") : (open ? "Cerrar menú" : "Abrir menú"));
       menu.classList.toggle("hidden", !open);
       openIcon?.classList.toggle("hidden", open);
       closeIcon?.classList.toggle("hidden", !open);

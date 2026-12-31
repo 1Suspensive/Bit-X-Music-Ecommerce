@@ -28,7 +28,7 @@ export const GET: APIRoute = async ({ site, url }) => {
     paths.add(`/beats/${beat.genreSlug}/${beat.slug}`);
   }
 
-  const entries = [...paths].map((pathname) => {
+  const entries = [...paths].flatMap(path => [path, "/en" + path]).map((pathname) => {
     const loc = new URL(pathname, origin).href;
     return `  <url><loc>${loc}</loc></url>`;
   });

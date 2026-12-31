@@ -1,26 +1,33 @@
 ---
-export const prerender = true;
-
+import { locale } from "../lib/locale";
+import { englishContract } from "../data/english-contract";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHero from "../components/PageHero.astro";
 import { contractText, contractVersion } from "../lib/payments/contract";
 
-const clauses = contractText.split("\n\n").map((clause) => clause.split("\n"));
+const { t, href, en, spanish } = locale(Astro.url.pathname);
+export const prerender = true;
+
+
+const clauses = (en ? englishContract : contractText).split("\n\n").map((clause) => clause.split("\n"));
 ---
 
 <BaseLayout
-  title="Contrato de cesión exclusiva"
-  description="Consulta el contrato de BITXMUSIC para una canción y sus versiones, los derechos de composición y grabación y el reparto de regalías."
+  title={t("Contrato de cesión exclusiva", "Exclusive rights agreement")}
+  description={t("Consulta el contrato de BITXMUSIC para una canción y sus versiones, los derechos de composición y grabación y el reparto de regalías.", "Review BITXMUSIC’s terms for one song and its versions, composition and recording rights, and royalties.")}
 >
   <PageHero
-    eyebrow="Licencia comercial"
-    title="Una canción y sus versiones."
-    description="Por USD 60 recibes los derechos exclusivos de BITXMUSIC sobre el beat para tu canción. Conservas el 100 % de las regalías que corresponden a BITXMUSIC por la composición y la grabación."
+    eyebrow={t("Licencia comercial", "Commercial rights")}
+    title={t("Una canción y sus versiones.", "One song and its versions.")}
+    description={t("Por USD 60 recibes los derechos exclusivos de BITXMUSIC sobre el beat para tu canción. Conservas el 100 % de las regalías que corresponden a BITXMUSIC por la composición y la grabación.", "For USD 60 you receive BITXMUSIC’s exclusive rights to the beat for your song. You keep 100% of BITXMUSIC’s royalties on the composition and recording.")}
   />
   <div class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
-    <h2 class="font-display text-3xl font-semibold text-ink">Contrato de cesión exclusiva de derechos</h2>
+    <h2 class="font-display text-3xl font-semibold text-ink">{t("Contrato de cesión exclusiva de derechos", "Exclusive assignment of rights")}</h2>
     <p class="mt-3 text-sm text-muted">Juan Pablo Rendon · BITXMUSIC · {contractVersion}</p>
-    <p class="mt-6 text-sm leading-7 text-muted">Tu copia en PDF incluirá el nombre del comprador, el beat, la fecha de pago, la referencia del pedido y la constancia de aceptación.</p>
+    <p class="mt-6 text-sm leading-7 text-muted">{t("Tu copia en PDF incluirá el nombre del comprador, el beat, la fecha de pago, la referencia del pedido y la constancia de aceptación.", "Your PDF will include the buyer’s name, beat, payment date, order reference and record of acceptance.")}</p>
+    {en && <p class="mt-4 text-sm leading-7 text-muted">
+      This English translation is for reference. Your order includes the <a class="underline" href={spanish} lang="es">original Spanish agreement</a>.
+    </p>}
     <div class="mt-10 space-y-8">
       {clauses.map(([heading, body]) => (
         <section class="border-t border-line pt-6">
@@ -30,14 +37,14 @@ const clauses = contractText.split("\n\n").map((clause) => clause.split("\n"));
       ))}
     </div>
       <p class="mt-10 text-sm leading-7 text-muted">
-        Consulta también los <a
-          href="/legal/terminos"
+        {t("Consulta también los", "See also the")} <a
+          href={href("/legal/terminos")}
           class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet"
-          >términos del servicio</a
-        > y la <a
-          href="/legal/reembolsos"
+          >{t("términos del servicio", "terms of service")}</a
+        > {t("y la", "and the")} <a
+          href={href("/legal/reembolsos")}
           class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet"
-          >política de reembolsos</a
+          >{t("política de reembolsos", "refund policy")}</a
         >.
       </p>
   </div>

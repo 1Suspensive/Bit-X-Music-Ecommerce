@@ -55,3 +55,46 @@ export const faqs: FaqItem[] = [
       "Contacta a soporte e incluye el correo usado en la compra y el código del pedido. No envíes datos completos de tu tarjeta. Revisaremos el estado del pago y el acceso a tus archivos.",
   },
 ];
+
+export const englishFaqs: FaqItem[] = [
+  {
+    question: "What comes with my purchase?",
+    answer: "You get the mastered WAV, editable FL Studio project (.FLP), stems, samples and presets, plus a PDF agreement assigning exclusive rights to you.",
+  },
+  {
+    question: "Will you sell the beat again after I buy it?",
+    answer: "No. Each beat is exclusive to one song and its versions. Once payment is confirmed, we mark it as sold and permanently remove it from the catalog.",
+  },
+  {
+    question: "Can I release my song on Spotify, Apple Music, YouTube and TikTok?",
+    answer: "Yes. You can release and monetize one song and its versions on digital platforms under the exclusive rights agreement.",
+  },
+  {
+    question: "Do I keep 100% of the royalties?",
+    answer: "Yes. You receive all of BITXMUSIC’s royalties on the composition and recording. If you work with other writers, agree on their shares with them.",
+  },
+  {
+    question: "Can I edit the beat and rearrange it?",
+    answer: "Yes. With the FL Studio project and individual tracks, you can edit the arrangement, change sounds and adjust the mix to fit your song.",
+  },
+  {
+    question: "Do I need FL Studio? Which version?",
+    answer: "You only need FL Studio to open and edit the .FLP project. The WAV and stems work in any DAW. The beat page lists the compatible project version.",
+  },
+  {
+    question: "How do I download the files and how long do I have?",
+    answer: "Once payment is confirmed, we’ll email you a private link valid for 24 hours. To regain access to the ZIP and PDF, use Recover order with the email you used on Gumroad.",
+  },
+  {
+    question: "Which payment methods do you accept?",
+    answer: "Gumroad shows the available payment methods, currency and total before you confirm your purchase.",
+  },
+  {
+    question: "Can I request a custom beat, mixing or mastering?",
+    answer: "Send your references, style and project brief through the contact page. We’ll check availability and reply with a proposal.",
+  },
+  {
+    question: "What if there’s a problem with my download or payment?",
+    answer: "Contact support with the email used for your purchase and your order reference. Never send your full card details. We’ll check your payment and file access.",
+  },
+];

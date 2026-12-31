@@ -1,48 +1,50 @@
 ---
-export const prerender = true;
-
+import { locale } from "../../lib/locale";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
 
+const { t } = locale(Astro.url.pathname);
+export const prerender = true;
+
+
 const sections = [
   {
-    title: "1. Naturaleza del producto",
-    text: "Los beats y sus archivos asociados son productos digitales exclusivos. Una vez confirmada la compra, el beat deja de estar disponible para otros compradores.",
+    title: t("1. Naturaleza del producto", "1. Product type"),
+    text: t("Los beats y sus archivos asociados son productos digitales exclusivos. Una vez confirmada la compra, el beat deja de estar disponible para otros compradores.", "Beats and related files are exclusive digital products. Once a purchase is confirmed, the beat becomes unavailable to other buyers."),
   },
   {
-    title: "2. Descarga y desistimiento",
-    text: "La política definitiva deberá explicar claramente las condiciones de desistimiento y las excepciones legales aplicables antes y después de habilitar o realizar la descarga.",
+    title: t("2. Descarga y desistimiento", "2. Downloads and withdrawal"),
+    text: t("La política definitiva deberá explicar claramente las condiciones de desistimiento y las excepciones legales aplicables antes y después de habilitar o realizar la descarga.", "The final policy will explain withdrawal conditions and legal exceptions before and after downloads are enabled or completed."),
   },
   {
-    title: "3. Pagos duplicados o no reconocidos",
-    text: "Si identificas un cobro duplicado o un problema con el pago, contacta a soporte con el correo de compra y código del pedido para revisar el caso antes de iniciar otras gestiones.",
+    title: t("3. Pagos duplicados o no reconocidos", "3. Duplicate or unrecognized payments"),
+    text: t("Si identificas un cobro duplicado o un problema con el pago, contacta a soporte con el correo de compra y código del pedido para revisar el caso antes de iniciar otras gestiones.", "If you notice a duplicate charge or payment issue, contact support with your purchase email and order reference so we can review it before you take further action."),
   },
   {
-    title: "4. Archivos defectuosos o incompletos",
-    text: "Si el paquete descargado está dañado o no coincide con lo ofrecido, BITXMUSIC revisará el incidente para restablecer el acceso, corregir la entrega o aplicar la solución prevista en la política final.",
+    title: t("4. Archivos defectuosos o incompletos", "4. Damaged or incomplete files"),
+    text: t("Si el paquete descargado está dañado o no coincide con lo ofrecido, BITXMUSIC revisará el incidente para restablecer el acceso, corregir la entrega o aplicar la solución prevista en la política final.", "If the downloaded package is damaged or differs from the listing, BITXMUSIC will review the case to restore access, correct delivery or apply the remedy set out in the final policy."),
   },
   {
-    title: "5. Solicitudes",
-    text: "Los tiempos, requisitos y canales para solicitar una devolución serán establecidos en la versión revisada de esta política y se mostrarán antes del pago.",
+    title: t("5. Solicitudes", "5. Requests"),
+    text: t("Los tiempos, requisitos y canales para solicitar una devolución serán establecidos en la versión revisada de esta política y se mostrarán antes del pago.", "The revised policy will specify refund deadlines, requirements and request channels. These will be displayed before payment."),
   },
 ];
 ---
 
 <BaseLayout
-  title="Política de reembolsos"
-  description="Política provisional de reembolsos para beats digitales exclusivos comprados en BITXMUSIC."
+  title={t("Política de reembolsos", "Refund policy")}
+  description={t("Política provisional de reembolsos para beats digitales exclusivos comprados en BITXMUSIC.", "Draft refund policy for exclusive digital beats purchased from BITXMUSIC.")}
 >
   <PageHero
     eyebrow="Legal"
-    title="Política de reembolsos."
-    description="Condiciones provisionales para incidencias, productos digitales y solicitudes de devolución."
+    title={t("Política de reembolsos.", "Refund policy.")}
+    description={t("Condiciones provisionales para incidencias, productos digitales y solicitudes de devolución.", "Draft conditions for issues, digital products and refund requests.")}
   />
   <div class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
     <div
       class="mb-10 rounded-lg border border-violet/30 bg-violet/10 p-4 text-sm leading-7 text-muted"
     >
-      Documento provisional pendiente de revisión legal. Debe ser aprobado antes
-      de habilitar ventas reales. Última actualización: 19 de noviembre de 2026.
+      {t("Documento provisional pendiente de revisión legal. Debe ser aprobado antes de habilitar ventas reales. Última actualización: 19 de noviembre de 2026.", "Draft pending legal review. Approval is required before live sales. Last updated November 19, 2026.")}
     </div>
     <div class="space-y-10">
       {

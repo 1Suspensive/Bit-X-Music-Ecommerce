@@ -1,18 +1,21 @@
 ---
+import { locale } from "../lib/locale";
 import { X, Play, ArrowUpRight } from "@lucide/astro";
+
+const { t } = locale(Astro.url.pathname);
 ---
 
 <dialog
   id="beat-quickview"
   class="quickview-dialog"
-  aria-label="Vista previa del beat"
+  aria-label={t("Vista previa del beat", "Beat preview")}
 >
   <div class="quickview-panel">
     <button
       type="button"
       data-quickview-close
       class="quickview-close"
-      aria-label="Cerrar vista previa"
+      aria-label={t("Cerrar vista previa", "Close preview")}
     >
       <X size={16} stroke-width={1.5} aria-hidden="true" />
     </button>
@@ -40,7 +43,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
               Preview
             </button>
             <a id="qv-detail" href="" class="quickview-detail">
-              Ver página
+              {t("Ver página", "View beat")}
               <ArrowUpRight size={14} stroke-width={1.5} aria-hidden="true" />
             </a>
           </div>
@@ -311,7 +314,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
         cover.replaceChildren();
         if (d.cover) {
           const image = new Image(800, 800);
-          image.alt = `Portada del beat ${currentTitle}`;
+          image.alt = `${document.documentElement.lang === "en" ? "Cover art for" : "Portada del beat"} ${currentTitle}`;
           image.decoding = "async";
           image.src = d.cover;
           cover.append(image);
@@ -333,7 +336,7 @@ import { X, Play, ArrowUpRight } from "@lucide/astro";
       }
       if (description) description.textContent = d.description ?? "";
       if (price) {
-        price.textContent = d.status === "available" ? `$${d.price ?? 60}` : "Vendido";
+        price.textContent = d.status === "available" ? `$${d.price ?? 60}` : document.documentElement.lang === "en" ? "Sold" : "Vendido";
       }
       if (detail) detail.href = currentDetail;
 

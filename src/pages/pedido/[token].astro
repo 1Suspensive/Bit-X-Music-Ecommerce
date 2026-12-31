@@ -1,9 +1,12 @@
 ---
+import { locale } from "../../lib/locale";
+const { t, href, en } = locale(Astro.url.pathname);
 export const prerender = false;
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { hash } from "../../lib/payments/config";
-import { requiresAcceptance } from "../../lib/payments/contract";
+import { englishContract } from "../../data/english-contract";
+import { contractSnapshot, requiresAcceptance } from "../../lib/payments/contract";
 import PageHero from "../../components/PageHero.astro";
 import {
   acceptOrderContract,
@@ -20,10 +23,10 @@ import {
 for (const [key, value] of Object.entries(privateFormHeaders))
   Astro.response.headers.set(key, value);
 const email = await buyerEmail(Astro.cookies);
-if (!email) return Astro.redirect("/recuperar-pedido", 303);
+if (!email) return Astro.redirect(href("/recuperar-pedido"), 303);
 const publicToken = Astro.params.token ?? "";
 const data = await buyerOrder(email, publicToken);
-if (!data) return Astro.rewrite("/404");
+if (!data) return Astro.rewrite(href("/404"));
 const pending = requiresAcceptance(data.order.licenseTerms);
 let message = "";
 if (data && Astro.request.method === "POST") {
@@ -31,37 +34,37 @@ if (data && Astro.request.method === "POST") {
     return new Response(null, { status: 403 });
   const form = await Astro.request.formData();
   if (!(await withinLimit("order", email, 30, 300))) {
-    message = "Intenta de nuevo en unos minutos.";
+    message = t("Intenta de nuevo en unos minutos.", "Try again in a few minutes.");
   } else if (form.get("action") === "accept") {
     const name = buyerNameInput.safeParse(form.get("name"));
     if (name.success && await acceptOrderContract(data.order.id, email, name.data, String(form.get("agreement") ?? "")))
       return Astro.redirect(Astro.url.pathname, 303);
-    message = "Revisa el nombre y confirma tu aceptación del contrato.";
+    message = t("Revisa el nombre y confirma tu aceptación del contrato.", "Check your name and confirm that you accept the agreement.");
   } else if (form.get("action") === "name" && !pending) {
     const name = buyerNameInput.safeParse(form.get("name"));
     if (name.success) {
       await setBuyerName(data.order.id, email, name.data);
       return Astro.redirect(Astro.url.pathname, 303);
     }
-    message = "Escribe el nombre que debe aparecer en la licencia.";
+    message = t("Escribe el nombre que debe aparecer en la licencia.", "Enter the name to appear on the license.");
   } else {
     const file = form.get("file");
     if (file === "paquete.zip" || file === "licencia.pdf") {
       const grant = await issueGrant(data.order.id, email);
       if (grant) return Astro.redirect(`/api/download/${grant}/${file}`, 303);
     }
-    message = "En este momento no podemos habilitar la descarga.";
+    message = t("En este momento no podemos habilitar la descarga.", "The download is temporarily unavailable.");
   }
 }
 ---
 
-<BaseLayout title="Tu pedido" noindex description="Descargas privadas de BITXMUSIC.">
+<BaseLayout title={t("Tu pedido", "Your order")} noindex description={t("Descargas privadas de BITXMUSIC.", "Private BITXMUSIC downloads.")}>
   <PageHero
-    eyebrow="Compras"
-    title={data?.title ?? "Pedido no disponible"}
+    eyebrow={t("Compras", "Purchases")}
+    title={data?.title ?? t("Pedido no disponible", "Order unavailable")}
     description={data
-      ? "Descargas de tu compra verificada."
-      : "Consulta los pedidos asociados a tu correo."}
+      ? t("Descargas de tu compra verificada.", "Downloads for your verified purchase.")
+      : t("Consulta los pedidos asociados a tu correo.", "View orders linked to your email.")}
   />
   <div class="mx-auto max-w-2xl space-y-6 px-5 py-12">
     {
@@ -76,20 +79,23 @@ if (data && Astro.request.method === "POST") {
         (pending && data.order.licenseTerms ? (
           <form method="post" data-astro-reload class="space-y-5 rounded-xl border border-line bg-surface p-6">
             <input type="hidden" name="action" value="accept" />
-            <h2 class="font-display text-2xl text-ink">Confirma la cesión de derechos</h2>
-            <p class="text-sm text-muted">El pago está confirmado. Revisa el contrato y firma con tu nombre para recibir el ZIP y el PDF.</p>
+            <h2 class="font-display text-2xl text-ink">{t("Confirma la cesión de derechos", "Confirm the rights assignment")}</h2>
+            <p class="text-sm text-muted">{t("El pago está confirmado. Revisa el contrato y firma con tu nombre para recibir el ZIP y el PDF.", "Payment is confirmed. Review the agreement and sign with your name to receive the ZIP and PDF.")}</p>
             <details class="text-sm leading-7 text-ink">
-              <summary class="cursor-pointer underline">Leer el contrato completo</summary>
-              <p class="mt-4 whitespace-pre-line">{data.order.licenseTerms}</p>
+              <summary class="cursor-pointer underline">{t("Leer el contrato completo", "Read the full agreement")}</summary>
+              {en && data.order.licenseTerms === contractSnapshot && (
+                <p class="mt-4 whitespace-pre-line">English translation for reference. The original agreement follows in Spanish.{"\n\n"}{englishContract}</p>
+              )}
+              <p lang="es" class="mt-4 whitespace-pre-line">{data.order.licenseTerms}</p>
             </details>
-            <label class="block text-sm text-ink">Nombre completo
+            <label class="block text-sm text-ink">{t("Nombre completo", "Full name")}
               <input name="name" value={data.order.buyerName ?? ""} autocomplete="name" required minlength="2" maxlength="160" class="mt-2 min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink" />
             </label>
             <label class="flex gap-3 text-sm leading-6 text-ink">
               <input class="mt-1 size-4 shrink-0 accent-violet" type="checkbox" required name="agreement" value={hash(data.order.licenseTerms)} />
-              Acepto la cesión exclusiva de derechos para una canción y sus versiones.
+              {t("Acepto la cesión exclusiva de derechos para una canción y sus versiones.", "I accept the exclusive assignment of rights for one song and its versions.")}
             </label>
-            <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg">Firmar y preparar mis archivos</button>
+            <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg">{t("Firmar y preparar mis archivos", "Sign and prepare my files")}</button>
           </form>
         ) : !data.order.buyerName ? (
           <form
@@ -102,7 +108,7 @@ if (data && Astro.request.method === "POST") {
               for="license-name"
               class="block text-sm font-medium text-ink"
             >
-              Nombre completo para la licencia
+              {t("Nombre completo para la licencia", "Full name for the license")}
             </label>
             <input
               id="license-name"
@@ -114,7 +120,7 @@ if (data && Astro.request.method === "POST") {
               class="min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink"
             />
             <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-black">
-              Guardar nombre
+              {t("Guardar nombre", "Save name")}
             </button>
           </form>
         ) : data.order.packagePath && data.order.licensePdfPath ? (
@@ -124,27 +130,27 @@ if (data && Astro.request.method === "POST") {
               value="paquete.zip"
               class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg transition-colors hover:bg-violet hover:text-black"
             >
-              Descargar ZIP
+              {t("Descargar ZIP", "Download ZIP")}
             </button>
             <button
               name="file"
               value="licencia.pdf"
               class="min-h-12 rounded-md border border-line px-5 font-medium text-ink"
             >
-              Descargar contrato PDF
+              {t("Descargar contrato PDF", "Download agreement PDF")}
             </button>
           </form>
         ) : (
           <p role="status" class="text-muted">
-            Estamos preparando tus archivos. Actualiza la página en un minuto.
-            <a class="underline" href={Astro.url.pathname} data-astro-reload>Actualizar pedido</a>
+            {t("Estamos preparando tus archivos. Actualiza la página en un minuto.", "We’re preparing your files. Refresh the page in a minute.")}
+            <a class="underline" href={Astro.url.pathname} data-astro-reload>{t("Actualizar pedido", "Refresh order")}</a>
           </p>
         ))
     }
     <p>
       <a
         class="text-sm text-ink underline underline-offset-4"
-        href="/">Volver a Bit X Music</a>
+        href={href("/")}>{t("Volver a Bit X Music", "Back to Bit X Music")}</a>
     </p>
   </div>
 </BaseLayout>

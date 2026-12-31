@@ -1,13 +1,16 @@
 ---
+import { locale } from "../lib/locale";
 import { Moon, Sun } from "@lucide/astro";
+
+const { t } = locale(Astro.url.pathname);
 ---
 
 <button
   type="button"
   class="theme-toggle inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-violet hover:bg-elevated"
-  aria-label="Modo oscuro"
+  aria-label={t("Modo oscuro", "Dark mode")}
   aria-pressed="true"
-  title="Alternar modo claro y oscuro"
+  title={t("Alternar modo claro y oscuro", "Switch between light and dark mode")}
 >
   <Moon class="moon" size={19} stroke-width={1.6} aria-hidden="true" />
   <Sun class="sun" size={20} stroke-width={1.6} aria-hidden="true" />

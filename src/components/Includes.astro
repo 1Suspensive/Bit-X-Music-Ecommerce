@@ -1,4 +1,6 @@
 ---
+import { locale } from "../lib/locale";
+const { t } = locale(Astro.url.pathname);
 import {
   AudioLines,
   CircleDollarSign,
@@ -12,33 +14,33 @@ import SectionHeading from "./SectionHeading.astro";
 const items = [
   {
     icon: FileHeadphone,
-    title: "WAV de alta calidad",
-    text: "Máster listo para grabar, mezclar y publicar tu canción.",
+    title: t("WAV de alta calidad", "High-quality WAV"),
+    text: t("Máster listo para grabar, mezclar y publicar tu canción.", "A mastered beat ready for recording, mixing and release."),
   },
   {
     icon: FolderOpen,
-    title: "Proyecto .FLP",
-    text: "El archivo original de FL Studio, organizado y completamente editable.",
+    title: t("Proyecto .FLP", "FL Studio project"),
+    text: t("El archivo original de FL Studio, organizado y completamente editable.", "The original FL Studio file, organized and fully editable."),
   },
   {
     icon: AudioLines,
-    title: "Stems y sonidos",
-    text: "Pistas separadas, samples y presets usados en la producción.",
+    title: t("Stems y sonidos", "Stems and sounds"),
+    text: t("Pistas separadas, samples y presets usados en la producción.", "Individual tracks, samples and presets used in the production."),
   },
   {
     icon: FileCheck,
-    title: "Licencia comercial",
-    text: "Un PDF asociado a tu compra con los permisos y condiciones claras.",
+    title: t("Licencia comercial", "Commercial rights"),
+    text: t("Un PDF asociado a tu compra con los permisos y condiciones claras.", "A PDF agreement detailing your rights and the terms of your purchase."),
   },
   {
     icon: CircleDollarSign,
-    title: "100 % de regalías",
-    text: "Recibe el 100 % de las regalías de BITXMUSIC por la composición y el máster.",
+    title: t("100 % de regalías", "100% of royalties"),
+    text: t("Recibe el 100 % de las regalías de BITXMUSIC por la composición y el máster.", "Keep 100% of BITXMUSIC’s royalties on the composition and master."),
   },
   {
     icon: SlidersHorizontal,
-    title: "Libertad de edición",
-    text: "Cambia estructura, sonidos y mezcla para construir tu propia versión.",
+    title: t("Libertad de edición", "Full editing control"),
+    text: t("Cambia estructura, sonidos y mezcla para construir tu propia versión.", "Edit the arrangement, sounds and mix to make the beat your own."),
   },
 ];
 ---
@@ -50,9 +52,9 @@ const items = [
 >
   <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
     <SectionHeading
-      eyebrow="Todo tu proyecto"
-      title="No compras solo un audio."
-      description="Abre, edita y haz tuyo cada elemento de la producción. Esto es lo que recibes con cada beat exclusivo."
+      eyebrow={t("Todo tu proyecto", "Your full project")}
+      title={t("No compras solo un audio.", "More than an audio file.")}
+      description={t("Abre, edita y haz tuyo cada elemento de la producción. Esto es lo que recibes con cada beat exclusivo.", "Open and edit every part of the production. Here’s what comes with each exclusive beat.")}
       id="includes-title"
     />
     <div

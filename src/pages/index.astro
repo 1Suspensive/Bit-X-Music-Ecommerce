@@ -1,6 +1,5 @@
 ---
-export const prerender = false;
-
+import { locale } from "../lib/locale";
 import { ArrowRight } from "@lucide/astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
@@ -12,7 +11,12 @@ import FaqList from "../components/FaqList.astro";
 import CallToAction from "../components/CallToAction.astro";
 import SideNavigation from "../components/SideNavigation.astro";
 import { getCatalogBeats, getGenres } from "../lib/db/queries";
-import { faqs } from "../data/faqs";
+import { faqs, englishFaqs } from "../data/faqs";
+
+const { t, href, en } = locale(Astro.url.pathname);
+const questions = en ? englishFaqs : faqs;
+export const prerender = false;
+
 
 const catalog = await getCatalogBeats();
 const beats = catalog.filter((beat) => beat.status === "available");
@@ -25,32 +29,32 @@ const homeSchema = [
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "BITXMUSIC",
-    url: new URL("/", siteUrl).href,
+    url: new URL(href("/"), siteUrl).href,
     logo: new URL("/brand/mail.png", siteUrl).href,
     description:
-      "Beats exclusivos con proyecto FL Studio, archivos de audio y licencia comercial.",
+      t("Beats exclusivos con proyecto FL Studio, archivos de audio y licencia comercial.", "Exclusive beats with FL Studio projects, audio files and commercial rights."),
   },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "BITXMUSIC",
-    url: new URL("/", siteUrl).href,
-    inLanguage: "es",
+    url: new URL(href("/"), siteUrl).href,
+    inLanguage: t("es", "en"),
   },
 ];
 const homeSections = [
   { id: "inicio", label: "Intro" },
   { id: "beats", label: "Beats" },
-  { id: "que-incluye", label: "Contenido" },
-  { id: "proceso", label: "Proceso" },
+  { id: "que-incluye", label: t("Contenido", "What’s included") },
+  { id: "proceso", label: t("Proceso", "Process") },
   { id: "faq", label: "FAQ" },
   { id: "outro", label: "Outro" },
 ];
 ---
 
 <BaseLayout
-  title="BITXMUSIC — Beats exclusivos con proyecto FL Studio"
-  description="Compra beats únicos por $60 USD: WAV, proyecto FL Studio, stems, sonidos y licencia comercial. Cada beat se vende una sola vez."
+  title={t("BITXMUSIC — Beats exclusivos con proyecto FL Studio", "BITXMUSIC — Exclusive beats with FL Studio projects")}
+  description={t("Compra beats únicos por $60 USD: WAV, proyecto FL Studio, stems, sonidos y licencia comercial. Cada beat se vende una sola vez.", "Buy exclusive beats for USD 60. Get the WAV, FL Studio project, stems, sounds and commercial rights. Each beat sells only once.")}
   jsonLd={homeSchema}
 >
   <SideNavigation sections={homeSections} />
@@ -68,9 +72,9 @@ const homeSections = [
           class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
         >
           <SectionHeading
-            eyebrow="Selección BITXMUSIC"
-            title="Encuentra tu próximo sonido."
-            description="Cada beat incluye el proyecto completo y desaparece al venderse. Haz click en cualquier card para ver los detalles."
+            eyebrow={t("Selección BITXMUSIC", "BITXMUSIC picks")}
+            title={t("Encuentra tu próximo sonido.", "Find your next sound.")}
+            description={t("Cada beat incluye el proyecto completo y desaparece al venderse. Haz click en cualquier card para ver los detalles.", "Each beat comes with the full project and leaves the catalog once sold. Select a beat to see the details.")}
             id="beats-title"
           />
         </div>
@@ -88,10 +92,10 @@ const homeSections = [
         </div>
         <div class="mt-10 flex justify-center">
           <a
-            href="/beats"
+            href={href("/beats")}
             class="inline-flex min-h-12 items-center gap-2 rounded-md border border-line px-6 py-3 text-sm font-medium text-ink transition-colors duration-200 hover:border-violet hover:bg-elevated"
           >
-            Ver catálogo completo <ArrowRight
+            {t("Ver catálogo completo", "View full catalog")} <ArrowRight
               size={17}
               stroke-width={1.5}
               aria-hidden="true"
@@ -110,17 +114,17 @@ const homeSections = [
     >
       <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
         <SectionHeading
-          eyebrow="Del play al proyecto"
-          title="Cinco pasos. Cero fricción."
-          description="Desde el primer preview hasta la descarga privada, el proceso está diseñado para que te concentres en crear."
+          eyebrow={t("Del play al proyecto", "From preview to project")}
+          title={t("Cinco pasos. Cero fricción.", "Five simple steps.")}
+          description={t("Desde el primer preview hasta la descarga privada, el proceso está diseñado para que te concentres en crear.", "From the first preview to your private download, stay focused on making music.")}
           id="steps-title"
         />
         <PurchaseSteps />
         <a
-          href="/como-funciona"
+          href={href("/como-funciona")}
           class="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-accent"
         >
-          Ver el proceso completo <ArrowRight
+          {t("Ver el proceso completo", "See how it works")} <ArrowRight
             size={17}
             stroke-width={1.5}
             aria-hidden="true"
@@ -139,23 +143,23 @@ const homeSections = [
       >
         <div>
           <SectionHeading
-            eyebrow="Sin letra pequeña"
-            title="Antes de hacerlo tuyo."
-            description="Respuestas directas sobre exclusividad, archivos, regalías y descargas."
+            eyebrow={t("Sin letra pequeña", "The details")}
+            title={t("Antes de hacerlo tuyo.", "Before you buy.")}
+            description={t("Respuestas directas sobre exclusividad, archivos, regalías y descargas.", "Answers about exclusivity, files, royalties and downloads.")}
             id="home-faq-title"
           />
           <a
-            href="/preguntas-frecuentes"
+            href={href("/preguntas-frecuentes")}
             class="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-accent"
           >
-            Ver todas las preguntas <ArrowRight
+            {t("Ver todas las preguntas", "View all questions")} <ArrowRight
               size={17}
               stroke-width={1.5}
               aria-hidden="true"
             />
           </a>
         </div>
-        <FaqList items={faqs.slice(0, 4)} />
+        <FaqList items={questions.slice(0, 4)} />
       </div>
     </section>
 

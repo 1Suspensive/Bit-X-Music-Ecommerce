@@ -1,20 +1,23 @@
 ---
+import { locale } from "../lib/locale";
 import Logo from "./Logo.astro";
 import { instagramUrl } from "../data/social";
 
+const { t, href } = locale(Astro.url.pathname);
+
 const year = new Date().getFullYear();
 const exploreLinks = [
-  { href: "/beats", label: "Catálogo" },
-  { href: "/como-funciona", label: "Cómo funciona" },
-  { href: "/licencia", label: "Licencia" },
-  { href: "/preguntas-frecuentes", label: "Preguntas frecuentes" },
-  { href: "/recuperar-pedido", label: "Recuperar pedido" },
-  { href: "/contacto", label: "Contacto" },
+  { href: "/beats", label: t("Catálogo", "Catalog") },
+  { href: "/como-funciona", label: t("Cómo funciona", "How it works") },
+  { href: "/licencia", label: t("Licencia", "License") },
+  { href: "/preguntas-frecuentes", label: t("Preguntas frecuentes", "Frequently asked questions") },
+  { href: "/recuperar-pedido", label: t("Recuperar pedido", "Recover order") },
+  { href: "/contacto", label: t("Contacto", "Contact") },
 ];
 const legalLinks = [
-  { href: "/legal/terminos", label: "Términos" },
-  { href: "/legal/privacidad", label: "Privacidad" },
-  { href: "/legal/reembolsos", label: "Reembolsos" },
+  { href: "/legal/terminos", label: t("Términos", "Terms") },
+  { href: "/legal/privacidad", label: t("Privacidad", "Privacy") },
+  { href: "/legal/reembolsos", label: t("Reembolsos", "Refunds") },
 ];
 const socials = [
   {
@@ -29,7 +32,7 @@ const socials = [
   },
   {
     href: "https://xtrecords.gumroad.com/",
-    label: "Tienda Gumroad",
+    label: t("Tienda Gumroad", "Gumroad store"),
     icon: "gumroad",
   },
   { href: "mailto:xtrecordscontact@gmail.com", label: "Email", icon: "email" },
@@ -42,8 +45,7 @@ const socials = [
       <div>
         <Logo dark />
         <p class="mt-5 max-w-sm text-sm leading-7 text-white/75">
-          Beats exclusivos para artistas que quieren controlar su sonido, su
-          proyecto y su carrera.
+          {t("Beats exclusivos para artistas que quieren controlar su sonido, su proyecto y su carrera.", "Exclusive beats for artists who want control over their sound, their projects and their careers.")}
         </p>
         <div class="mt-6 flex items-center gap-2.5">
           {
@@ -133,7 +135,7 @@ const socials = [
         <h2
           class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-white"
         >
-          Explora
+          {t("Explora", "Explore")}
         </h2>
         <ul class="mt-5 space-y-3">
           {
@@ -141,7 +143,7 @@ const socials = [
               <li>
                 <a
                   class="inline-flex min-h-8 items-center text-sm text-white/75 transition-colors hover:text-violet"
-                  href={link.href}
+                  href={href(link.href)}
                 >
                   {link.label}
                 </a>
@@ -162,7 +164,7 @@ const socials = [
               <li>
                 <a
                   class="inline-flex min-h-8 items-center text-sm text-white/75 transition-colors hover:text-violet"
-                  href={link.href}
+                  href={href(link.href)}
                 >
                   {link.label}
                 </a>
@@ -175,9 +177,9 @@ const socials = [
     <div
       class="mt-12 flex flex-col gap-3 border-t border-white/25 pt-6 text-xs text-white/75 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p>© {year} BITXMUSIC. Todos los derechos reservados.</p>
+      <p>© {year} BITXMUSIC. {t("Todos los derechos reservados.", "All rights reserved.")}</p>
       <p class="font-mono uppercase tracking-[0.14em]">
-        Hecho para sonar diferente.
+        {t("Hecho para sonar diferente.", "Made to sound different.")}
       </p>
     </div>
   </div>

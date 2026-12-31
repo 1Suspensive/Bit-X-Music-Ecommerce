@@ -1,4 +1,7 @@
 ---
+import { locale } from "../lib/locale";
+
+const { t, href } = locale(Astro.url.pathname);
 interface Props {
   dark?: boolean;
 }
@@ -6,7 +9,7 @@ interface Props {
 const { dark = false } = Astro.props;
 ---
 
-<a href="/" class:list={["wordmark inline-flex h-16 w-36 sm:w-40", { inverse: dark }]} aria-label="BITXMUSIC, inicio"></a>
+<a href={href("/")} class:list={["wordmark inline-flex h-16 w-28 sm:w-40", { inverse: dark }]} aria-label={t("BITXMUSIC, inicio", "BITXMUSIC, home")}></a>
 
 <style>
   .wordmark {

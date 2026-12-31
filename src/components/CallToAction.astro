@@ -1,5 +1,8 @@
 ---
+import { locale } from "../lib/locale";
 import { ArrowRight } from "@lucide/astro";
+
+const { t, href } = locale(Astro.url.pathname);
 
 interface Props {
   id?: string;
@@ -29,22 +32,22 @@ const { id } = Astro.props;
         <p
           class="font-mono text-[10px] uppercase tracking-[0.18em] text-violet"
         >
-          Exclusividad real
+          {t("Exclusividad real", "True exclusivity")}
         </p>
         <h2
           class="mt-4 text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.04em] text-white sm:text-4xl"
         >
-          Tu próximo beat no se vende dos veces.
+          {t("Tu próximo beat no se vende dos veces.", "Your next beat sells only once.")}
         </h2>
         <p class="mt-4 text-sm leading-7 text-white/80 sm:text-base">
-          Cuando es tuyo, sale del catálogo. Así de simple.
+          {t("Cuando es tuyo, sale del catálogo. Así de simple.", "Once it’s yours, we take it off the market.")}
         </p>
       </div>
       <a
-        href="/#beats"
+        href={href("/#beats")}
         class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-md bg-white px-6 py-3 text-sm font-medium text-black transition-colors duration-200 hover:bg-violet hover:text-black"
       >
-        Explorar beats <ArrowRight
+        {t("Explorar beats", "Explore beats")} <ArrowRight
           size={18}
           stroke-width={1.8}
           aria-hidden="true"

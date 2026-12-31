@@ -1,4 +1,7 @@
 ---
+import { locale } from "../../../lib/locale";
+import { beatKey, beatMood, beatDescription } from "../../../data/english-beats";
+const { t, href, en } = locale(Astro.url.pathname);
 import {
   Play,
   ArrowLeft,
@@ -15,15 +18,17 @@ import { getCatalogBeats, getBeatBySlug } from "../../../lib/db/queries";
 export const prerender = false;
 
 const { slug } = Astro.params;
-if (!slug) return Astro.redirect("/beats", 302);
+if (!slug) return Astro.redirect(href("/beats"), 302);
 
 const beat = await getBeatBySlug(slug);
-if (!beat) return Astro.rewrite("/404");
+if (!beat) return Astro.rewrite(href("/404"));
 
 const catalog = await getCatalogBeats();
 import { contractHash } from "../../../lib/payments/contract";
 import { paymentTestSlug, purchaseEnabled } from "../../../lib/payments/config";
 
+const description = beatDescription(beat, en);
+const musicalKey = beatKey(beat.musicalKey, en);
 const available = beat.status === "available";
 const trial = beat.slug === paymentTestSlug;
 const checkoutAvailable = available && beat.checkoutConfigured && purchaseEnabled(beat.slug);
@@ -37,17 +42,17 @@ const related = catalog
   .slice(0, 3);
 
 const origin = Astro.site ?? Astro.url.origin;
-const beatUrl = new URL(`/beats/${beat.genreSlug}/${beat.slug}`, origin).href;
+const beatUrl = new URL(href(`/beats/${beat.genreSlug}/${beat.slug}`), origin).href;
 const coverUrl = beat.cover ? new URL(beat.cover, origin).href : undefined;
 
 const productSchema = {
   "@context": "https://schema.org",
   "@type": "Product",
   name: beat.title,
-  description: beat.description,
+  description,
   sku: beat.slug,
   brand: { "@type": "Brand", name: "BITXMUSIC" },
-  category: `Beat de ${beat.genre}`,
+  category: en ? `${beat.genre} beat` : `Beat de ${beat.genre}`,
   ...(coverUrl ? { image: [coverUrl] } : {}),
   offers: {
     "@type": "Offer",
@@ -80,13 +85,13 @@ const breadcrumbSchema = {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Inicio", item: new URL("/", origin).href },
-    { "@type": "ListItem", position: 2, name: "Catálogo", item: new URL("/beats", origin).href },
+    { "@type": "ListItem", position: 1, name: t("Inicio", "Home"), item: new URL(href("/"), origin).href },
+    { "@type": "ListItem", position: 2, name: t("Catálogo", "Catalog"), item: new URL(href("/beats"), origin).href },
     {
       "@type": "ListItem",
       position: 3,
       name: beat.genre,
-      item: new URL(`/beats/${beat.genreSlug}`, origin).href,
+      item: new URL(href(`/beats/${beat.genreSlug}`), origin).href,
     },
     { "@type": "ListItem", position: 4, name: beat.title, item: beatUrl },
   ],
@@ -94,8 +99,8 @@ const breadcrumbSchema = {
 ---
 
 <BaseLayout
-  title={`${beat.title} — Beat ${beat.genre} ${beat.bpm} BPM`}
-  description={`Escucha y compra ${beat.title}: ${beat.bpm} BPM, ${beat.musicalKey}, ${beat.genre}. Incluye WAV, proyecto FL Studio, stems y licencia comercial.`}
+  title={en ? `${beat.title} — ${beat.genre} beat ${beat.bpm} BPM` : `${beat.title} — Beat ${beat.genre} ${beat.bpm} BPM`}
+  description={en ? `Listen to ${beat.title}, a ${beat.genre} beat at ${beat.bpm} BPM in ${musicalKey}. Includes WAV, FL Studio project, stems and commercial rights.` : `Escucha y compra ${beat.title}: ${beat.bpm} BPM, ${musicalKey}, ${beat.genre}. Incluye WAV, proyecto FL Studio, stems y licencia comercial.`}
   image={beat.cover || undefined}
   jsonLd={[productSchema, breadcrumbSchema]}
 >
@@ -106,12 +111,12 @@ const breadcrumbSchema = {
     >
     </div>
     <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
-      <nav aria-label="Migas de pan" class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-        <a href="/" class="transition-colors hover:text-ink">Inicio</a>
+      <nav aria-label={t("Migas de pan", "Breadcrumbs")} class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <a href={href("/")} class="transition-colors hover:text-ink">{t("Inicio", "Home")}</a>
         <span class="mx-2" aria-hidden="true">/</span>
-        <a href="/beats" class="transition-colors hover:text-ink">Catálogo</a>
+        <a href={href("/beats")} class="transition-colors hover:text-ink">{t("Catálogo", "Catalog")}</a>
         <span class="mx-2" aria-hidden="true">/</span>
-        <a href={`/beats/${beat.genreSlug}`} class="transition-colors hover:text-ink">{beat.genre}</a>
+        <a href={href(`/beats/${beat.genreSlug}`)} class="transition-colors hover:text-ink">{beat.genre}</a>
       </nav>
 
       <div class="mt-8 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
@@ -120,7 +125,7 @@ const breadcrumbSchema = {
             beat.cover ? (
               <Image
                 src={beat.cover}
-                alt={`Portada del beat ${beat.title}`}
+                alt={`${t("Portada del beat", "Cover art for")} ${beat.title}`}
                 width={800}
                 height={800}
                 widths={[400, 600, 800]}
@@ -151,7 +156,7 @@ const breadcrumbSchema = {
           >
             {beat.title}
           </h1>
-          <p class="mt-6 text-base leading-8 text-muted">{beat.description}</p>
+          <p class="mt-6 text-base leading-8 text-muted">{description}</p>
 
           <div
             class="mt-8 grid grid-cols-2 gap-4 font-mono text-[10px] uppercase text-muted sm:grid-cols-3"
@@ -160,12 +165,12 @@ const breadcrumbSchema = {
               >{beat.bpm} BPM</span
             >
             <span class="rounded-md border border-line px-4 py-3"
-              >{beat.musicalKey}</span
+              >{musicalKey}</span
             >
             {
               beat.mood && (
                 <span class="rounded-md border border-line px-4 py-3"
-                  >{beat.mood}</span
+                  >{beatMood(beat.mood, en)}</span
                 >
               )
             }
@@ -175,7 +180,7 @@ const breadcrumbSchema = {
             <div class="flex items-center justify-between gap-4">
               <span
                 class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
-                >Preview del beat</span
+                >{t("Preview del beat", "Beat preview")}</span
               >
               <span
                 class:list={[
@@ -185,7 +190,7 @@ const breadcrumbSchema = {
                     : "border-sold/40 bg-bg/95 text-sold",
                 ]}
               >
-                {available ? "Disponible" : "Vendido"}
+                {available ? t("Disponible", "Available") : t("Vendido", "Sold")}
               </span>
             </div>
             <div class="mt-5 flex items-center gap-4">
@@ -196,7 +201,7 @@ const breadcrumbSchema = {
                 data-title={beat.title}
                 disabled={!available || !beat.preview}
                 class="inline-flex min-h-12 items-center gap-2 rounded-md bg-ink px-5 py-3 text-sm font-medium text-bg transition-colors hover:bg-violet hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label={`Reproducir preview de ${beat.title}`}
+                aria-label={`${t("Reproducir preview de", "Play preview of")} ${beat.title}`}
               >
                 <Play
                   size={16}
@@ -212,7 +217,7 @@ const breadcrumbSchema = {
                 <p
                   class="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"
                 >
-                  {beat.genre} · {beat.bpm} BPM · {beat.musicalKey}
+                  {beat.genre} · {beat.bpm} BPM · {musicalKey}
                 </p>
               </div>
             </div>
@@ -222,7 +227,7 @@ const breadcrumbSchema = {
             <p
               class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
             >
-              {available ? "Licencia completa" : "Beat vendido"}
+              {available ? t("Licencia completa", "Exclusive rights") : t("Beat vendido", "Sold beat")}
             </p>
             {
               available ? (
@@ -234,28 +239,28 @@ const breadcrumbSchema = {
                     <form method="post" action="/api/checkout" data-astro-reload class="mt-5 space-y-4" data-payment>
                       {!trial && (
                         <div class="space-y-3 text-sm text-ink">
-                          <label class="block">Nombre completo
+                          <label class="block">{t("Nombre completo", "Full name")}
                             <input name="name" autocomplete="name" required minlength="2" maxlength="160" class="mt-1 min-h-12 w-full rounded-md border border-line bg-bg px-3" />
                           </label>
-                          <label class="block">Correo para la compra
+                          <label class="block">{t("Correo para la compra", "Purchase email")}
                             <input name="email" type="email" autocomplete="email" required maxlength="160" class="mt-1 min-h-12 w-full rounded-md border border-line bg-bg px-3" />
                           </label>
-                          <p class="text-xs leading-5 text-muted">Usa estos mismos datos en Gumroad para recibir tus archivos automáticamente.</p>
+                          <p class="text-xs leading-5 text-muted">{t("Usa estos mismos datos en Gumroad para recibir tus archivos automáticamente.", "Use the same details on Gumroad to receive your files automatically.")}</p>
                           <label class="flex gap-3 leading-6">
                             <input name="agreement" type="checkbox" required value={contractHash} class="mt-1 size-4 shrink-0 accent-violet" />
-                            <span>Acepto el <a href="/licencia" target="_blank" rel="noopener" class="underline underline-offset-4">contrato de cesión exclusiva</a> para una canción y sus versiones.</span>
+                            <span>{t("Acepto el", "I agree to the")} <a href={href("/licencia")} target="_blank" rel="noopener" class="underline underline-offset-4">{t("contrato de cesión exclusiva", "exclusive rights agreement")}</a> {t("para una canción y sus versiones.", "for one song and its versions.")}</span>
                           </label>
                         </div>
                       )}
                       <input type="hidden" name="beat" value={beat.slug} />
                       <button class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink px-6 py-3 text-sm font-medium text-bg sm:w-auto">
-                        <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> Pagar en Gumroad
+                        <CreditCard size={18} stroke-width={1.5} aria-hidden="true" /> {t("Pagar en Gumroad", "Pay on Gumroad")}
                       </button>
-                      <p class="mt-3 text-xs leading-5 text-muted" role="status">Tras la confirmación recibirás un enlace privado para acceder a tu pedido.</p>
-                      <a href="/recuperar-pedido" class="mt-3 hidden text-sm text-accent underline" data-return>Recuperar pedido</a>
+                      <p class="mt-3 text-xs leading-5 text-muted" role="status">{t("Tras la confirmación recibirás un enlace privado para acceder a tu pedido.", "Once payment is confirmed, you’ll get a private link to your order.")}</p>
+                      <a href={href("/recuperar-pedido")} class="mt-3 hidden text-sm text-accent underline" data-return>{t("Recuperar pedido", "Recover order")}</a>
                     </form>
                   ) : (
-                    <p class="mt-3 text-xs leading-5 text-muted">La compra en línea aún no está disponible para este beat.</p>
+                    <p class="mt-3 text-xs leading-5 text-muted">{t("La compra en línea aún no está disponible para este beat.", "Online purchase is not yet available for this beat.")}</p>
                   )}
                 </>
               ) : (
@@ -264,9 +269,8 @@ const breadcrumbSchema = {
                     Vendido
                   </p>
                   <p class="mt-3 max-w-md text-sm leading-6 text-muted">
-                    Este beat ya fue adquirido y no volverá a venderse. Si lo compraste,
-                    puedes recuperar tus archivos desde
-                    <a href="/recuperar-pedido" class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet">recuperar pedido</a>.
+                    {t("Este beat ya fue adquirido y no volverá a venderse. Si lo compraste, puedes recuperar tus archivos desde", "This beat has sold and won’t be sold again. If you bought it, you can access your files through")}
+                    <a href={href("/recuperar-pedido")} class="text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-violet">{t("recuperar pedido", "order recovery")}</a>.
                   </p>
                 </>
               )
@@ -278,7 +282,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> Beat en WAV de alta calidad
+                /> {t("Beat en WAV de alta calidad", "High-quality WAV")}
               </li>
               <li class="flex gap-3">
                 <Check
@@ -286,7 +290,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> Proyecto original de FL Studio (.FLP)
+                /> {t("Proyecto original de FL Studio (.FLP)", "Original FL Studio project (.FLP)")}
               </li>
               <li class="flex gap-3">
                 <Check
@@ -294,7 +298,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> Stems, samples y presets
+                /> {t("Stems, samples y presets", "Stems, samples and presets")}
               </li>
               <li class="flex gap-3">
                 <Check
@@ -302,7 +306,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> {trial ? "Licencia de prueba en PDF" : "Contrato de cesión en PDF"}
+                /> {trial ? t("Licencia de prueba en PDF", "Sample license PDF") : t("Contrato de cesión en PDF", "Rights agreement PDF")}
               </li>
               <li class="flex gap-3">
                 <Check
@@ -310,7 +314,7 @@ const breadcrumbSchema = {
                   class="mt-0.5 shrink-0 text-accent"
                   stroke-width={1.6}
                   aria-hidden="true"
-                /> {trial ? "Compra de prueba" : "100 % de las regalías de BITXMUSIC para ti"}
+                /> {trial ? t("Compra de prueba", "Test purchase") : t("100 % de las regalías de BITXMUSIC para ti", "100% of BITXMUSIC’s royalties")}
               </li>
             </ul>
           </div>
@@ -326,7 +330,7 @@ const breadcrumbSchema = {
                 aria-hidden="true"
               />
               <p class="text-sm leading-6 text-muted">
-                Descarga privada tras confirmar el pago.
+                {t("Descarga privada tras confirmar el pago.", "Private download after payment confirmation.")}
               </p>
             </div>
             <div
@@ -339,7 +343,7 @@ const breadcrumbSchema = {
                 aria-hidden="true"
               />
               <p class="text-sm leading-6 text-muted">
-                Licencia exclusiva, el beat sale del catálogo.
+                {t("Licencia exclusiva, el beat sale del catálogo.", "Exclusive rights. The beat leaves the catalog.")}
               </p>
             </div>
           </div>
@@ -353,19 +357,19 @@ const breadcrumbSchema = {
       <section class="reveal" aria-labelledby="related-title">
         <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
           <a
-            href="/beats"
+            href={href("/beats")}
             class="inline-flex min-h-9 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
           >
-            <ArrowLeft size={14} stroke-width={1.6} aria-hidden="true" /> Volver al catálogo
+            <ArrowLeft size={14} stroke-width={1.6} aria-hidden="true" /> {t("Volver al catálogo", "Back to catalog")}
           </a>
           <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-            Más de {beat.genre}
+            {t("Más de", "More from")} {beat.genre}
           </p>
           <h2
             id="related-title"
             class="mt-3 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl"
           >
-            Beats relacionados
+            {t("Beats relacionados", "Related beats")}
           </h2>
           <div class="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {related.map((item) => <BeatCard beat={item} />)}
@@ -381,7 +385,7 @@ const breadcrumbSchema = {
     const form = document.querySelector<HTMLFormElement>("[data-payment]");
     if (!form) return;
     const message = form.querySelector<HTMLElement>('[role="status"]')!;
-    const link = form.querySelector<HTMLElement>("[data-return]")!;
+    const link = form.querySelector<HTMLAnchorElement>("[data-return]")!;
     const slug = new FormData(form).get("beat");
     let timer: number | undefined;
     let disposed = false;
@@ -395,7 +399,7 @@ const breadcrumbSchema = {
       form.target = "_blank";
       form.rel = "noopener";
       link.classList.remove("hidden");
-      message.textContent = "Completa el pago en la pestaña de Gumroad. Esta página se actualizará cuando se confirme el pedido y se envíe el correo.";
+      message.textContent = document.documentElement.lang === "en" ? "Complete payment in the Gumroad tab. This page will update when your order is confirmed and the email is sent." : "Completa el pago en la pestaña de Gumroad. Esta página se actualizará cuando se confirme el pedido y se envíe el correo.";
       const start = Date.now();
       const query = new URLSearchParams({ beat: String(slug), since: String(start) });
       window.clearTimeout(timer);
@@ -404,7 +408,7 @@ const breadcrumbSchema = {
         try {
           const response = await fetch("/api/checkout?" + query, { cache: "no-store" });
           if (response.ok && (await response.json()).ready && !disposed) {
-            window.location.assign("/recuperar-pedido?" + query);
+            window.location.assign(link.href + "?" + query);
             return;
           }
         } catch {
@@ -412,7 +416,7 @@ const breadcrumbSchema = {
         }
         if (disposed) return;
         if (Date.now() - start < 10 * 60_000) timer = window.setTimeout(check, 10_000);
-        else message.textContent = "Si completaste el pago, revisa tu correo o recupera el pedido con el correo de la compra.";
+        else message.textContent = document.documentElement.lang === "en" ? "If you paid, check your email or recover your order using the purchase email." : "Si completaste el pago, revisa tu correo o recupera el pedido con el correo de la compra.";
       };
       timer = window.setTimeout(check, 5000);
     });
