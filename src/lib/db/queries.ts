@@ -72,7 +72,7 @@ function mapRow(row: BeatRow): Beat {
     accentColor: genreAccent(row.accentColor),
     samplesCleared: row.samplesCleared,
     checkoutConfigured: Boolean(row.gumroadProductId && row.gumroadCheckoutUrl &&
-      row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000 &&
+      row.samplesCleared && row.privatePackagePath && row.soldOrderId === null && row.priceUsdCents === 6000 &&
       (!row.gumroadSync || row.gumroadSync.state === "synced")),
   };
 }

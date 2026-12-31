@@ -7,12 +7,11 @@ import { beats, orders } from "../db/schema";
 import { hasGumroadSync } from "../db/payment-columns";
 import { resolvePrivateMedia, resolvePublicMedia } from "../storage";
 import { resolve } from "node:path";
-import { paymentTestProduct, paymentTestSlug, PRICE_CENTS, purchaseEnabled, syncConfigured } from "../payments/config";
+import { paymentTestProduct, paymentTestSlug, PRICE_CENTS, purchaseEnabled, requiredEnv, syncConfigured } from "../payments/config";
 import {
   checkProduct, checkoutUrl, enableProduct, findProductByLink, gumroad,
   GumroadError, saveProduct, validateProduct, verifySeller,
 } from "../payments/gumroad";
-import { licenseTerms } from "../payments/orders";
 import { AdminDataError } from "./errors";
 
 type Beat = typeof beats.$inferSelect;
@@ -46,7 +45,11 @@ function fields(beat: Beat) {
     .replaceAll("<", "&lt;").replaceAll(">", "&gt;").replace(/\r?\n/g, "<br>");
   return {
     name: beat.title,
-    description: description || "Beat exclusivo de BITXMUSIC.",
+    description: (description || "Beat exclusivo de BITXMUSIC.") +
+      (beat.slug === paymentTestSlug ? "" :
+        '<br><br>Cesión exclusiva para una canción y sus versiones. Revisa el contrato en ' +
+        new URL("/licencia", requiredEnv("SITE_URL")).href +
+        " antes de pagar. Si compras directamente en Gumroad, confirma el contrato desde el enlace que recibirás por correo."),
     tags: [...new Set(beat.tags ?? [])],
   };
 }
@@ -98,8 +101,7 @@ export async function syncBeat(id: number, link?: string, publish = false) {
   if (publish) {
     const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.beatId, id)).limit(1);
     if (order || !await hasPublicFile(beat.coverPath) || !await hasPublicFile(beat.previewPath) || !beat.privatePackagePath ||
-        !(await stat(resolvePrivateMedia(beat.privatePackagePath)).catch(() => null))?.isFile() ||
-        (beat.slug !== paymentTestSlug && !(await licenseTerms().catch(() => null))))
+        !(await stat(resolvePrivateMedia(beat.privatePackagePath)).catch(() => null))?.isFile())
       throw new AdminDataError("Para publicar necesitas portada, preview, ZIP privado, licencia y un beat sin pedidos.");
   }
   link ??= beat.gumroadSync?.link;

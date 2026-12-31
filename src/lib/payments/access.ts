@@ -22,6 +22,7 @@ import {
   tokenPattern,
 } from "./config";
 import { sendAccessLink } from "./mail";
+import { acceptedContract, requiresAcceptance } from "./contract";
 import { testDelivery } from "./test-delivery";
 
 const buyerCookie = "bitx_buyer";
@@ -201,6 +202,31 @@ export async function buyerOrder(email: string, publicToken: string) {
       ),
     );
   return data?.order.publicToken === publicToken ? data : undefined;
+}
+
+export async function acceptOrderContract(orderId: number, email: string, name: string, version: string) {
+  if (!buyerNameInput.safeParse(name).success) return false;
+  return db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(and(
+      eq(orders.id, orderId),
+      eq(orders.buyerEmail, email),
+      eq(orders.status, "paid"),
+      eq(orders.provider, providerName),
+    )).for("update");
+    if (!order?.licenseTerms || !requiresAcceptance(order.licenseTerms) ||
+        hash(order.licenseTerms) !== version || order.licensePdfPath) return false;
+    const now = queueTimestamp();
+    await tx.update(orders).set({
+      buyerName: name,
+      licenseTerms: acceptedContract(order.licenseTerms, name, now, "pedido"),
+    }).where(eq(orders.id, orderId));
+    await tx.update(orderJobs).set({ nextAttemptAt: now }).where(and(
+      eq(orderJobs.orderId, orderId),
+      eq(orderJobs.kind, "license"),
+      isNull(orderJobs.completedAt),
+    ));
+    return true;
+  });
 }
 
 export async function setBuyerName(

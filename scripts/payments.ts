@@ -23,7 +23,6 @@ import {
   subscribe,
   validateProduct,
 } from "../src/lib/payments/gumroad";
-import { licenseTerms } from "../src/lib/payments/orders";
 import { runPaymentWorker } from "../src/lib/payments/worker";
 import { sendPurchaseMail } from "../src/lib/payments/mail";
 import { brandedEmail } from "../src/lib/payments/access-email";
@@ -33,7 +32,7 @@ import type { RowDataPacket } from "mysql2";
 
 async function main([command, arg, id, url]: (string | undefined)[]) {
   if (command === "hostinger-work") {
-    if (readEnv("PAYMENTS_ENABLED") === "true" && readEnv("PAYMENTS_TEST_ONLY") !== "true") {
+    if (readEnv("PAYMENTS_ENABLED") === "true" && readEnv("PAYMENTS_TEST_ONLY") === "false") {
       await migrateGumroadSync();
       return runPaymentWorker();
     }
@@ -135,9 +134,6 @@ async function main([command, arg, id, url]: (string | undefined)[]) {
       throw new Error("El token corresponde a otro vendedor.");
     }
     await validateProduct(id, url, false);
-    if (!(arg === paymentTestSlug && id === paymentTestProduct && readEnv("PAYMENTS_TEST_ONLY") === "true") &&
-        !(await licenseTerms()))
-      throw new Error("Configura LICENSE_TERMS_PATH antes de asociar.");
     await db.transaction(async (tx) => {
       const [beat] = await tx
         .select()

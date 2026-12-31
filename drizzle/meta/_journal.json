@@ -29,6 +29,13 @@
       "when": 1798697866649,
       "tag": "0003_gumroad_admin_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798730000000,
+      "tag": "0004_checkout_acceptances",
+      "breakpoints": true
     }
   ]
 }

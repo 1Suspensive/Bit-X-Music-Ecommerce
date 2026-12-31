@@ -5,6 +5,7 @@ import { db, pool } from "../db/client";
 import {
   beats,
   buyerTokens,
+  checkoutAcceptances,
   orderJobs,
   orders,
   paymentEvents,
@@ -16,7 +17,8 @@ import { gumroad, saleId, successfulSales } from "./gumroad";
 import { saveLicense } from "./license";
 import { sendAccessLink } from "./mail";
 import { processTestDeliveries } from "./test-delivery";
-import { applyVerifiedSale, licenseTerms } from "./orders";
+import { requiresAcceptance } from "./contract";
+import { applyVerifiedSale } from "./orders";
 
 const payload = z.object({ saleId, test: z.boolean().optional() });
 const day = 86_400_000;
@@ -108,7 +110,7 @@ async function reconcile(sellerId: string) {
     );
   for (const beat of mapped) {
     if (!beat.productId || beat.productId === paymentTestProduct ||
-        readEnv("PAYMENTS_TEST_ONLY") === "true") continue;
+        readEnv("PAYMENTS_TEST_ONLY") !== "false") continue;
     try {
       const after = beat.last
         ? new Date(beat.last.getTime() - 2 * day).toISOString().slice(0, 10)
@@ -177,6 +179,7 @@ async function processJobs() {
         .where(eq(orders.id, job.orderId));
       if (!data) throw new Error("Falta el pedido.");
       const { order, beat } = data;
+      const pendingContract = requiresAcceptance(order.licenseTerms);
       if (job.kind === "disable") {
         if (!beat.gumroadProductId)
           throw new Error("Falta el producto Gumroad.");
@@ -185,7 +188,7 @@ async function processJobs() {
         if (
           order.status !== "paid" ||
           beat.soldOrderId !== order.id ||
-          (job.kind === "license" && !order.buyerName)
+          (job.kind === "license" && (!order.buyerName || pendingContract))
         ) {
           await db
             .update(orderJobs)
@@ -194,15 +197,9 @@ async function processJobs() {
           continue;
         }
         if (job.kind === "license" && !order.licensePdfPath) {
-          const terms = order.licenseTerms ?? (await licenseTerms());
+          const terms = order.licenseTerms;
           if (!terms || !order.buyerName || !order.paidAt)
             throw new Error("Faltan datos de licencia.");
-          if (!order.licenseTerms) {
-            await db
-              .update(orders)
-              .set({ licenseTerms: terms })
-              .where(eq(orders.id, order.id));
-          }
           const file = await saveLicense(
             {
               publicToken: order.publicToken,
@@ -218,11 +215,12 @@ async function processJobs() {
             .where(eq(orders.id, order.id));
         }
         if (job.kind === "email") {
-          if (!order.licensePdfPath || !order.packagePath)
+          if ((!order.licensePdfPath && !pendingContract) || !order.packagePath)
             throw new Error("Los archivos del pedido todavía no están listos.");
           await sendAccessLink(order.buyerEmail, {
             title: beat.title,
             reference: order.publicToken,
+            pendingContract,
           });
         }
       }
@@ -263,6 +261,9 @@ export async function runPaymentWorker() {
       await reconcile(sellerId);
       await processJobs();
       await processTestDeliveries(sellerId);
+      await db.delete(checkoutAcceptances).where(
+        lt(checkoutAcceptances.acceptedAt, new Date(Date.now() - 2 * day)),
+      );
       await db.delete(buyerTokens).where(lt(buyerTokens.expiresAt, new Date()));
       await db
         .delete(requestLimits)

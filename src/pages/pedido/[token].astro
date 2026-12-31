@@ -2,8 +2,11 @@
 export const prerender = false;
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { hash } from "../../lib/payments/config";
+import { requiresAcceptance } from "../../lib/payments/contract";
 import PageHero from "../../components/PageHero.astro";
 import {
+  acceptOrderContract,
   buyerEmail,
   buyerNameInput,
   buyerOrder,
@@ -21,6 +24,7 @@ if (!email) return Astro.redirect("/recuperar-pedido", 303);
 const publicToken = Astro.params.token ?? "";
 const data = await buyerOrder(email, publicToken);
 if (!data) return Astro.rewrite("/404");
+const pending = requiresAcceptance(data.order.licenseTerms);
 let message = "";
 if (data && Astro.request.method === "POST") {
   if (!sameOrigin(Astro.request, Astro.url))
@@ -28,7 +32,12 @@ if (data && Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   if (!(await withinLimit("order", email, 30, 300))) {
     message = "Intenta de nuevo en unos minutos.";
-  } else if (form.get("action") === "name") {
+  } else if (form.get("action") === "accept") {
+    const name = buyerNameInput.safeParse(form.get("name"));
+    if (name.success && await acceptOrderContract(data.order.id, email, name.data, String(form.get("agreement") ?? "")))
+      return Astro.redirect(Astro.url.pathname, 303);
+    message = "Revisa el nombre y confirma tu aceptación del contrato.";
+  } else if (form.get("action") === "name" && !pending) {
     const name = buyerNameInput.safeParse(form.get("name"));
     if (name.success) {
       await setBuyerName(data.order.id, email, name.data);
@@ -64,7 +73,25 @@ if (data && Astro.request.method === "POST") {
     }
     {
       data &&
-        (!data.order.buyerName ? (
+        (pending && data.order.licenseTerms ? (
+          <form method="post" data-astro-reload class="space-y-5 rounded-xl border border-line bg-surface p-6">
+            <input type="hidden" name="action" value="accept" />
+            <h2 class="font-display text-2xl text-ink">Confirma la cesión de derechos</h2>
+            <p class="text-sm text-muted">El pago está confirmado. Revisa el contrato y firma con tu nombre para recibir el ZIP y el PDF.</p>
+            <details class="text-sm leading-7 text-ink">
+              <summary class="cursor-pointer underline">Leer el contrato completo</summary>
+              <p class="mt-4 whitespace-pre-line">{data.order.licenseTerms}</p>
+            </details>
+            <label class="block text-sm text-ink">Nombre completo
+              <input name="name" value={data.order.buyerName ?? ""} autocomplete="name" required minlength="2" maxlength="160" class="mt-2 min-h-12 w-full rounded-md border border-line bg-bg px-3 text-ink" />
+            </label>
+            <label class="flex gap-3 text-sm leading-6 text-ink">
+              <input class="mt-1 size-4 shrink-0 accent-violet" type="checkbox" required name="agreement" value={hash(data.order.licenseTerms)} />
+              Acepto la cesión exclusiva de derechos para una canción y sus versiones.
+            </label>
+            <button class="min-h-12 rounded-md bg-ink px-5 font-medium text-bg">Firmar y preparar mis archivos</button>
+          </form>
+        ) : !data.order.buyerName ? (
           <form
             method="post"
             data-astro-reload
@@ -104,13 +131,13 @@ if (data && Astro.request.method === "POST") {
               value="licencia.pdf"
               class="min-h-12 rounded-md border border-line px-5 font-medium text-ink"
             >
-              Descargar licencia PDF
+              Descargar contrato PDF
             </button>
           </form>
         ) : (
           <p role="status" class="text-muted">
-            Estamos preparando tus archivos. Vuelve a abrir el pedido en unos
-            minutos.
+            Estamos preparando tus archivos. Actualiza la página en un minuto.
+            <a class="underline" href={Astro.url.pathname} data-astro-reload>Actualizar pedido</a>
           </p>
         ))
     }

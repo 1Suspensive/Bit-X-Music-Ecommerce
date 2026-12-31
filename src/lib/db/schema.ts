@@ -6,6 +6,7 @@ import {
   json,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   text,
   uniqueIndex,
   varchar,
@@ -74,6 +75,17 @@ export const beats = mysqlTable(
     ),
   }),
 );
+
+export const checkoutAcceptances = mysqlTable("checkout_acceptances", {
+  beatId: int("beat_id").notNull().references(() => beats.id, { onDelete: "cascade" }),
+  emailHash: varchar("email_hash", { length: 64 }).notNull(),
+  buyerName: varchar("buyer_name", { length: 160 }).notNull(),
+  contractHash: varchar("contract_hash", { length: 64 }).notNull(),
+  acceptedAt: datetime("accepted_at", { mode: "date" }).notNull(),
+}, (table) => ({
+  key: primaryKey({ columns: [table.beatId, table.emailHash] }),
+  date: index("checkout_acceptance_date").on(table.acceptedAt),
+}));
 
 export const orders = mysqlTable("orders", {
   id: int("id").autoincrement().primaryKey(),

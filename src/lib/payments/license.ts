@@ -5,6 +5,7 @@ import { pipeline } from "node:stream/promises";
 import PDFDocument from "pdfkit";
 import { resolvePrivateMedia } from "../storage";
 import { token } from "./config";
+import { contractPrefix, requiresAcceptance } from "./contract";
 
 export async function saveLicense(
   order: {
@@ -16,9 +17,12 @@ export async function saveLicense(
   },
   title: string,
 ) {
+  if (requiresAcceptance(order.licenseTerms)) throw new Error("Falta la aceptación del contrato.");
   const label = order.test
     ? "Licencia de prueba"
-    : "Licencia comercial exclusiva";
+    : order.licenseTerms.startsWith(contractPrefix)
+      ? "Contrato de cesión exclusiva"
+      : "Licencia comercial exclusiva";
   const relative = `licenses/${order.publicToken}.pdf`;
   const target = resolvePrivateMedia(relative);
   if (
@@ -51,7 +55,13 @@ export async function saveLicense(
     pdf.text(`Titular: ${order.buyerName}`);
     pdf.text(`Pedido: ${order.publicToken}`);
     pdf.text(`Fecha de compra: ${order.paidAt.toISOString().slice(0, 10)}`);
-    pdf.moveDown().text(order.licenseTerms, { lineGap: 4 });
+    pdf.moveDown();
+    for (const paragraph of order.licenseTerms.split("\n\n")) {
+      const [heading, ...lines] = paragraph.split("\n");
+      if (lines.length) pdf.font("Helvetica-Bold").text(heading);
+      pdf.font("Helvetica").text(lines.length ? lines.join("\n") : heading, { lineGap: 3 });
+      pdf.moveDown(0.65);
+    }
     pdf.end();
     await written;
     await rename(temporary, target);

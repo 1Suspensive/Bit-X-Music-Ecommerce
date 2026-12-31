@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
-import { readFile } from "node:fs/promises";
+import { and, eq, gte, inArray, lte, isNull, ne } from "drizzle-orm";
+import { acceptedContract, buyerKey, contractHash, contractSnapshot } from "./contract";
 import { db } from "../db/client";
-import { beats, downloadGrants, orderJobs, orders } from "../db/schema";
+import { beats, checkoutAcceptances, downloadGrants, orderJobs, orders } from "../db/schema";
 import { readEnv } from "../env";
 import {
   paymentTestSlug,
@@ -12,18 +12,6 @@ import {
   token,
 } from "./config";
 import type { GumroadSale } from "./gumroad";
-
-export async function licenseTerms() {
-  const file = readEnv("LICENSE_TERMS_PATH");
-  if (!file) return null;
-  const terms = (await readFile(file, "utf8")).trim();
-  if (terms.length < 20 || Buffer.byteLength(terms, "utf8") > 24_000) {
-    throw new Error(
-      "La plantilla de licencia debe contener entre 20 caracteres y 24 KB.",
-    );
-  }
-  return terms;
-}
 
 export function disposition(sale: GumroadSale) {
   if (sale.refunded) return { status: "refunded", reason: null } as const;
@@ -52,7 +40,7 @@ export function disposition(sale: GumroadSale) {
 
 export async function applyVerifiedSale(sale: GumroadSale) {
   // A mail, PDF, or configuration failure must not leave an already purchased beat available.
-  const terms = await licenseTerms().catch(() => null);
+  let terms = contractSnapshot;
   const now = queueTimestamp();
   return db.transaction(async (tx) => {
     const [beat] = await tx
@@ -65,7 +53,7 @@ export async function applyVerifiedSale(sale: GumroadSale) {
       beat.gumroadProductId !== sale.product_id ||
       beat.slug === paymentTestSlug ||
       sale.product_id === paymentTestProduct ||
-      readEnv("PAYMENTS_TEST_ONLY") === "true"
+      readEnv("PAYMENTS_TEST_ONLY") !== "false"
     )
       return;
 
@@ -111,6 +99,7 @@ export async function applyVerifiedSale(sale: GumroadSale) {
       } else if (
         beat.soldOrderId === null &&
         (!beat.privatePackagePath ||
+          !beat.samplesCleared ||
           beat.priceUsdCents !== PRICE_CENTS ||
           !["available", "archived"].includes(beat.status))
       ) {
@@ -136,6 +125,20 @@ export async function applyVerifiedSale(sale: GumroadSale) {
       }
     }
 
+    if (status === "paid" && !current?.licenseTerms) {
+      const paidAt = new Date(sale.created_at);
+      const [acceptance] = await tx.select().from(checkoutAcceptances)
+        .where(and(
+          eq(checkoutAcceptances.beatId, beat.id),
+          eq(checkoutAcceptances.emailHash, buyerKey(sale.email)),
+          eq(checkoutAcceptances.contractHash, contractHash),
+          gte(checkoutAcceptances.acceptedAt, new Date(paidAt.getTime() - 86_400_000)),
+          lte(checkoutAcceptances.acceptedAt, paidAt),
+        )).for("update");
+      if (acceptance && sale.full_name && acceptance.buyerName === sale.full_name) {
+        terms = acceptedContract(terms, acceptance.buyerName, acceptance.acceptedAt, "checkout");
+      }
+    }
     let orderId = current?.id;
     if (current) {
       await tx

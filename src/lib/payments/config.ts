@@ -54,13 +54,17 @@ export function purchaseEnabled(slug?: string) {
   const testOnly = readEnv("PAYMENTS_TEST_ONLY") === "true";
   return (
     readEnv("PAYMENTS_ENABLED") === "true" &&
+    (testOnly || readEnv("PAYMENTS_TEST_ONLY") === "false") &&
     (!slug || (testOnly ? slug === paymentTestSlug : slug !== paymentTestSlug)) &&
     Boolean(
       readEnv("GUMROAD_ACCESS_TOKEN") &&
       readEnv("GUMROAD_SELLER_ID") &&
       tokenPattern.test(readEnv("GUMROAD_WEBHOOK_PATH_SECRET") ?? "") &&
       readEnv("SESSION_SECRET") &&
-      (readEnv("LICENSE_TERMS_PATH") || testOnly) &&
+      readEnv("MAIL_FROM") &&
+      (readEnv("MAIL_PROVIDER") === "smtp"
+        ? readEnv("SMTP_HOST") && readEnv("SMTP_USER") && readEnv("SMTP_PASS")
+        : readEnv("RESEND_API_KEY")) &&
       readEnv("SITE_URL"),
     )
   );

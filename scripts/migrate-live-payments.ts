@@ -4,6 +4,14 @@ import { pool } from "../src/lib/db/client";
 import { hasGumroadSync } from "../src/lib/db/payment-columns";
 
 export async function migrateGumroadSync() {
+  const [tables] = await pool.query<RowDataPacket[]>(`
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = DATABASE() AND table_name = 'checkout_acceptances'
+  `);
+  if (!tables.length) {
+    const migration = new URL("../drizzle/0004_checkout_acceptances.sql", import.meta.url);
+    await pool.query(await readFile(migration, "utf8"));
+  }
   if (await hasGumroadSync()) return;
   const sql = await readFile(new URL("../drizzle/0003_gumroad_admin_sync.sql", import.meta.url), "utf8");
   try {

@@ -7,18 +7,21 @@ function escapeHtml(value: string) {
 }
 
 export function accessEmail({
-  title, test, link, recovery, lifetime,
+  title, test, link, recovery, lifetime, pendingContract,
 }: {
   title?: string;
   test?: boolean;
+  pendingContract?: boolean;
   link: URL;
   recovery: URL;
   lifetime: string;
 }) {
   const heading = test ? "Tu compra de prueba está lista"
-    : title ? "Tu compra está lista" : "Recupera tus pedidos";
-  const files = test ? "ZIP del beat y licencia PDF de prueba" : "ZIP del beat y licencia PDF";
-  const intro = title
+    : pendingContract ? "Confirma tu contrato" : title ? "Tu compra está lista" : "Recupera tus pedidos";
+  const files = test ? "ZIP del beat y licencia PDF de prueba" : "ZIP del beat y contrato PDF";
+  const intro = pendingContract
+    ? `Confirma tu identidad y acepta el contrato de «${title}» para descargar el ZIP y el PDF.`
+    : title
     ? `Confirma el acceso para descargar los archivos de «${title}».`
     : "Confirma el acceso para ver tus pedidos y descargar tus archivos.";
   const expiry = `El enlace caduca en ${lifetime} y se usa una sola vez.`;
@@ -37,12 +40,12 @@ export function accessEmail({
               <strong style="color:#000000">ZIP</strong> &nbsp; Paquete del beat
             </td></tr>
             <tr><td style="padding:18px 20px;border-top:1px solid #d0d1d1;color:#000000;font-size:15px;line-height:1.5">
-              <strong style="color:#000000">PDF</strong> &nbsp; Licencia${test ? " de prueba" : ""}
+              <strong style="color:#000000">PDF</strong> &nbsp; ${test ? "Licencia de prueba" : "Contrato de cesión"}
             </td></tr>
           </table>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px">
             <tr><td align="center" bgcolor="#000000" style="border-radius:8px">
-              <a href="${escapeHtml(link.href)}" style="display:block;padding:17px 12px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold">Acceder a mis archivos</a>
+              <a href="${escapeHtml(link.href)}" style="display:block;padding:17px 12px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold">${pendingContract ? "Revisar mi pedido" : "Acceder a mis archivos"}</a>
             </td></tr>
           </table>
           <p style="margin:20px 0;font-size:14px;line-height:1.6;color:#414545">

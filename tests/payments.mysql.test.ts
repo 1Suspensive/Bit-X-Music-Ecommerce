@@ -24,6 +24,8 @@ import {
   paymentTestSlug,
 } from "../src/lib/payments/config";
 
+import { contractHash, contractText } from "../src/lib/payments/contract";
+
 const database = process.env.BITX_TEST_MYSQL_URL;
 const suffix = token().slice(0, 12).toLowerCase().replace(/[_-]/g, "a");
 const seller = "test-seller";
@@ -78,7 +80,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     vi.stubEnv("DATABASE_URL", dbUrl.toString());
     vi.stubEnv("PRIVATE_STORAGE_DIR", directory);
     vi.stubEnv("PUBLIC_STORAGE_DIR", join(directory, "public"));
-    vi.stubEnv("LICENSE_TERMS_PATH", join(directory, "terms.txt"));
+    vi.stubEnv("PAYMENTS_TEST_ONLY", "false");
     vi.stubEnv("SITE_URL", origin);
     vi.stubEnv("GUMROAD_SELLER_ID", seller);
     vi.stubEnv("GUMROAD_ACCESS_TOKEN", "local-fixture-only");
@@ -145,10 +147,6 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     );
     client = await import("../src/lib/db/client");
     await migrate(client.db, { migrationsFolder: "drizzle" });
-    await writeFile(
-      join(directory, "terms.txt"),
-      "Licencia de prueba local. Este documento corresponde exclusivamente a datos ficticios.",
-    );
     await writeFile(
       join(directory, "source.zip"),
       zipSync({ "beat.wav": strToU8("test-audio") }),
@@ -263,10 +261,10 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       expect(remote.published).toBe(true);
       const target = new URL("/api/checkout", origin);
       const response = await checkout({
-        request: new Request(target, { method: "POST", body: new URLSearchParams({ beat: edited.slug }) }),
+        request: new Request(target, { method: "POST", body: new URLSearchParams({ beat: edited.slug, name: sale.full_name, email: sale.email, agreement: contractHash }) }),
         url: target, clientAddress: "127.0.0.22",
       } as APIContext);
-      expect(response.headers.get("location")).toBe(remote.short_url + "?wanted=true");
+      expect(new URL(response.headers.get("location")!).searchParams.get("wanted")).toBe("true");
       await changeBeatStatus(id, "archived");
       expect(remote.published).toBe(false);
       expect((await row()).status).toBe("archived");
@@ -304,16 +302,29 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       return result.json();
     };
     expect(await checkDelivery()).toEqual({ ready: false });
+    const unsigned = await checkout({
+      request: new Request(checkoutTarget, {
+        method: "POST",
+        body: new URLSearchParams({ beat: "fixture-" + suffix, name: sale.full_name, email: sale.email }),
+      }),
+      url: checkoutTarget,
+      clientAddress: "127.0.0.8",
+    } as APIContext);
+    expect(unsigned.status).toBe(400);
     const response = await checkout({
       request: new Request(checkoutTarget, {
         method: "POST",
-        body: new URLSearchParams({ beat: "fixture-" + suffix }),
+        body: new URLSearchParams({ beat: "fixture-" + suffix, name: sale.full_name, email: sale.email, agreement: contractHash }),
       }),
       url: checkoutTarget,
       clientAddress: "127.0.0.8",
     } as APIContext);
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(productUrl + "?wanted=true");
+    const destination = new URL(response.headers.get("location")!);
+    expect(destination.searchParams.get("email")).toBe(sale.email);
+    expect(destination.searchParams.get("full_name")).toBe(sale.full_name);
+    expect(destination.searchParams.get("wanted")).toBe("true");
+    sale.created_at = new Date().toISOString();
 
     function ping(
       event: string,
@@ -349,6 +360,8 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       .where(eq(orders.beatId, beatId));
     expect(order).toMatchObject({ status: "paid", packagePath: "source.zip" });
     expect(order.licensePdfPath).toMatch(/\.pdf$/);
+    expect(order.licenseTerms).toContain(contractText);
+    expect(order.licenseTerms).toContain("Aceptación del comprador");
     expect(await checkDelivery()).toEqual({ ready: true });
     expect(await getSalesStats()).toMatchObject({ paidOrders: 1, grossCents: 6000, last30Orders: 1 });
     expect(await getCatalogStats()).toMatchObject({ soldValueCents: 6000, availableValueCents: 0 });
@@ -612,6 +625,7 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
       musicalKey: fixture.musicalKey,
       status: "available",
       privatePackagePath: "source.zip",
+      samplesCleared: true,
       gumroadProductId: secondProduct,
       createdAt: new Date(),
     });
@@ -642,6 +656,14 @@ describe.skipIf(!database)("Fase 4 en MySQL aislado", () => {
     expect(updated.soldOrderId).toBe(
       rows.find((order) => order.status === "paid")?.id,
     );
+    const paid = rows.find((order) => order.status === "paid")!;
+    const { acceptOrderContract, issueGrant } = await import("../src/lib/payments/access");
+    expect(await issueGrant(paid.id, paid.buyerEmail)).toBeUndefined();
+    const version = hash(paid.licenseTerms!);
+    expect(await acceptOrderContract(paid.id, paid.buyerEmail, sale.full_name, "wrong")).toBe(false);
+    expect(await acceptOrderContract(paid.id, "other@example.test", sale.full_name, version)).toBe(false);
+    expect(await acceptOrderContract(paid.id, paid.buyerEmail, sale.full_name, version)).toBe(true);
+    expect(await acceptOrderContract(paid.id, paid.buyerEmail, sale.full_name, version)).toBe(false);
     const review = rows.find((order) => order.status === "review")!;
     const jobs = await db
       .select()

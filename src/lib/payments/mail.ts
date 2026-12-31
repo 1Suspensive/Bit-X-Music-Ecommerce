@@ -54,7 +54,7 @@ export async function sendPurchaseMail(
 
 export async function sendAccessLink(
   email: string,
-  purchase?: { title: string; reference: string; test?: boolean },
+  purchase?: { title: string; reference: string; test?: boolean; pendingContract?: boolean },
 ) {
   const value = purchase
     ? createHmac("sha256", requiredEnv("SESSION_SECRET"))
@@ -78,6 +78,7 @@ export async function sendAccessLink(
   const { text, html } = accessEmail({
     title: purchase?.title,
     test: purchase?.test,
+    pendingContract: purchase?.pendingContract,
     link: url,
     recovery: new URL("/recuperar-pedido", SITE_ORIGIN()),
     lifetime,
