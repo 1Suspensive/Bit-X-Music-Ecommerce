@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getCatalogBeats, getGenres } from "../lib/db/queries";
+import { paymentTestSlug } from "../lib/payments/config";
 
 export const prerender = false;
 
@@ -25,17 +26,24 @@ export const GET: APIRoute = async ({ site, url }) => {
   }
 
   for (const beat of beats) {
+    if (beat.slug === paymentTestSlug) continue;
     paths.add(`/beats/${beat.genreSlug}/${beat.slug}`);
   }
 
-  const entries = [...paths].flatMap(path => [path, "/en" + path]).map((pathname) => {
-    const loc = new URL(pathname, origin).href;
-    return `  <url><loc>${loc}</loc></url>`;
+  const entries = [...paths].flatMap(path => {
+    const es = new URL(path, origin).href.replaceAll("&", "&amp;");
+    const en = new URL("/en" + path, origin).href.replaceAll("&", "&amp;");
+    const links = [
+      `<xhtml:link rel="alternate" hreflang="es" href="${es}"/>`,
+      `<xhtml:link rel="alternate" hreflang="en" href="${en}"/>`,
+      `<xhtml:link rel="alternate" hreflang="x-default" href="${es}"/>`,
+    ].join("");
+    return [es, en].map(loc => `  <url><loc>${loc}</loc>${links}</url>`);
   });
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...entries,
     "</urlset>",
   ].join("\n");

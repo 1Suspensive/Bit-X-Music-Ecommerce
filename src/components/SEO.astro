@@ -1,7 +1,8 @@
 ---
 import { locale } from "../lib/locale";
 
-const { t, spanish, english } = locale(Astro.url.pathname);
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const { t, spanish, english } = locale(path);
 interface Props {
   title: string;
   description: string;
@@ -20,7 +21,7 @@ const {
   jsonLd,
 } = Astro.props;
 const site = Astro.site ?? Astro.url.origin;
-const canonical = new URL(Astro.url.pathname, site);
+const canonical = new URL(path === "/en" ? "/en/" : path, site);
 const socialImage = new URL(image, site);
 const fullTitle = title.includes("BITXMUSIC")
   ? title
@@ -34,10 +35,12 @@ const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 {!noindex && <>
   <link rel="alternate" hreflang="es" href={new URL(spanish, site)} />
   <link rel="alternate" hreflang="en" href={new URL(english, site)} />
+  <link rel="alternate" hreflang="x-default" href={new URL(spanish, site)} />
 </>}
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 <meta property="og:site_name" content="BITXMUSIC" />
 <meta property="og:locale" content={t("es_CO", "en_US")} />
+<meta property="og:locale:alternate" content={t("en_US", "es_CO")} />
 <meta property="og:type" content={type} />
 <meta property="og:title" content={fullTitle} />
 <meta property="og:description" content={description} />

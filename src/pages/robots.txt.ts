@@ -7,6 +7,10 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
+Disallow: /pedido/
+Disallow: /en/pedido/
+Disallow: /recuperar-pedido
+Disallow: /en/recuperar-pedido
 
 Sitemap: {SITE_URL}/sitemap.xml
 `;

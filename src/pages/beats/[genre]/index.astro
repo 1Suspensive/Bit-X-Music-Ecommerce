@@ -17,6 +17,7 @@ if (!genreParam) return Astro.redirect(href("/beats"), 302);
 
 const genre = await getGenreBySlug(genreParam);
 if (!genre) return Astro.rewrite(href("/404"));
+if (genreParam !== genre.slug) return Astro.redirect(href(`/beats/${genre.slug}`), 301);
 
 const catalog = await getCatalogBeats();
 const beats = catalog.filter(

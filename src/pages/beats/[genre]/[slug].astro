@@ -22,6 +22,8 @@ if (!slug) return Astro.redirect(href("/beats"), 302);
 
 const beat = await getBeatBySlug(slug);
 if (!beat) return Astro.rewrite(href("/404"));
+if (Astro.params.genre !== beat.genreSlug)
+  return Astro.redirect(href(`/beats/${beat.genreSlug}/${beat.slug}`), 301);
 
 const catalog = await getCatalogBeats();
 import { contractHash, englishContractHash } from "../../../lib/payments/contract";
@@ -54,17 +56,17 @@ const productSchema = {
   brand: { "@type": "Brand", name: "BITXMUSIC" },
   category: en ? `${beat.genre} beat` : `Beat de ${beat.genre}`,
   ...(coverUrl ? { image: [coverUrl] } : {}),
-  offers: {
-    "@type": "Offer",
-    url: beatUrl,
-    price: beat.price.toFixed(2),
-    priceCurrency: "USD",
-    availability: available
-      ? "https://schema.org/InStock"
-      : "https://schema.org/SoldOut",
-    itemCondition: "https://schema.org/NewCondition",
-    seller: { "@type": "Organization", name: "BITXMUSIC" },
-  },
+  ...(checkoutAvailable || !available ? {
+    offers: {
+      "@type": "Offer",
+      url: beatUrl,
+      price: beat.price.toFixed(2),
+      priceCurrency: "USD",
+      availability: available ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@type": "Organization", name: "BITXMUSIC" },
+    },
+  } : {}),
   ...(beat.preview
     ? {
         subjectOf: {
@@ -74,7 +76,8 @@ const productSchema = {
           audio: {
             "@type": "AudioObject",
             contentUrl: new URL(beat.preview, origin).href,
-            encodingFormat: "audio/mpeg",
+            encodingFormat: beat.preview.endsWith(".wav") ? "audio/wav"
+              : beat.preview.endsWith(".ogg") ? "audio/ogg" : "audio/mpeg",
           },
         },
       }
@@ -102,6 +105,7 @@ const breadcrumbSchema = {
   title={en ? `${beat.title} — ${beat.genre} beat ${beat.bpm} BPM` : `${beat.title} — Beat ${beat.genre} ${beat.bpm} BPM`}
   description={en ? `Listen to ${beat.title}, a ${beat.genre} beat at ${beat.bpm} BPM in ${musicalKey}. Includes WAV, FL Studio project, stems and commercial rights.` : `Escucha y compra ${beat.title}: ${beat.bpm} BPM, ${musicalKey}, ${beat.genre}. Incluye WAV, proyecto FL Studio, stems y licencia comercial.`}
   image={beat.cover || undefined}
+  noindex={trial}
   jsonLd={[productSchema, breadcrumbSchema]}
 >
   <section class="relative isolate overflow-hidden border-b border-line/70">

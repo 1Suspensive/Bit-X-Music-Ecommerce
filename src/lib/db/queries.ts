@@ -63,7 +63,10 @@ function mapRow(row: BeatRow): Beat {
     price: row.priceUsdCents / 100,
     status: row.status as BeatStatus,
     cover: row.coverPath ?? "",
-    preview: row.previewPath ?? "",
+    // The source file is private. Keep older catalog entries on the public excerpt.
+    preview: row.previewPath === "/previews/beat-trap-04.mp3"
+      ? "/previews/beat-trap-04-preview.mp3"
+      : row.previewPath ?? "",
     waveform: row.waveformPath ?? "",
     privateWav: row.privateWavPath ?? "",
     privatePackage: row.privatePackagePath ?? "",
