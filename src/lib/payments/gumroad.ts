@@ -14,11 +14,10 @@ const saleSchema = z.object({
     .transform((value) => value.toUpperCase()),
   quantity: z.number().int().positive(),
   email: z
-    .string()
     .email()
     .max(160)
     .transform((value) => value.toLowerCase()),
-  created_at: z.string().datetime({ offset: true }),
+  created_at: z.iso.datetime({ offset: true }),
   full_name: z.string().trim().max(160).optional().nullable(),
   order_id: z.number().int().positive().optional(),
   refunded: z.boolean(),
@@ -38,7 +37,6 @@ const saleSchema = z.object({
   test: z.boolean().optional(),
   purchaser_id: id.nullish(),
   purchase_email: z
-    .string()
     .email()
     .max(160)
     .toLowerCase()
@@ -60,7 +58,7 @@ const noticeSchema = z
 
 const productSchema = z.object({
   id,
-  short_url: z.string().url(),
+  short_url: z.url(),
   price: z.number().int(),
   currency: z.string(),
   max_purchase_count: z.number().int().nullable(),
@@ -71,7 +69,7 @@ const productSchema = z.object({
   published: z.boolean(),
   native_type: z.string().nullable().optional(),
   subscription_duration: z.string().nullable().optional(),
-  purchasing_power_parity_prices: z.record(z.unknown()).nullable().optional(),
+  purchasing_power_parity_prices: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 export class GumroadError extends Error {
@@ -136,7 +134,7 @@ async function account() {
   return z
     .object({
       user_id: id,
-      email: z.string().email().toLowerCase().nullish().catch(undefined),
+      email: z.email().toLowerCase().nullish().catch(undefined),
     })
     .parse(data.user);
 }
@@ -159,7 +157,7 @@ export async function findProductByLink(link: string, newTitle?: string) {
   do {
     const result = await api("products", "GET", cursor ? { page_key: cursor } : {});
     const page = z.object({
-      products: z.array(z.object({ id, short_url: z.string().url(), name: z.string().optional() })),
+      products: z.array(z.object({ id, short_url: z.url(), name: z.string().optional() })),
       next_page_key: z.string().nullish(),
       next_page_url: z.string().nullish(),
     }).parse(result);
