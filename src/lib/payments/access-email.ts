@@ -90,7 +90,7 @@ export function brandedEmail(site: URL, heading: string, preview: string, conten
     <tr><td align="center" style="padding:32px 14px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #d0d1d1;border-radius:4px">
         <tr><td style="padding:16px 28px;border-bottom:2px solid #BD77F7;color:#000000">
-          <img src="${escapeHtml(new URL("/brand/mail.png", site).href)}" alt="BITXMUSIC" width="160" height="64" style="display:block;width:160px;height:64px">
+          <img src="${escapeHtml(new URL("/brand/bitxmusic-logo.png", site).href)}" alt="BITXMUSIC" width="160" height="64" style="display:block;width:160px;height:64px">
         </td></tr>
         <tr><td style="padding:30px 28px 10px">
           <h1 style="margin:0;font-family:Georgia,serif;font-size:32px;line-height:1.2;letter-spacing:-1px;color:#000000">${heading}</h1>

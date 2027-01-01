@@ -13,6 +13,11 @@ const port = Number(process.env.PORT ?? 4321);
 const site = new URL(process.env.SITE_URL ?? "http://localhost:4321");
 const staticRoot = fileURLToPath(new URL("./dist/server/static/", import.meta.url));
 
+const legacyAssets = new Map([
+  ["/previews/beat-trap-04.mp3", "/previews/beat-trap-04-preview.mp3"],
+  ["/brand/mail.png", "/brand/bitxmusic-logo.png"],
+]);
+
 createServer((request, response) => {
   const protocol = request.headers["x-forwarded-proto"]?.split(",")[0].trim();
   const production = site.protocol === "https:";
@@ -28,8 +33,9 @@ createServer((request, response) => {
   }
 
   const path = request.url?.split("?")[0] ?? "/";
-  if (["GET", "HEAD"].includes(request.method) && path === "/previews/beat-trap-04.mp3") {
-    response.writeHead(301, { Location: "/previews/beat-trap-04-preview.mp3" });
+  const redirect = legacyAssets.get(path);
+  if (["GET", "HEAD"].includes(request.method) && redirect) {
+    response.writeHead(301, { Location: redirect });
     response.end();
     return;
   }
