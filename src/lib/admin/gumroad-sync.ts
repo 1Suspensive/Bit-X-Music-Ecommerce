@@ -69,7 +69,7 @@ async function hasPublicFile(path: string | null) {
   if (!path) return false;
   const file = path.startsWith("/media/")
     ? resolvePublicMedia(path.slice(7))
-    : resolve("public", path.replace(/^\//, ""));
+    : resolve("site-assets", path.replace(/^\//, ""));
   return (await stat(file).catch(() => null))?.isFile() ?? false;
 }
 

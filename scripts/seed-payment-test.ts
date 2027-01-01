@@ -83,7 +83,7 @@ export async function seedPaymentTest(official = false) {
   await mkdir(dirname(archive), { recursive: true });
   await writeFile(preview, wav);
   await copyFile(
-    new URL("../public/covers/beat-trap-01.webp", import.meta.url),
+    new URL("../site-assets/covers/beat-trap-01.webp", import.meta.url),
     resolvePublicMedia(coverPath),
   );
   await writeFile(

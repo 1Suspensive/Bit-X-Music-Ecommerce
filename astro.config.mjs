@@ -26,6 +26,7 @@ const allowedDomain = {
 
 export default defineConfig({
   site,
+  publicDir: "./site-assets",
   integrations: [{
     name: "bitx-english-pages",
     hooks: {
