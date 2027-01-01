@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import process from "node:process";
-import { URL } from "node:url";
+import { URL, fileURLToPath } from "node:url";
+import send from "send";
 import { securityHeaders } from "./src/lib/security-headers.mjs";
 
 // Use the built adapter handler for both prerendered pages and SSR routes.
@@ -10,6 +11,7 @@ const headers = Object.entries(securityHeaders());
 const host = process.env.HOST ?? "localhost";
 const port = Number(process.env.PORT ?? 4321);
 const site = new URL(process.env.SITE_URL ?? "http://localhost:4321");
+const staticRoot = fileURLToPath(new URL("./dist/server/static/", import.meta.url));
 
 createServer((request, response) => {
   const protocol = request.headers["x-forwarded-proto"]?.split(",")[0].trim();
@@ -26,6 +28,21 @@ createServer((request, response) => {
   }
 
   const path = request.url?.split("?")[0] ?? "/";
+  if (["GET", "HEAD"].includes(request.method) && path === "/previews/beat-trap-04.mp3") {
+    response.writeHead(301, { Location: "/previews/beat-trap-04-preview.mp3" });
+    response.end();
+    return;
+  }
+  if (["GET", "HEAD"].includes(request.method) &&
+      /^\/(?:favicon\.png|(?:brand|covers|og|previews)\/[a-z0-9-]+\.(?:webp|png|mp3))$/.test(path)) {
+    const file = send(request, path, { root: staticRoot, maxAge: "7d", dotfiles: "deny" });
+    file.on("error", error => {
+      response.writeHead(error.statusCode ?? 500, { "Cache-Control": "no-store" });
+      response.end();
+    });
+    file.pipe(response);
+    return;
+  }
   const upload = /^\/api\/admin\/beats(?:\/\d+)?\/?$/.test(path);
   const limit = upload ? 1024 ** 3 + 40 * 1024 ** 2 : 64 * 1024;
   if (!["GET", "HEAD"].includes(request.method ?? "") &&
