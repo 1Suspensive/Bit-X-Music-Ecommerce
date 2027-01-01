@@ -12,7 +12,7 @@ Los recursos están en `public/brand/`, los tokens en `src/styles/global.css` y 
 
 ## Desarrollo local
 
-Necesitas Node.js 22 o 24 y npm. Para usar MySQL en local, inicia Docker Desktop con Docker Compose. También puedes usar una instancia MySQL existente y ajustar `DATABASE_URL`.
+Necesitas Node.js 22.23.4 o superior y npm. En Hostinger usa Node.js 24. Para usar MySQL en local, inicia Docker Desktop con Docker Compose. También puedes usar una instancia MySQL existente y ajustar `DATABASE_URL`.
 
 Desde la raíz del proyecto, instala las dependencias y crea `.env` si todavía no existe. Los ejemplos usan PowerShell.
 
@@ -46,7 +46,7 @@ Abre [el sitio local](http://localhost:4321) y [el catálogo](http://localhost:4
 
 ## Panel de administración
 
-El catálogo se gestiona desde `/admin` (no hay CLI). El acceso usa una sesión firmada con `SESSION_SECRET` y una contraseña verificada con scrypt (`ADMIN_PASSWORD_HASH`).
+El catálogo se gestiona desde `/admin` (no hay CLI). El acceso usa una sesión revocable de dos horas con huella en MySQL y una contraseña verificada con scrypt (`ADMIN_PASSWORD_HASH`). El cron crea la tabla `admin_sessions` y elimina sesiones caducadas. El login limita los intentos por IP y cuenta.
 
 1. Genera el hash de tu contraseña (mínimo 8 caracteres) y copia la salida en `.env`:
 

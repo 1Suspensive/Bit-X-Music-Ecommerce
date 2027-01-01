@@ -17,13 +17,13 @@ export const prerender = false;
 const FILENAME_PATTERN = /^[A-Za-z0-9._-]+$/;
 
 export const GET: APIRoute = async ({ params, cookies }) => {
-  const email = readSession(cookies);
+  const email = await readSession(cookies);
   if (!email) {
     return new Response("No autorizado", { status: 401 });
   }
 
   const fileKey = params.file ?? "";
-  if (!fileKey || !FILENAME_PATTERN.test(fileKey) || fileKey.includes("..")) {
+  if (!/^\d+$/.test(params.id ?? "") || !fileKey || !FILENAME_PATTERN.test(fileKey) || fileKey.includes("..")) {
     return new Response("No encontrado", { status: 404 });
   }
 

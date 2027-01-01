@@ -46,13 +46,14 @@ export default defineConfig({
   output: "server",
   adapter: node({
     mode: "standalone",
+    bodySizeLimit: 1024 ** 3 + 40 * 1024 ** 2,
   }),
   security: {
     allowedDomains: [allowedDomain],
     // The application middleware checks origin with a single exception for Gumroad.
     checkOrigin: false,
   },
-  server: ({ command }) => ({ headers: securityHeaders(command === "dev") }),
+  server: ({ command }) => ({ headers: securityHeaders(command === "dev" || siteUrl.protocol !== "https:") }),
   // The dev toolbar injects an inline script with page-specific metadata.
   devToolbar: { enabled: false },
   build: { inlineStylesheets: "never" },

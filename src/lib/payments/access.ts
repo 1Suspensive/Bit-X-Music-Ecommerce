@@ -1,5 +1,5 @@
 import type { AstroCookies } from "astro";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { db } from "../db/client";
@@ -9,7 +9,6 @@ import {
   downloadGrants,
   orderJobs,
   orders,
-  requestLimits,
 } from "../db/schema";
 import {
   duration,
@@ -25,6 +24,8 @@ import { sendAccessLink } from "./mail";
 import { acceptedContract, contractSnapshot, englishContractSnapshot, requiresAcceptance } from "./contract";
 import type { Language } from "../locale";
 import { testDelivery } from "./test-delivery";
+
+export { withinLimit } from "../rate-limit";
 
 const buyerCookie = "bitx_buyer";
 const sessionSeconds = 30 * 60;
@@ -44,8 +45,8 @@ export const privateFormHeaders = {
 export const emailInput = z
   .string()
   .trim()
-  .email()
   .max(160)
+  .pipe(z.email())
   .transform((email) => email.toLowerCase());
 export const buyerNameInput = z
   .string()
@@ -59,33 +60,6 @@ export function sameOrigin(request: Request, localUrl: URL) {
   return (
     origin === null || origin === localUrl.origin || origin === SITE_ORIGIN()
   );
-}
-
-export async function withinLimit(
-  scope: string,
-  value: string,
-  max: number,
-  seconds: number,
-) {
-  const bucket = Math.floor(Date.now() / (seconds * 1000));
-  const key = hash(JSON.stringify([scope, value, bucket]));
-  return db.transaction(async (tx) => {
-    await tx
-      .insert(requestLimits)
-      .values({
-        key,
-        count: 1,
-        expiresAt: new Date((bucket + 1) * seconds * 1000),
-      })
-      .onDuplicateKeyUpdate({
-        set: { count: sql`${requestLimits.count} + 1` },
-      });
-    const [row] = await tx
-      .select({ count: requestLimits.count })
-      .from(requestLimits)
-      .where(eq(requestLimits.key, key));
-    return row.count <= max;
-  });
 }
 
 export async function activeBuyerOrders(email: string) {
@@ -161,7 +135,7 @@ export async function consumeRecovery(
     cookies.set(buyerCookie, session, {
       path: "/",
       httpOnly: true,
-      secure,
+      secure: secure || SITE_ORIGIN().startsWith("https:"),
       sameSite: "lax",
       maxAge: sessionSeconds,
     });

@@ -1,84 +1,47 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
+import { and, eq, gt } from "drizzle-orm";
 import type { AstroCookies } from "astro";
+import { db } from "../db/client";
+import { adminSessions } from "../db/schema";
 import { readEnv } from "../env";
+import { getAdminCredentials } from "./password";
 
-export const SESSION_COOKIE = "bitx_admin";
-const SESSION_TTL_SECONDS = 60 * 60 * 12;
+const secure = readEnv("SITE_URL")?.startsWith("https:") || readEnv("NODE_ENV") === "production";
+export const SESSION_COOKIE = secure ? "__Host-bitx_admin" : "bitx_admin";
+const SESSION_TTL_SECONDS = 2 * 60 * 60;
 
-interface SessionPayload {
-  sub: string;
-  exp: number;
-}
-
-function getSecret(): string | null {
+// Bind each session to the current credentials and persist only a digest.
+function sessionKey(value: string | undefined) {
   const secret = readEnv("SESSION_SECRET")?.trim();
-  return secret && secret.length >= 16 ? secret : null;
+  const credentials = getAdminCredentials();
+  if (!secret || secret.length < 16 || !credentials || !value || !/^[A-Za-z0-9_-]{43}$/.test(value)) return;
+  return createHmac("sha256", secret)
+    .update(JSON.stringify(["admin", credentials.email, credentials.passwordHash ?? credentials.password, value]))
+    .digest("hex");
 }
 
-function sign(payload: string, secret: string): string {
-  return createHmac("sha256", secret).update(payload).digest("base64url");
+export async function readSession(cookies: AstroCookies): Promise<string | null> {
+  const key = sessionKey(cookies.get(SESSION_COOKIE)?.value);
+  if (!key) return null;
+  const [session] = await db.select({ email: adminSessions.email }).from(adminSessions)
+    .where(and(eq(adminSessions.tokenHash, key), gt(adminSessions.expiresAt, new Date())));
+  return session?.email ?? null;
 }
 
-export function createSessionToken(email: string): string {
-  const secret = getSecret();
-  if (!secret) throw new Error("SESSION_SECRET no está configurada.");
-  const payload: SessionPayload = {
-    sub: email,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-  };
-  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  return `v1.${encoded}.${sign(encoded, secret)}`;
-}
-
-export function verifySessionToken(token: string | undefined): string | null {
-  if (!token) return null;
-  const secret = getSecret();
-  if (!secret) return null;
-
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts[0] !== "v1") return null;
-
-  const [version, encoded, signature] = parts;
-  void version;
-
-  const expected = sign(encoded, secret);
-  const expectedBuffer = Buffer.from(expected);
-  const signatureBuffer = Buffer.from(signature);
-  if (expectedBuffer.length !== signatureBuffer.length) return null;
-  if (!timingSafeEqual(expectedBuffer, signatureBuffer)) return null;
-
-  try {
-    const payload = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8"),
-    ) as SessionPayload;
-    if (!payload.sub || typeof payload.exp !== "number") return null;
-    if (payload.exp * 1000 < Date.now()) return null;
-    return payload.sub;
-  } catch {
-    return null;
-  }
-}
-
-export function readSession(cookies: AstroCookies): string | null {
-  return verifySessionToken(cookies.get(SESSION_COOKIE)?.value);
-}
-
-export function setSessionCookie(cookies: AstroCookies, token: string): void {
-  cookies.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: readEnv("NODE_ENV") === "production",
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+export async function setSessionCookie(cookies: AstroCookies, email: string) {
+  const value = randomBytes(32).toString("base64url");
+  const tokenHash = sessionKey(value);
+  if (!tokenHash) throw new Error("Falta la configuración de sesión.");
+  await db.insert(adminSessions).values({
+    email, tokenHash, expiresAt: new Date(Date.now() + SESSION_TTL_SECONDS * 1000),
+  });
+  cookies.set(SESSION_COOKIE, value, {
+    httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: SESSION_TTL_SECONDS,
   });
 }
 
-export function clearSessionCookie(cookies: AstroCookies): void {
-  cookies.delete(SESSION_COOKIE, { path: "/" });
-}
-
-export function getSessionSecretOrThrow(): string {
-  const secret = getSecret();
-  if (!secret) throw new Error("SESSION_SECRET no está configurada.");
-  return secret;
+export async function clearSessionCookie(cookies: AstroCookies) {
+  const key = sessionKey(cookies.get(SESSION_COOKIE)?.value);
+  if (key) await db.delete(adminSessions).where(eq(adminSessions.tokenHash, key));
+  cookies.delete(SESSION_COOKIE, { path: "/", secure, httpOnly: true, sameSite: "strict" });
 }

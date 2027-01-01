@@ -114,7 +114,7 @@ export const genreInputSchema = z.object({
 export type GenreInput = z.infer<typeof genreInputSchema>;
 
 export function formToObject(form: FormData): Record<string, string> {
-  const entries: Record<string, string> = {};
+  const entries: Record<string, string> = Object.create(null);
   for (const [key, value] of form.entries()) {
     if (typeof value === "string") entries[key] = value;
   }

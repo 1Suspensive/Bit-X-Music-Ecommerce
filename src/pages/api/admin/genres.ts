@@ -7,7 +7,7 @@ export const prerender = false;
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
-    requireAdmin(cookies);
+    await requireAdmin(cookies);
   } catch {
     return redirectTo("/admin/login");
   }

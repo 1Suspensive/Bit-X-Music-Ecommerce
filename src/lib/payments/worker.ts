@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, pool } from "../db/client";
 import {
   beats,
+  adminSessions,
   buyerTokens,
   checkoutAcceptances,
   orderJobs,
@@ -264,6 +265,7 @@ export async function runPaymentWorker() {
       await db.delete(checkoutAcceptances).where(
         lt(checkoutAcceptances.acceptedAt, new Date(Date.now() - 2 * day)),
       );
+      await db.delete(adminSessions).where(lt(adminSessions.expiresAt, new Date()));
       await db.delete(buyerTokens).where(lt(buyerTokens.expiresAt, new Date()));
       await db
         .delete(requestLimits)

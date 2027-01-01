@@ -30,6 +30,9 @@ export function securityHeaders(development = false) {
     "img-src 'self' data:",
     "font-src 'self'",
     "media-src 'self'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    ...(development ? [] : ["upgrade-insecure-requests"]),
     development ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
   ].join("; ");
 
@@ -37,5 +40,8 @@ export function securityHeaders(development = false) {
     "Content-Security-Policy": policy,
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    ...(development ? {} : { "Strict-Transport-Security": "max-age=31536000" }),
   };
 }

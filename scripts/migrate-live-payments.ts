@@ -5,11 +5,15 @@ import { hasGumroadSync } from "../src/lib/db/payment-columns";
 
 export async function migrateGumroadSync() {
   const [tables] = await pool.query<RowDataPacket[]>(`
-    SELECT 1 FROM information_schema.tables
-    WHERE table_schema = DATABASE() AND table_name = 'checkout_acceptances'
+    SELECT table_name FROM information_schema.tables
+    WHERE table_schema = DATABASE() AND table_name IN ('checkout_acceptances', 'admin_sessions')
   `);
-  if (!tables.length) {
-    const migration = new URL("../drizzle/0004_checkout_acceptances.sql", import.meta.url);
+  for (const [table, file] of [
+    ["checkout_acceptances", "0004_checkout_acceptances.sql"],
+    ["admin_sessions", "0005_admin_sessions.sql"],
+  ]) {
+    if (tables.some(row => row.table_name === table)) continue;
+    const migration = new URL("../drizzle/" + file, import.meta.url);
     await pool.query(await readFile(migration, "utf8"));
   }
   if (await hasGumroadSync()) return;

@@ -10,7 +10,7 @@ import type { Beat } from "../../data/beats";
 
 export const prerender = false;
 
-const email = readSession(Astro.cookies);
+const email = await readSession(Astro.cookies);
 if (!email) return Astro.redirect("/admin/login", 303);
 const trial = await testStatus().catch(() => undefined);
 

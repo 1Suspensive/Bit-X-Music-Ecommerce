@@ -3,8 +3,8 @@ import { readSession } from "../auth/session";
 
 export class UnauthorizedError extends Error {}
 
-export function requireAdmin(cookies: AstroCookies): string {
-  const email = readSession(cookies);
+export async function requireAdmin(cookies: AstroCookies): Promise<string> {
+  const email = await readSession(cookies);
   if (!email) throw new UnauthorizedError("Sesión no autorizada.");
   return email;
 }

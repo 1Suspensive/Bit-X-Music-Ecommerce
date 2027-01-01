@@ -10,6 +10,13 @@ const adminPrivacy = defineMiddleware(async ({ url }, next) => {
   if (/^\/(?:api\/)?admin(?:\/|$)/.test(url.pathname)) {
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.append("Vary", "Cookie");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "same-origin");
+  }
+  if (url.pathname.startsWith("/api/")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
   }
   return response;
 });
@@ -17,7 +24,7 @@ const adminPrivacy = defineMiddleware(async ({ url }, next) => {
 const handleRequest = defineMiddleware(({ request, url, isPrerendered, rewrite }, next) => {
   if (isPrerendered || safeMethods.has(request.method)) return next();
   const origin = request.headers.get("origin");
-  if (origin === url.origin) return next();
+  if (origin === url.origin && request.headers.get("sec-fetch-site") !== "cross-site") return next();
 
   // Gumroad sends form data without Origin. The route authenticates the secret path.
   if (request.method === "POST" && origin === null && gumroadWebhookPath.test(url.pathname))

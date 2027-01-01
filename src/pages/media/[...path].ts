@@ -7,7 +7,8 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ params }) => {
   const relative = params.path ?? "";
-  if (!relative) return new Response("No encontrado", { status: 404 });
+  if (!/^(?:covers\/[a-z0-9-]+\.(?:jpg|jpeg|png|avif|webp)|previews\/[a-z0-9-]+\.(?:mp3|ogg|wav)|waveforms\/[a-z0-9-]+\.json|payment-test\/(?:cover\.webp|bitx-beat-prueba-gumroad\.wav))$/i.test(relative))
+    return new Response("No encontrado", { status: 404 });
 
   let filePath: string;
   try {
@@ -43,6 +44,7 @@ export const GET: APIRoute = async ({ params }) => {
       "Content-Length": String(fileStats.size),
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 };

@@ -8,7 +8,7 @@ import { getGenres } from "../../../lib/db/queries";
 
 export const prerender = false;
 
-const email = readSession(Astro.cookies);
+const email = await readSession(Astro.cookies);
 if (!email) return Astro.redirect("/admin/login", 303);
 
 const genres = await getGenres();

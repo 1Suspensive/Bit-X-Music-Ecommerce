@@ -197,6 +197,14 @@ export const faqs = mysqlTable("faqs", {
   sortOrder: int("sort_order").notNull().default(0),
 });
 
+export const adminSessions = mysqlTable("admin_sessions", {
+  tokenHash: varchar("token_hash", { length: 64 }).primaryKey(),
+  email: varchar("email", { length: 160 }).notNull(),
+  expiresAt: datetime("expires_at", { mode: "date" }).notNull(),
+}, (table) => ({
+  expiry: index("admin_session_expiry_idx").on(table.expiresAt),
+}));
+
 export const adminUsers = mysqlTable("admin_users", {
   id: int("id").autoincrement().primaryKey(),
   email: varchar("email", { length: 160 }).notNull().unique(),

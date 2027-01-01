@@ -8,13 +8,14 @@ import { readSession } from "../../lib/auth/session";
 
 export const prerender = false;
 
-const session = readSession(Astro.cookies);
+const session = await readSession(Astro.cookies);
 if (session) return Astro.redirect("/admin", 303);
 
 const errorCode = Astro.url.searchParams.get("error");
 const messages: Record<string, string> = {
   credenciales: "El correo o la contraseña no son correctos.",
-  config: "La autenticación no está configurada. Revisa ADMIN_EMAIL, ADMIN_PASSWORD_HASH y SESSION_SECRET.",
+  config: "El acceso está temporalmente fuera de servicio.",
+  limite: "Demasiados intentos. Vuelve a probar en 15 minutos."
 };
 const errorMessage = errorCode ? (messages[errorCode] ?? "No se pudo iniciar sesión.") : null;
 ---
